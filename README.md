@@ -18,7 +18,7 @@ Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; ret
 - Setoran modal dan pinjaman yang dicatat sebagai dana masuk menambah saldo akun kas/rekening yang dipilih. Pastikan akun yang dipilih memang menerima dana tersebut.
 - Stok opname mencocokkan stok fisik dengan catatan aplikasi; selisih dicatat sebagai penyesuaian persediaan.
 - Tutup kas harian membandingkan saldo aktual dengan saldo tercatat per akun. Jika ada selisih, aplikasi membuat transaksi penyesuaian. Tutup harian per akun hanya dapat dicatat satu kali; periksa transaksi sebelum menutup.
-- Riwayat penjualan menampilkan detail pesanan dan dapat diekspor sebagai CSV. Laporan juga menyediakan ekspor CSV penjualan dan pengeluaran.
+- Riwayat penjualan dan laporan memiliki filter rentang tanggal. Laporan menyediakan ekspor CSV untuk penjualan, pengeluaran, pembelian stok, pergerakan stok, kas/rekening, sumber dana, utang, pembayaran, refund, shift, tutup kas, produk, bahan baku, resep, orang/supplier, dan akun. Ekspor CSV dapat dibuka di Google Sheets; backup JSON tetap disarankan untuk pemulihan lengkap.
 - Retur/refund saat ini membatalkan satu transaksi secara penuh, bukan per item/parsial. Bahan yang sudah dipakai tidak otomatis dikembalikan ke stok.
 - Shift karyawan menautkan penjualan baru ke shift aktif. Perkiraan tutup shift menghitung modal awal + penjualan tertaut ke akun shift; belum memperhitungkan pengeluaran kas, uang diambil/ditambah, atau settlement lain.
 - Pemulihan backup JSON mengganti seluruh data lokal browser yang aktif. Unduh backup terbaru sebelum pemulihan.
