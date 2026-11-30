@@ -3,6 +3,17 @@
  * Deploy as Web App. Public static clients cannot keep a secret truly private; pilot use only.
  * Sheet PAOYIN_DATA stores one JSON record per row. Do not manually edit its structure.
  */
+/** Run once from the Apps Script editor to create and display the connection key. */
+function setupPaoyin(){
+ var props=PropertiesService.getScriptProperties();
+ var key=props.getProperty('PAOYIN_API_KEY');
+ if(!key){
+  key=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');
+  props.setProperty('PAOYIN_API_KEY',key);
+ }
+ Logger.log('PAOYIN_API_KEY (copy this into PAOYIN MANAGEMENT): '+key);
+ return 'Kunci PAOYIN siap. Salin nilainya dari Execution log.';
+}
 function doGet(){return out({ok:true,app:'PAOYIN MANAGEMENT',version:2});}
 function doPost(e){
  var lock=LockService.getScriptLock();
