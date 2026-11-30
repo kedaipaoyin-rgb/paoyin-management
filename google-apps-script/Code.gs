@@ -25,10 +25,11 @@ function doPost(e){
   if(b.action==='loadAll'){
    lock.waitLock(20000);
    var existing=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('PAOYIN_DATA');
-   if(!existing||existing.getLastRow()<2)return out({ok:true,payload:{},saved:0});
-   var values=existing.getRange(2,1,existing.getLastRow()-1,3).getValues();
-   var payload={};
    var arrayCollections=['products','ingredients','recipes','ledger','people','accounts','purchases','movements','expenses','sales','funding','payables','settlements','cashClosings','refunds','shifts','audit'];
+   var payload={};
+   arrayCollections.forEach(function(name){payload[name]=[];});
+   if(!existing||existing.getLastRow()<2)return out({ok:true,payload:payload,saved:0});
+   var values=existing.getRange(2,1,existing.getLastRow()-1,3).getValues();
    values.forEach(function(row){
     var collection=String(row[0]||'');
     if(!collection||collection==='settings')return;
