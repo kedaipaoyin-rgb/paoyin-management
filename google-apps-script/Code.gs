@@ -17,11 +17,12 @@ function doPost(e){
    if(!existing||existing.getLastRow()<2)return out({ok:true,payload:{},saved:0});
    var values=existing.getRange(2,1,existing.getLastRow()-1,3).getValues();
    var payload={};
+   var arrayCollections=['products','ingredients','recipes','ledger','people','accounts','purchases','movements','expenses','sales','funding','payables','settlements','cashClosings','refunds','shifts','audit'];
    values.forEach(function(row){
     var collection=String(row[0]||'');
     if(!collection||collection==='settings')return;
     var value=JSON.parse(String(row[2]||'null'));
-    if(Array.isArray(value)){
+    if(arrayCollections.indexOf(collection)>=0){
      if(!payload[collection])payload[collection]=[];
      payload[collection].push(value);
     }else{
