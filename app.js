@@ -1,16 +1,16 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],settings:{apiUrl:'',apiKey:''}});
+const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],audit:[],settings:{apiUrl:'',apiKey:''}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];let cart=[],current='dashboard';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), app=$('#app');
-const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',pengaturan:'Pengaturan & Sinkronisasi'};
-function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,pengaturan}[p]||dashboard)()}
+const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pengaturan:'Pengaturan & Sinkronisasi'};
+function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,retur,shift,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function note(s){return '<div class="notice">'+s+'</div>'}function opts(a){return a.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 function field(l,n,t='text',extra=''){return '<label>'+l+'</label><input class="field" name="'+n+'" type="'+t+'" '+extra+'>'}
 function sel(l,n,options){return '<label>'+l+'</label><select class="field" name="'+n+'">'+options+'</select>'}
-let activeFormHandler=null;app.addEventListener('submit',e=>{if(e.target.id!=='entry')return;e.preventDefault();try{activeFormHandler(new FormData(e.target));save();page(current)}catch(err){alert(err.message)}});function form(title,fields,fn){activeFormHandler=fn;app.innerHTML+='<section class="panel"><h2>'+title+'</h2><form id="entry">'+fields.join('')+'<button class="btn dark">Simpan</button></form></section>';}
+let activeFormHandler=null;app.addEventListener('submit',e=>{if(e.target.id!=='entry')return;e.preventDefault();try{activeFormHandler(new FormData(e.target));db.audit=db.audit||[];db.audit.push({time:new Date().toLocaleString('id-ID'),page:current,action:'Menyimpan formulir'});save();page(current)}catch(err){alert(err.message)}});function form(title,fields,fn){activeFormHandler=fn;app.innerHTML+='<section class="panel"><h2>'+title+'</h2><form id="entry">'+fields.join('')+'<button class="btn dark">Simpan</button></form></section>';}
 function tbl(head,rows){return '<div class="table-wrap"><table class="table"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+(rows.join('')||'<tr><td class="empty" colspan="'+head.length+'">Belum ada data.</td></tr>')+'</tbody></table></div>'}
-function dashboard(){const s=db.sales.reduce((a,x)=>a+x.total,0),e=db.expenses.reduce((a,x)=>a+x.amount,0),supplierDue=db.payables.reduce((a,x)=>a+(+x.remaining||0),0),personalDue=db.funding.filter(x=>x.type==='Utang penggantian').reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);app.innerHTML=note('<b>Data usaha dimulai dari kosong.</b> Tidak ada angka atau transaksi contoh. Saat ini tersimpan di browser sampai Google Sheets dikonfigurasi.')+'<div class="grid">'+[['Penjualan',money(s)],['Pengeluaran',money(e)],['Utang supplier',money(supplierDue)],['Penggantian uang pribadi',money(personalDue)],['Jumlah bahan baku',db.ingredients.length],['Transaksi',db.sales.length]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><div class="section-head"><h2>Persiapan awal</h2></div><div class="grid">'+[['Bahan baku','bahan'],['Stok masuk','pembelian'],['Produk & menu','produk'],['Orang & supplier','pihak']].map(x=>'<div class="card"><b>'+x[0]+'</b><p><button class="btn" onclick="page(\''+x[1]+'\')">Buka</button></p></div>').join('')+'</div>';app.innerHTML+='<h2>Peringatan stok minimum</h2>'+tbl(['Bahan','Stok saat ini','Batas minimum','Status'],db.ingredients.filter(it=>it.qty<=it.min).map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+it.min+' '+esc(it.unit)+'</td><td>'+(it.qty<=0?'Habis':'Menipis')+'</td></tr>'));}
+function dashboard(){const s=db.sales.filter(x=>!x.refunded).reduce((a,x)=>a+x.total,0),e=db.expenses.reduce((a,x)=>a+x.amount,0),supplierDue=db.payables.reduce((a,x)=>a+(+x.remaining||0),0),personalDue=db.funding.filter(x=>x.type==='Utang penggantian').reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);app.innerHTML=note('<b>Data usaha dimulai dari kosong.</b> Tidak ada angka atau transaksi contoh. Saat ini tersimpan di browser sampai Google Sheets dikonfigurasi.')+'<div class="grid">'+[['Penjualan',money(s)],['Pengeluaran',money(e)],['Utang supplier',money(supplierDue)],['Penggantian uang pribadi',money(personalDue)],['Jumlah bahan baku',db.ingredients.length],['Transaksi',db.sales.length]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><div class="section-head"><h2>Persiapan awal</h2></div><div class="grid">'+[['Bahan baku','bahan'],['Stok masuk','pembelian'],['Produk & menu','produk'],['Orang & supplier','pihak']].map(x=>'<div class="card"><b>'+x[0]+'</b><p><button class="btn" onclick="page(\''+x[1]+'\')">Buka</button></p></div>').join('')+'</div>';app.innerHTML+='<h2>Peringatan stok minimum</h2>'+tbl(['Bahan','Stok saat ini','Batas minimum','Status'],db.ingredients.filter(it=>it.qty<=it.min).map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+it.min+' '+esc(it.unit)+'</td><td>'+(it.qty<=0?'Habis':'Menipis')+'</td></tr>'));}
 function produk(){app.innerHTML='';form('Tambah produk',[field('Nama menu','name','text','required'),field('Kategori','category'),field('Harga jual (Rp)','price','number','min="0" required'),sel('Status','active','<option>Aktif</option><option>Nonaktif</option>')],d=>db.products.push({id:id(),name:d.get('name'),category:d.get('category'),price:+d.get('price'),active:d.get('active')}));app.innerHTML+='<h2>Daftar menu</h2>'+tbl(['Menu','Kategori','Harga','Status'],db.products.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+money(x.price)+'</td><td>'+x.active+'</td></tr>'))}
 function bahan(){app.innerHTML='';form('Tambah bahan baku',[field('Nama bahan','name','text','required'),field('Satuan (kg, gram, liter, ml, pcs)','unit','text','required'),field('Batas stok minimum','min','number','min="0" value="0"')],d=>db.ingredients.push({id:id(),name:d.get('name'),unit:d.get('unit'),min:+d.get('min'),qty:0}));app.innerHTML+='<h2>Saldo persediaan</h2>'+tbl(['Bahan','Stok','Satuan','Min.'],db.ingredients.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+esc(x.unit)+'</td><td>'+x.min+'</td></tr>'))}
 function pihak(){app.innerHTML='';form('Tambah orang / supplier',[field('Nama','name','text','required'),sel('Jenis','role',['Owner','Manager','Kasir','Barista','Supplier','Lainnya'].map(x=>'<option>'+x+'</option>').join('')),field('Kontak','contact')],d=>db.people.push({id:id(),name:d.get('name'),role:d.get('role'),contact:d.get('contact')}));app.innerHTML+='<h2>Daftar pihak</h2>'+tbl(['Nama','Jenis','Kontak'],db.people.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+esc(x.contact||'-')+'</td></tr>'))}
@@ -83,7 +83,7 @@ function checkout(){
   const it=db.ingredients.find(x=>x.id===n.ingredientId);
   if(it.qty+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup. Tersedia '+it.qty+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');
  }
- const cogs=needs.reduce((s,n)=>s+n.qty*averageUnitCost(n.ingredientId),0);const sale={id:id(),date:today(),items:cart.map(x=>({id:x.id,name:x.name,price:x.price,qty:x.qty})),total:cart.reduce((s,x)=>s+x.price*x.qty,0),cogs,method:$('#method').value,accountId:$('#sale-account').value};
+ const cogs=needs.reduce((s,n)=>s+n.qty*averageUnitCost(n.ingredientId),0);const activeShift=db.shifts.find(x=>x.status==='Berjalan');const sale={id:id(),date:today(),timestamp:new Date().toISOString(),shiftId:activeShift?.id||null,items:cart.map(x=>({id:x.id,name:x.name,price:x.price,qty:x.qty})),total:cart.reduce((s,x)=>s+x.price*x.qty,0),cogs,method:$('#method').value,accountId:$('#sale-account').value};
  db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan',reference:sale.id});
  for(const n of needs){
   const it=db.ingredients.find(x=>x.id===n.ingredientId);
@@ -110,7 +110,7 @@ function resep(){
  app.innerHTML+='<h2>Komposisi resep</h2>'+tbl(['Menu','Bahan baku','Kebutuhan per porsi'],db.recipes.map(x=>'<tr><td>'+esc(x.productName)+'</td><td>'+esc(x.ingredientName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td></tr>'));
 }
 function laporan(){
- const sale=db.sales.reduce((s,x)=>s+x.total,0),cogs=db.sales.reduce((s,x)=>s+(+x.cogs||0),0),exp=db.expenses.reduce((s,x)=>s+x.amount,0),gross=sale-cogs,net=gross-exp;
+ const sale=db.sales.filter(x=>!x.refunded).reduce((s,x)=>s+x.total,0),cogs=db.sales.filter(x=>!x.refunded).reduce((s,x)=>s+(+x.cogs||0),0),exp=db.expenses.reduce((s,x)=>s+x.amount,0),gross=sale-cogs,net=gross-exp;
  const due=db.funding.filter(x=>x.type==='Utang penggantian').reduce((s,x)=>s+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0),supplierDue=db.payables.reduce((s,x)=>s+(+x.remaining||0),0);
  const loan=db.funding.filter(x=>x.type==='Pinjaman').reduce((s,x)=>s+x.amount,0);
  const cash=db.accounts.reduce((s,a)=>s+a.opening+db.ledger.filter(t=>t.accountId===a.id).reduce((z,t)=>z+(t.direction==='in'?t.amount:-t.amount),0),0);
@@ -155,6 +155,77 @@ function tutupkasir(){
  });
  app.innerHTML+='<h2>Riwayat tutup kas</h2>'+tbl(['Tanggal','Akun','Saldo seharusnya','Saldo aktual','Selisih','Catatan'],db.cashClosings.slice().reverse().map(x=>{const a=db.accounts.find(y=>y.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(a?.name||'-')+'</td><td>'+money(x.expected)+'</td><td>'+money(x.actual)+'</td><td>'+money(x.difference)+'</td><td>'+esc(x.memo||'-')+'</td></tr>'}));
 }
+
+function retur(){
+ const eligible=db.sales.filter(x=>!x.refunded);
+ app.innerHTML=note('Retur/refund membatalkan seluruh transaksi yang dipilih. Uang refund dicatat keluar dari akun. Bahan yang sudah dipakai untuk membuat minuman tidak otomatis dikembalikan ke stok.');
+ form('Catat retur / refund',[
+  sel('Transaksi penjualan','saleId',eligible.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' — '+esc(x.id)+' — '+money(x.total)+'</option>').join('')),
+  field('Tanggal refund','date','date','value="'+today()+'" required'),
+  sel('Uang refund keluar dari akun','accountId',opts(db.accounts)),
+  sel('Alasan','reason',['Pesanan salah','Pelanggan membatalkan','Kualitas produk','Pembayaran ganda','Lainnya'].map(x=>'<option>'+x+'</option>').join('')),
+  field('Catatan','memo')
+ ],d=>{
+  const sale=db.sales.find(x=>x.id===d.get('saleId'));
+  if(!sale||sale.refunded)throw Error('Transaksi tidak ditemukan atau sudah direfund.');
+  if(!db.accounts.some(x=>x.id===d.get('accountId')))throw Error('Pilih akun refund.');
+  sale.refunded=true;sale.refundedAt=new Date().toISOString();
+  const r={id:id(),saleId:sale.id,date:d.get('date'),amount:+sale.total,accountId:d.get('accountId'),reason:d.get('reason'),memo:d.get('memo')};
+  db.refunds.push(r);
+  db.ledger.push({id:id(),date:r.date,accountId:r.accountId,direction:'out',amount:r.amount,source:'Refund penjualan',reference:r.id});
+ });
+ app.innerHTML+='<h2>Riwayat refund</h2>'+tbl(['Tanggal','No. transaksi','Nominal','Alasan','Catatan'],db.refunds.slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.saleId)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.memo||'-')+'</td></tr>'));
+}
+function shift(){
+ const running=db.shifts.find(x=>x.status==='Berjalan');
+ app.innerHTML=note('Buka shift saat karyawan mulai bertugas. Penjualan baru otomatis ditautkan ke shift yang sedang berjalan. Tutup shift mencatat saldo akhir dan selisih berdasarkan penjualan yang tertaut; ini belum menghitung uang keluar lain di luar penjualan.');
+ if(!running){
+  form('Buka shift karyawan',[
+   sel('Karyawan','employeeId',opts(db.people)),
+   sel('Akun penerimaan shift','accountId',opts(db.accounts)),
+   field('Modal kas awal (Rp)','openingCash','number','min="0" value="0" required'),
+   field('Catatan','memo')
+  ],d=>{
+   if(db.shifts.some(x=>x.status==='Berjalan'))throw Error('Masih ada shift yang berjalan.');
+   const p=db.people.find(x=>x.id===d.get('employeeId'));
+   db.shifts.push({id:id(),employeeId:d.get('employeeId'),employeeName:p?.name||'-',accountId:d.get('accountId'),openingCash:+d.get('openingCash'),openedAt:new Date().toISOString(),status:'Berjalan',memo:d.get('memo')});
+  });
+ }else{
+  const shiftSales=db.sales.filter(x=>x.shiftId===running.id);
+  const salesTotal=shiftSales.filter(x=>x.accountId===running.accountId&&!x.refunded).reduce((a,x)=>a+(+x.total||0),0);
+  const expected=(+running.openingCash||0)+salesTotal;
+  app.innerHTML+='<div class="panel"><h2>Shift sedang berjalan</h2><p><b>'+esc(running.employeeName)+'</b> · Dibuka '+new Date(running.openedAt).toLocaleString('id-ID')+'</p><p>Modal kas awal: '+money(running.openingCash)+' · Penjualan tertaut: '+money(salesTotal)+' · Perkiraan: '+money(expected)+'</p></div>';
+  form('Tutup shift',[
+   field('Saldo aktual saat tutup (Rp)','actual','number','min="0" required'),
+   field('Catatan','closeMemo')
+  ],d=>{
+   const actual=+d.get('actual');
+   if(!Number.isFinite(actual)||actual<0)throw Error('Masukkan saldo aktual yang benar.');
+   running.closedAt=new Date().toISOString();running.actual=actual;running.expected=expected;running.difference=actual-expected;running.status='Selesai';running.closeMemo=d.get('closeMemo');
+  });
+ }
+ app.innerHTML+='<h2>Riwayat shift</h2>'+tbl(['Karyawan','Mulai','Selesai','Modal awal','Perkiraan akhir','Aktual','Selisih','Status'],db.shifts.slice().reverse().map(x=>'<tr><td>'+esc(x.employeeName)+'</td><td>'+new Date(x.openedAt).toLocaleString('id-ID')+'</td><td>'+(x.closedAt?new Date(x.closedAt).toLocaleString('id-ID'):'-')+'</td><td>'+money(x.openingCash)+'</td><td>'+(x.expected===undefined?'-':money(x.expected))+'</td><td>'+(x.actual===undefined?'-':money(x.actual))+'</td><td>'+(x.difference===undefined?'-':money(x.difference))+'</td><td>'+esc(x.status)+'</td></tr>'));
+}
+function restoreBackup(input){
+ const file=input.files&&input.files[0];if(!file)return;
+ if(!confirm('Pulihkan backup akan MENGGANTI seluruh data yang sedang ada di browser ini. Lanjutkan hanya jika file backup benar.')){input.value='';return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(reader.result);
+   const required=['products','ingredients','recipes','ledger','accounts','sales'];
+   if(!parsed||typeof parsed!=='object'||required.some(k=>!Array.isArray(parsed[k])))throw Error('Format backup PAOYIN tidak valid.');
+   const fresh=empty();for(const k of Object.keys(fresh))if(parsed[k]!==undefined)fresh[k]=parsed[k];
+   for(const k of Object.keys(fresh))if(fresh[k]===undefined)fresh[k]=empty()[k];
+   db=fresh;save();alert('Backup berhasil dipulihkan.');page('dashboard');
+  }catch(e){alert('Gagal memulihkan backup: '+e.message)}
+ };
+ reader.readAsText(file);input.value='';
+}
+function auditPage(){
+ app.innerHTML=note('Catatan aktivitas tersimpan di browser ini. Ini bukan audit log terpusat dan dapat hilang jika data browser dihapus.')+'<h2>Aktivitas terbaru</h2>'+tbl(['Waktu','Modul','Aktivitas'],(db.audit||[]).slice().reverse().map(x=>'<tr><td>'+esc(x.time)+'</td><td>'+esc(x.page)+'</td><td>'+esc(x.action)+'</td></tr>'))+'<button class="btn" onclick="backup()">Unduh backup JSON</button> <label class="btn">Pulihkan backup JSON<input type="file" accept="application/json,.json" onchange="restoreBackup(this)" hidden></label>';
+}
+
 function exportCSV(collection){
  const rows=db[collection];if(!Array.isArray(rows))return alert('Data tidak tersedia.');
  const keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+String(typeof v==='object'?JSON.stringify(v??''):v??'').replace(/"/g,'""')+'"';
