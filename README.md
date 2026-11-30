@@ -2,7 +2,7 @@
 Website operasional awal PAOYIN. Database baru dimulai kosong, tanpa transaksi/menu/stok demo.
 
 ## Modul awal
-Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; stok opname; tutup kas harian per akun; produk/menu; bahan baku; resep & pemakaian bahan; stok masuk/pembelian; stok keluar; pengeluaran uang; utang supplier dan penggantian uang pribadi (termasuk pembayaran cicilan); modal & sumber dana; daftar orang/supplier; kas/rekening dengan saldo tercatat dan riwayat transaksi; laporan laba rugi sederhana, arus kas tercatat, estimasi persediaan/HPP; backup JSON; pengaturan Google Sheets.
+Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; retur/refund transaksi penuh; pencatatan shift karyawan (buka/tutup dan penjualan tertaut); stok opname; tutup kas harian per akun; produk/menu; bahan baku; resep & pemakaian bahan; stok masuk/pembelian; stok keluar; pengeluaran uang; utang supplier dan penggantian uang pribadi (termasuk pembayaran cicilan); modal & sumber dana; daftar orang/supplier; kas/rekening dengan saldo tercatat dan riwayat transaksi; laporan laba rugi sederhana, arus kas tercatat, estimasi persediaan/HPP; backup JSON dan pemulihan backup; catatan aktivitas lokal; ekspor CSV; pengaturan Google Sheets.
 
 ## Penting
 - Sebelum Google Sheets dihubungkan, data tersimpan di localStorage browser ini saja.
@@ -19,7 +19,10 @@ Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; sto
 - Stok opname mencocokkan stok fisik dengan catatan aplikasi; selisih dicatat sebagai penyesuaian persediaan.
 - Tutup kas harian membandingkan saldo aktual dengan saldo tercatat per akun. Jika ada selisih, aplikasi membuat transaksi penyesuaian. Tutup harian per akun hanya dapat dicatat satu kali; periksa transaksi sebelum menutup.
 - Riwayat penjualan menampilkan detail pesanan dan dapat diekspor sebagai CSV. Laporan juga menyediakan ekspor CSV penjualan dan pengeluaran.
-- Belum final: retur/refund, audit log, role/login, laporan akuntansi tervalidasi. Tutup kas ini merupakan rekonsiliasi sederhana dan tidak menggantikan pemeriksaan mutasi bank/settlement QRIS.
+- Retur/refund saat ini membatalkan satu transaksi secara penuh, bukan per item/parsial. Bahan yang sudah dipakai tidak otomatis dikembalikan ke stok.
+- Shift karyawan menautkan penjualan baru ke shift aktif. Perkiraan tutup shift menghitung modal awal + penjualan tertaut ke akun shift; belum memperhitungkan pengeluaran kas, uang diambil/ditambah, atau settlement lain.
+- Pemulihan backup JSON mengganti seluruh data lokal browser yang aktif. Unduh backup terbaru sebelum pemulihan.
+- Catatan aktivitas hanya lokal pada browser dan belum merupakan audit log terpusat. Belum ada login/role yang benar-benar aman, persetujuan transaksi, atau laporan akuntansi tervalidasi. Tutup kas ini merupakan rekonsiliasi sederhana dan tidak menggantikan pemeriksaan mutasi bank/settlement QRIS.
 
 ## Setup Google Sheets
 1. Buat Google Spreadsheet baru, buka Extensions > Apps Script.
