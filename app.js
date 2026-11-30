@@ -86,9 +86,10 @@ function editExpense(index){
  const amount=ask('Nominal (Rp)',x.amount);if(amount===null)return;
  const payerName=ask('Dibayar oleh',x.payerName);if(payerName===null)return;
  const fundType=ask('Sumber uang: business / personal_due / capital',x.fundType);if(fundType===null)return;
- const accountId=ask('ID akun kas/rekening (lihat menu Kas & Rekening)',x.accountId);if(accountId===null)return;
+ const accountName=ask('Diambil dari akun',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
+ const selectedAccount=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase()),accountId=selectedAccount?.id;
  const method=ask('Metode pembayaran',x.method);if(method===null)return;
- if(!date||!category||!memo||!payerName||!Number.isFinite(+amount)||+amount<=0||!['business','personal_due','capital'].includes(fundType)||!db.accounts.some(a=>a.id===accountId))return alert('Data tidak valid. Pastikan tanggal, nominal, sumber uang, dan akun benar.');
+ if(!date||!category||!memo||!payerName||!Number.isFinite(+amount)||+amount<=0||!['business','personal_due','capital'].includes(fundType)||!accountId)return alert('Data tidak valid. Pastikan tanggal, nominal, sumber uang, dan nama akun sesuai menu Kas & Rekening.');
  const links=expenseLinks(x);
  if(links.ledger.length>1||links.funding.length>1)return alert('Catatan keuangan terkait tidak unik. Data tidak diubah agar saldo tidak keliru.');
  const old={...x};Object.assign(x,{id:x.id||id(),date,category,memo,amount:+amount,payerName,fundType,accountId,method});
