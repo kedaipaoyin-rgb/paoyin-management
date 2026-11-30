@@ -241,8 +241,8 @@ function auditPage(){
 function downloadRowsCSV(rows,filename){
  if(!Array.isArray(rows))return alert('Data tidak tersedia.');
  const keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+String(typeof v==='object'?JSON.stringify(v??''):v??'').replace(/"/g,'""')+'"';
- const csv=[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\\r\\n');
- const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const csv=[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\r\n');
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function exportCSV(collection){
  const rows=db[collection];if(!Array.isArray(rows))return alert('Data tidak tersedia.');
