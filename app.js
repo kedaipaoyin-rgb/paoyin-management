@@ -23,6 +23,7 @@ function kasir(){app.innerHTML=note('Kasir dasar. Stok bahan belum otomatis dipo
 function addCart(pid){const p=db.products.find(x=>x.id===pid),c=cart.find(x=>x.id===pid);if(c)c.qty++;else if(p)cart.push({...p,qty:1});renderCart()}
 function renderCart(){if(!$('#cart-lines'))return;$('#cart-lines').innerHTML=cart.map(x=>'<p>'+esc(x.name)+' × '+x.qty+' — '+money(x.price*x.qty)+'</p>').join('')||'Keranjang kosong';$('#cart-total').textContent=money(cart.reduce((s,x)=>s+x.price*x.qty,0))}
 
+function averageUnitCost(ingredientId){const rows=db.purchases.filter(x=>x.ingredientId===ingredientId&&x.qty>0);const qty=rows.reduce((s,x)=>s+x.qty,0);return qty?rows.reduce((s,x)=>s+x.total,0)/qty:0}
 function checkout(){
  if(!cart.length)return alert('Keranjang kosong');
  const needs=[];
@@ -41,7 +42,7 @@ function checkout(){
   const it=db.ingredients.find(x=>x.id===n.ingredientId);
   if(it.qty+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup. Tersedia '+it.qty+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');
  }
- const sale={id:id(),date:today(),items:cart.map(x=>({id:x.id,name:x.name,price:x.price,qty:x.qty})),total:cart.reduce((s,x)=>s+x.price*x.qty,0),method:$('#method').value,accountId:$('#sale-account').value};
+ const cogs=needs.reduce((s,n)=>s+n.qty*averageUnitCost(n.ingredientId),0);const sale={id:id(),date:today(),items:cart.map(x=>({id:x.id,name:x.name,price:x.price,qty:x.qty})),total:cart.reduce((s,x)=>s+x.price*x.qty,0),cogs,method:$('#method').value,accountId:$('#sale-account').value};
  db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan',reference:sale.id});
  for(const n of needs){
   const it=db.ingredients.find(x=>x.id===n.ingredientId);
@@ -67,7 +68,21 @@ function resep(){
  });
  app.innerHTML+='<h2>Komposisi resep</h2>'+tbl(['Menu','Bahan baku','Kebutuhan per porsi'],db.recipes.map(x=>'<tr><td>'+esc(x.productName)+'</td><td>'+esc(x.ingredientName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td></tr>'));
 }
-function laporan(){const sale=db.sales.reduce((s,x)=>s+x.total,0),exp=db.expenses.reduce((s,x)=>s+x.amount,0),due=db.funding.filter(x=>x.type==='Utang penggantian'&&x.status==='Belum dibayar').reduce((s,x)=>s+x.amount,0);app.innerHTML=note('Ini ringkasan awal, belum laporan laba rugi atau neraca final. HPP, resep, saldo kas terverifikasi, utang supplier, dan stok opname masih perlu disiapkan.')+'<div class="grid">'+[['Penjualan',money(sale)],['Pengeluaran',money(exp)],['Utang penggantian belum dibayar',money(due)],['Nilai pembelian stok',money(db.purchases.reduce((s,x)=>s+x.total,0))]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><button class="btn" onclick="backup()">Unduh backup JSON</button>'}
+function laporan(){
+ const sale=db.sales.reduce((s,x)=>s+x.total,0),cogs=db.sales.reduce((s,x)=>s+(+x.cogs||0),0),exp=db.expenses.reduce((s,x)=>s+x.amount,0),gross=sale-cogs,net=gross-exp;
+ const due=db.funding.filter(x=>x.type==='Utang penggantian'&&x.status==='Belum dibayar').reduce((s,x)=>s+x.amount,0);
+ const loan=db.funding.filter(x=>x.type==='Pinjaman').reduce((s,x)=>s+x.amount,0);
+ const cash=db.accounts.reduce((s,a)=>s+a.opening+db.ledger.filter(t=>t.accountId===a.id).reduce((z,t)=>z+(t.direction==='in'?t.amount:-t.amount),0),0);
+ const inventory=db.ingredients.reduce((s,it)=>s+it.qty*averageUnitCost(it.id),0);
+ const cashIn=db.ledger.filter(x=>x.direction==='in').reduce((s,x)=>s+x.amount,0),cashOut=db.ledger.filter(x=>x.direction==='out').reduce((s,x)=>s+x.amount,0);
+ app.innerHTML=note('Laporan ini dihitung dari transaksi yang sudah dicatat. HPP memakai rata-rata harga pembelian per satuan bahan, sehingga masih berupa estimasi. Belum termasuk pajak, penyusutan aset, retur, utang supplier, atau rekonsiliasi bank/QRIS. Penjualan lama sebelum resep/HPP dicatat akan memiliki HPP nol.')+
+ '<h2>Laba rugi sederhana</h2><div class="grid">'+[['Penjualan',money(sale)],['HPP bahan terjual',money(cogs)],['Laba kotor',money(gross)],['Pengeluaran operasional',money(exp)],['Laba/rugi sementara',money(net)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>Arus kas tercatat</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Saldo seluruh akun',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>Posisi aset & kewajiban sederhana</h2><div class="grid">'+[['Kas/rekening',money(cash)],['Persediaan (estimasi)',money(inventory)],['Utang penggantian pribadi',money(due)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>HPP estimasi per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','Estimasi HPP','Margin kotor'],db.products.map(p=>{const lines=db.recipes.filter(x=>x.productId===p.id),cost=lines.reduce((s,x)=>s+x.qty*averageUnitCost(x.ingredientId),0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
+ '<h2>Rincian stok & estimasi nilai</h2>'+tbl(['Bahan','Jumlah','Rata-rata biaya/unit','Nilai stok'],db.ingredients.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+money(averageUnitCost(it.id))+'</td><td>'+money(it.qty*averageUnitCost(it.id))+'</td></tr>'))+
+ '<button class="btn" onclick="backup()">Unduh backup JSON</button>';
+}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
 function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Simpan & sinkronkan</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Status: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted">Sebelum sinkronisasi berhasil, data tidak tersedia di perangkat lain.</p></div>'}
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
