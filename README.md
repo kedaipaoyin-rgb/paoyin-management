@@ -28,7 +28,7 @@ Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; ret
 ## Setup Google Sheets
 1. Buat Google Spreadsheet baru, buka Extensions > Apps Script.
 2. Ganti Code.gs dengan isi google-apps-script/Code.gs.
-3. Project Settings > Script Properties, tambahkan PAOYIN_API_KEY berisi string acak panjang.
+3. Di editor Apps Script, pilih fungsi `setupPaoyin` lalu klik Run/Jalankan dan setujui izin yang diminta. Buka Execution log / Log eksekusi, lalu salin nilai `PAOYIN_API_KEY` yang muncul. Fungsi ini membuat kunci acak otomatis; jalankan ulang tidak mengganti kunci yang sudah ada.
 4. Deploy > New deployment > Web app; Execute as Me; Who has access Anyone. Salin URL /exec.
 5. Jika Apps Script pernah di-deploy sebelumnya, buka Deploy > Manage deployments > Edit (ikon pensil) > Version: New version > Deploy agar kode terbaru aktif.
 6. Di web PAOYIN, buka Pengaturan & Sinkronisasi, isi URL dan key, lalu Tes koneksi.
