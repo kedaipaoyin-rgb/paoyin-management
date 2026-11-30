@@ -2,7 +2,7 @@
 Website operasional awal PAOYIN. Database baru dimulai kosong, tanpa transaksi/menu/stok demo.
 
 ## Modul awal
-Dashboard; kasir dasar; produk/menu; bahan baku; resep & pemakaian bahan; stok masuk/pembelian; stok keluar; pengeluaran uang; utang supplier dan penggantian uang pribadi (termasuk pembayaran cicilan); modal & sumber dana; daftar orang/supplier; kas/rekening dengan saldo tercatat dan riwayat transaksi; laporan laba rugi sederhana, arus kas tercatat, estimasi persediaan/HPP; backup JSON; pengaturan Google Sheets.
+Dashboard dengan peringatan stok minimum; kasir dasar; produk/menu; bahan baku; resep & pemakaian bahan; stok masuk/pembelian; stok keluar; pengeluaran uang; utang supplier dan penggantian uang pribadi (termasuk pembayaran cicilan); modal & sumber dana; daftar orang/supplier; kas/rekening dengan saldo tercatat dan riwayat transaksi; laporan laba rugi sederhana, arus kas tercatat, estimasi persediaan/HPP; backup JSON; pengaturan Google Sheets.
 
 ## Penting
 - Sebelum Google Sheets dihubungkan, data tersimpan di localStorage browser ini saja.
