@@ -1,9 +1,9 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],settings:{apiUrl:'',apiKey:''}});
+const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],settings:{apiUrl:'',apiKey:''}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];let cart=[],current='dashboard';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), app=$('#app');
-const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',pengaturan:'Pengaturan & Sinkronisasi'};
-function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,pengaturan}[p]||dashboard)()}
+const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',pengaturan:'Pengaturan & Sinkronisasi'};
+function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function note(s){return '<div class="notice">'+s+'</div>'}function opts(a){return a.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 function field(l,n,t='text',extra=''){return '<label>'+l+'</label><input class="field" name="'+n+'" type="'+t+'" '+extra+'>'}
@@ -122,8 +122,46 @@ function laporan(){
  '<h2>Posisi aset & kewajiban sederhana</h2><div class="grid">'+[['Kas/rekening',money(cash)],['Persediaan (estimasi)',money(inventory)],['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(due)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
  '<h2>HPP estimasi per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','Estimasi HPP','Margin kotor'],db.products.map(p=>{const lines=db.recipes.filter(x=>x.productId===p.id),cost=lines.reduce((s,x)=>s+x.qty*averageUnitCost(x.ingredientId),0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
  '<h2>Rincian stok & estimasi nilai</h2>'+tbl(['Bahan','Jumlah','Rata-rata biaya/unit','Nilai stok'],db.ingredients.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+money(averageUnitCost(it.id))+'</td><td>'+money(it.qty*averageUnitCost(it.id))+'</td></tr>'))+
- '<button class="btn" onclick="backup()">Unduh backup JSON</button>';
+ '<button class="btn" onclick="backup()">Unduh backup JSON</button> <button class="btn" onclick="exportCSV(\'sales\')">Unduh CSV penjualan</button> <button class="btn" onclick="exportCSV(\'expenses\')">Unduh CSV pengeluaran</button>';
 }
+
+function riwayat(){
+ const rows=db.sales.slice().reverse().map(x=>{const items=(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join(', ');const a=db.accounts.find(z=>z.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.id)+'</td><td>'+items+'</td><td>'+money(x.total)+'</td><td>'+esc(x.method)+'</td><td>'+esc(a?.name||'-')+'</td></tr>'});
+ const total=db.sales.reduce((a,x)=>a+(+x.total||0),0);
+ app.innerHTML='<div class="grid">'+[['Jumlah transaksi',db.sales.length],['Total penjualan',money(total)],['Rata-rata transaksi',money(db.sales.length?total/db.sales.length:0)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><h2>Riwayat transaksi kasir</h2>'+tbl(['Tanggal','No. transaksi','Pesanan','Total','Metode','Masuk ke akun'],rows)+'<button class="btn" onclick="exportCSV(\'sales\')">Unduh CSV penjualan</button>';
+}
+function stokopname(){
+ app.innerHTML=note('Stok opname digunakan untuk mencocokkan jumlah fisik dengan catatan aplikasi. Selisih disimpan sebagai penyesuaian stok dan masuk ke riwayat pergerakan bahan.');
+ form('Catat hasil stok opname',[field('Tanggal','date','date','value="'+today()+'" required'),sel('Bahan baku','ingredientId',opts(db.ingredients)),field('Jumlah fisik hasil hitung','actual','number','min="0" step="0.001" required'),field('Catatan','memo')],d=>{
+  const it=db.ingredients.find(x=>x.id===d.get('ingredientId')),actual=+d.get('actual');
+  if(!it||!Number.isFinite(actual)||actual<0)throw Error('Pilih bahan dan masukkan jumlah fisik yang benar.');
+  const before=+it.qty||0,diff=+(actual-before).toFixed(3);
+  if(diff===0)throw Error('Jumlah fisik sama dengan catatan. Tidak ada penyesuaian.');
+  it.qty=actual;
+  db.movements.push({id:id(),date:d.get('date'),itemName:it.name,ingredientId:it.id,qty:Math.abs(diff),unit:it.unit,type:'Penyesuaian',reason:diff>0?'Stok fisik lebih banyak':'Stok fisik lebih sedikit',memo:'Sebelum '+before+'; hasil hitung '+actual+'. '+(d.get('memo')||'')});
+ });
+ app.innerHTML+='<h2>Riwayat penyesuaian stok</h2>'+tbl(['Tanggal','Bahan','Selisih','Keterangan','Catatan'],db.movements.filter(x=>x.type==='Penyesuaian').slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.itemName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.memo)+'</td></tr>'));
+}
+function tutupkasir(){
+ app.innerHTML=note('Hitung uang fisik atau saldo rekening pada akhir hari. Sistem menghitung saldo yang seharusnya berdasarkan saldo awal dan transaksi sampai tanggal yang dipilih. Selisih dicatat sebagai penyesuaian.');
+ form('Tutup kas harian',[field('Tanggal tutup','date','date','value="'+today()+'" required'),sel('Akun kas/rekening','accountId',opts(db.accounts)),field('Saldo fisik / saldo aktual (Rp)','actual','number','min="0" required'),field('Catatan','memo')],d=>{
+  const date=d.get('date'),accountId=d.get('accountId'),actual=+d.get('actual'),account=db.accounts.find(x=>x.id===accountId);
+  if(!account||!Number.isFinite(actual)||actual<0)throw Error('Periksa akun dan saldo aktual.');
+  if(db.cashClosings.some(x=>x.date===date&&x.accountId===accountId))throw Error('Akun ini sudah ditutup pada tanggal tersebut. Tidak boleh membuat tutup kas ganda.');
+  const expected=account.opening+db.ledger.filter(x=>x.accountId===accountId&&x.date<=date).reduce((sum,x)=>sum+(x.direction==='in'?+x.amount:-x.amount),0);
+  const difference=+(actual-expected).toFixed(2),closing={id:id(),date,accountId,expected,actual,difference,memo:d.get('memo')};
+  db.cashClosings.push(closing);
+  if(difference!==0)db.ledger.push({id:id(),date,accountId,direction:difference>0?'in':'out',amount:Math.abs(difference),source:'Penyesuaian tutup kasir',reference:closing.id});
+ });
+ app.innerHTML+='<h2>Riwayat tutup kas</h2>'+tbl(['Tanggal','Akun','Saldo seharusnya','Saldo aktual','Selisih','Catatan'],db.cashClosings.slice().reverse().map(x=>{const a=db.accounts.find(y=>y.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(a?.name||'-')+'</td><td>'+money(x.expected)+'</td><td>'+money(x.actual)+'</td><td>'+money(x.difference)+'</td><td>'+esc(x.memo||'-')+'</td></tr>'}));
+}
+function exportCSV(collection){
+ const rows=db[collection];if(!Array.isArray(rows))return alert('Data tidak tersedia.');
+ const keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+String(typeof v==='object'?JSON.stringify(v??''):v??'').replace(/"/g,'""')+'"';
+ const csv=[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='PAOYIN-'+collection+'-'+today()+'.csv';a.click();
+}
+
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
 function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Simpan & sinkronkan</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Status: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted">Sebelum sinkronisasi berhasil, data tidak tersedia di perangkat lain.</p></div>'}
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
