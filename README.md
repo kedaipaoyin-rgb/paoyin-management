@@ -2,7 +2,7 @@
 Website operasional awal PAOYIN. Database baru dimulai kosong, tanpa transaksi/menu/stok demo.
 
 ## Modul awal
-Dashboard dengan peringatan stok minimum; kasir dasar; produk/menu; bahan baku; resep & pemakaian bahan; stok masuk/pembelian; stok keluar; pengeluaran uang; utang supplier dan penggantian uang pribadi (termasuk pembayaran cicilan); modal & sumber dana; daftar orang/supplier; kas/rekening dengan saldo tercatat dan riwayat transaksi; laporan laba rugi sederhana, arus kas tercatat, estimasi persediaan/HPP; backup JSON; pengaturan Google Sheets.
+Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; stok opname; tutup kas harian per akun; produk/menu; bahan baku; resep & pemakaian bahan; stok masuk/pembelian; stok keluar; pengeluaran uang; utang supplier dan penggantian uang pribadi (termasuk pembayaran cicilan); modal & sumber dana; daftar orang/supplier; kas/rekening dengan saldo tercatat dan riwayat transaksi; laporan laba rugi sederhana, arus kas tercatat, estimasi persediaan/HPP; backup JSON; pengaturan Google Sheets.
 
 ## Penting
 - Sebelum Google Sheets dihubungkan, data tersimpan di localStorage browser ini saja.
@@ -16,7 +16,10 @@ Dashboard dengan peringatan stok minimum; kasir dasar; produk/menu; bahan baku; 
 - Laporan laba rugi, arus kas, dan posisi aset/kewajiban adalah laporan sederhana untuk pemantauan internal, bukan laporan akuntansi final. Perlu penyesuaian pajak, penyusutan, retur, rekonsiliasi.
 - Utang supplier: pembelian dengan metode “Belum dibayar / Utang” masuk daftar kewajiban. Pembayaran bisa dicicil, mengurangi sisa utang dan saldo akun yang dipilih. Penggantian uang pribadi juga bisa dicicil.
 - Setoran modal dan pinjaman yang dicatat sebagai dana masuk menambah saldo akun kas/rekening yang dipilih. Pastikan akun yang dipilih memang menerima dana tersebut.
-- Belum final: rekonsiliasi kas/QRIS, retur/refund, tutup kasir, stok opname, audit log, role/login, laporan akuntansi tervalidasi.
+- Stok opname mencocokkan stok fisik dengan catatan aplikasi; selisih dicatat sebagai penyesuaian persediaan.
+- Tutup kas harian membandingkan saldo aktual dengan saldo tercatat per akun. Jika ada selisih, aplikasi membuat transaksi penyesuaian. Tutup harian per akun hanya dapat dicatat satu kali; periksa transaksi sebelum menutup.
+- Riwayat penjualan menampilkan detail pesanan dan dapat diekspor sebagai CSV. Laporan juga menyediakan ekspor CSV penjualan dan pengeluaran.
+- Belum final: retur/refund, audit log, role/login, laporan akuntansi tervalidasi. Tutup kas ini merupakan rekonsiliasi sederhana dan tidak menggantikan pemeriksaan mutasi bank/settlement QRIS.
 
 ## Setup Google Sheets
 1. Buat Google Spreadsheet baru, buka Extensions > Apps Script.
