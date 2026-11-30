@@ -110,26 +110,38 @@ function resep(){
  app.innerHTML+='<h2>Komposisi resep</h2>'+tbl(['Menu','Bahan baku','Kebutuhan per porsi'],db.recipes.map(x=>'<tr><td>'+esc(x.productName)+'</td><td>'+esc(x.ingredientName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td></tr>'));
 }
 function laporan(){
- const sale=db.sales.filter(x=>!x.refunded).reduce((s,x)=>s+x.total,0),cogs=db.sales.filter(x=>!x.refunded).reduce((s,x)=>s+(+x.cogs||0),0),exp=db.expenses.reduce((s,x)=>s+x.amount,0),gross=sale-cogs,net=gross-exp;
- const due=db.funding.filter(x=>x.type==='Utang penggantian').reduce((s,x)=>s+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0),supplierDue=db.payables.reduce((s,x)=>s+(+x.remaining||0),0);
- const loan=db.funding.filter(x=>x.type==='Pinjaman').reduce((s,x)=>s+x.amount,0);
- const cash=db.accounts.reduce((s,a)=>s+a.opening+db.ledger.filter(t=>t.accountId===a.id).reduce((z,t)=>z+(t.direction==='in'?t.amount:-t.amount),0),0);
- const inventory=db.ingredients.reduce((s,it)=>s+it.qty*averageUnitCost(it.id),0);
- const cashIn=db.ledger.filter(x=>x.direction==='in').reduce((s,x)=>s+x.amount,0),cashOut=db.ledger.filter(x=>x.direction==='out').reduce((s,x)=>s+x.amount,0);
- app.innerHTML=note('Laporan ini dihitung dari transaksi yang sudah dicatat. HPP memakai rata-rata harga pembelian per satuan bahan, sehingga masih berupa estimasi. Belum termasuk pajak, penyusutan aset, retur, atau rekonsiliasi bank/QRIS. Penjualan lama sebelum resep/HPP dicatat akan memiliki HPP nol.')+
- '<h2>Laba rugi sederhana</h2><div class="grid">'+[['Penjualan',money(sale)],['HPP bahan terjual',money(cogs)],['Laba kotor',money(gross)],['Pengeluaran operasional',money(exp)],['Laba/rugi sementara',money(net)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<h2>Arus kas tercatat</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Saldo seluruh akun',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<h2>Posisi aset & kewajiban sederhana</h2><div class="grid">'+[['Kas/rekening',money(cash)],['Persediaan (estimasi)',money(inventory)],['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(due)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<h2>HPP estimasi per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','Estimasi HPP','Margin kotor'],db.products.map(p=>{const lines=db.recipes.filter(x=>x.productId===p.id),cost=lines.reduce((s,x)=>s+x.qty*averageUnitCost(x.ingredientId),0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
+ const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
+ const inRange=x=>x.date>=from&&x.date<=to;
+ const sales=db.sales.filter(x=>inRange(x)&&!x.refunded),expenses=db.expenses.filter(inRange),ledger=db.ledger.filter(inRange);
+ const sale=sales.reduce((a,x)=>a+(+x.total||0),0),cogs=sales.reduce((a,x)=>a+(+x.cogs||0),0),exp=expenses.reduce((a,x)=>a+(+x.amount||0),0),gross=sale-cogs,net=gross-exp;
+ const due=db.funding.filter(x=>x.type==='Utang penggantian').reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0),supplierDue=db.payables.reduce((a,x)=>a+(+x.remaining||0),0);
+ const loan=db.funding.filter(x=>x.type==='Pinjaman').reduce((a,x)=>a+(+x.amount||0),0);
+ const cash=db.accounts.reduce((a,ac)=>a+(+ac.opening||0)+db.ledger.filter(t=>t.accountId===ac.id).reduce((z,t)=>z+(t.direction==='in'?+t.amount:-t.amount),0),0);
+ const inventory=db.ingredients.reduce((a,it)=>a+(+it.qty||0)*averageUnitCost(it.id),0);
+ const cashIn=ledger.filter(x=>x.direction==='in').reduce((a,x)=>a+(+x.amount||0),0),cashOut=ledger.filter(x=>x.direction==='out').reduce((a,x)=>a+(+x.amount||0),0);
+ const buttons=['sales','expenses','purchases','movements','ledger','funding','payables','settlements','refunds','shifts','cashClosings','products','ingredients','recipes','people','accounts'].map(k=>'<button class="btn" onclick="exportCSV(\''+k+'\')">'+({sales:'Penjualan',expenses:'Pengeluaran',purchases:'Pembelian stok',movements:'Pergerakan stok',ledger:'Kas & rekening',funding:'Sumber dana',payables:'Utang supplier',settlements:'Pembayaran utang',refunds:'Refund',shifts:'Shift',cashClosings:'Tutup kas',products:'Produk',ingredients:'Bahan baku',recipes:'Resep',people:'Orang & supplier',accounts:'Akun'}[k])+'</button>').join('');
+ app.innerHTML=note('Pilih rentang tanggal untuk melihat penjualan, HPP, pengeluaran, dan arus kas pada periode tersebut. Posisi kas, stok, dan kewajiban menunjukkan saldo saat ini. Laporan ini untuk pemantauan internal, bukan laporan akuntansi/pajak final.')+
+ '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Bulan ini</button></div></div>'+
+ '<h2>Laba rugi sederhana · '+from+' s/d '+to+'</h2><div class="grid">'+[['Penjualan',money(sale)],['HPP bahan terjual',money(cogs)],['Laba kotor',money(gross)],['Pengeluaran operasional',money(exp)],['Laba/rugi sementara',money(net)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>Arus kas pada periode</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Saldo seluruh akun saat ini',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>Posisi saat ini</h2><div class="grid">'+[['Persediaan (estimasi)',money(inventory)],['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(due)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>HPP estimasi per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','Estimasi HPP','Margin kotor'],db.products.map(p=>{const lines=db.recipes.filter(x=>x.productId===p.id),cost=lines.reduce((a,x)=>a+x.qty*averageUnitCost(x.ingredientId),0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
  '<h2>Rincian stok & estimasi nilai</h2>'+tbl(['Bahan','Jumlah','Rata-rata biaya/unit','Nilai stok'],db.ingredients.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+money(averageUnitCost(it.id))+'</td><td>'+money(it.qty*averageUnitCost(it.id))+'</td></tr>'))+
- '<button class="btn" onclick="backup()">Unduh backup JSON</button> <button class="btn" onclick="exportCSV(\'sales\')">Unduh CSV penjualan</button> <button class="btn" onclick="exportCSV(\'expenses\')">Unduh CSV pengeluaran</button>';
+ '<h2>Ekspor data</h2><p class="muted">Unduh data dalam format CSV untuk dibuka di Google Sheets.</p><div class="export-actions">'+buttons+'</div><button class="btn dark" onclick="backup()">Unduh backup lengkap JSON</button>';
 }
+function applyReportFilter(){const a=$('#report-from')?.value||'',b=$('#report-to')?.value||today();if(a&&b<a)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');window.reportFrom=a;window.reportTo=b;page('laporan')}
+function resetReportFilter(){window.reportFrom=today().slice(0,8)+'01';window.reportTo=today();page('laporan')}
 
 function riwayat(){
- const rows=db.sales.slice().reverse().map(x=>{const items=(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join(', ');const a=db.accounts.find(z=>z.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.id)+'</td><td>'+items+'</td><td>'+money(x.total)+'</td><td>'+esc(x.method)+'</td><td>'+esc(a?.name||'-')+'</td></tr>'});
- const total=db.sales.reduce((a,x)=>a+(+x.total||0),0);
- app.innerHTML='<div class="grid">'+[['Jumlah transaksi',db.sales.length],['Total penjualan',money(total)],['Rata-rata transaksi',money(db.sales.length?total/db.sales.length:0)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><h2>Riwayat transaksi kasir</h2>'+tbl(['Tanggal','No. transaksi','Pesanan','Total','Metode','Masuk ke akun'],rows)+'<button class="btn" onclick="exportCSV(\'sales\')">Unduh CSV penjualan</button>';
+ const from=window.salesFrom||today().slice(0,8)+'01',to=window.salesTo||today();
+ const filtered=db.sales.filter(x=>x.date>=from&&x.date<=to);
+ const rows=filtered.slice().reverse().map(x=>{const items=(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join(', ');const a=db.accounts.find(z=>z.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.id)+'</td><td>'+items+'</td><td>'+money(x.total)+'</td><td>'+esc(x.method)+'</td><td>'+esc(a?.name||'-')+'</td><td>'+(x.refunded?'Direfund':'Aktif')+'</td></tr>'});
+ const total=filtered.filter(x=>!x.refunded).reduce((a,x)=>a+(+x.total||0),0);
+ app.innerHTML='<div class="panel"><h2>Filter riwayat penjualan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="sales-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="sales-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applySalesFilter()">Terapkan</button><button class="btn" onclick="resetSalesFilter()">Bulan ini</button></div></div><div class="grid">'+[['Jumlah transaksi',filtered.length],['Penjualan bersih',money(total)],['Rata-rata transaksi',money(filtered.length?total/filtered.length:0)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><h2>Riwayat transaksi kasir</h2>'+tbl(['Tanggal','No. transaksi','Pesanan','Total','Metode','Masuk ke akun','Status'],rows)+'<button class="btn" onclick="exportCSV(\'sales\')">Unduh semua CSV penjualan</button> <button class="btn" onclick="exportFilteredSales()">Unduh CSV sesuai filter</button>';
 }
+function applySalesFilter(){const a=$('#sales-from')?.value||'',b=$('#sales-to')?.value||today();if(a&&b<a)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');window.salesFrom=a;window.salesTo=b;page('riwayat')}
+function resetSalesFilter(){window.salesFrom=today().slice(0,8)+'01';window.salesTo=today();page('riwayat')}
+function exportFilteredSales(){const from=window.salesFrom||today().slice(0,8)+'01',to=window.salesTo||today(),rows=db.sales.filter(x=>x.date>=from&&x.date<=to);downloadRowsCSV(rows,'PAOYIN-penjualan-'+from+'-sampai-'+to+'.csv')}
 function stokopname(){
  app.innerHTML=note('Stok opname digunakan untuk mencocokkan jumlah fisik dengan catatan aplikasi. Selisih disimpan sebagai penyesuaian stok dan masuk ke riwayat pergerakan bahan.');
  form('Catat hasil stok opname',[field('Tanggal','date','date','value="'+today()+'" required'),sel('Bahan baku','ingredientId',opts(db.ingredients)),field('Jumlah fisik hasil hitung','actual','number','min="0" step="0.001" required'),field('Catatan','memo')],d=>{
@@ -226,11 +238,15 @@ function auditPage(){
  app.innerHTML=note('Catatan aktivitas tersimpan di browser ini. Ini bukan audit log terpusat dan dapat hilang jika data browser dihapus.')+'<h2>Aktivitas terbaru</h2>'+tbl(['Waktu','Modul','Aktivitas'],(db.audit||[]).slice().reverse().map(x=>'<tr><td>'+esc(x.time)+'</td><td>'+esc(x.page)+'</td><td>'+esc(x.action)+'</td></tr>'))+'<button class="btn" onclick="backup()">Unduh backup JSON</button> <label class="btn">Pulihkan backup JSON<input type="file" accept="application/json,.json" onchange="restoreBackup(this)" hidden></label>';
 }
 
+function downloadRowsCSV(rows,filename){
+ if(!Array.isArray(rows))return alert('Data tidak tersedia.');
+ const keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+String(typeof v==='object'?JSON.stringify(v??''):v??'').replace(/"/g,'""')+'"';
+ const csv=[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\\r\\n');
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function exportCSV(collection){
  const rows=db[collection];if(!Array.isArray(rows))return alert('Data tidak tersedia.');
- const keys=[...new Set(rows.flatMap(x=>Object.keys(x)))],cell=v=>'"'+String(typeof v==='object'?JSON.stringify(v??''):v??'').replace(/"/g,'""')+'"';
- const csv=[keys.map(cell).join(','),...rows.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='PAOYIN-'+collection+'-'+today()+'.csv';a.click();
+ downloadRowsCSV(rows,'PAOYIN-'+collection+'-'+today()+'.csv');
 }
 
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
