@@ -306,9 +306,43 @@ function exportCSV(collection){
 }
 
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
-function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Simpan & sinkronkan</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Status: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted">Sebelum sinkronisasi berhasil, data tidak tersedia di perangkat lain.</p></div>'}
+function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Kirim data ke Sheets</button><button type="button" class="btn" onclick="pullFromSheets()">Ambil data dari Sheets</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Status: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted">Sebelum sinkronisasi berhasil, data tidak tersedia di perangkat lain.</p></div>'}
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
 function readSheetSettings(){const f=$('#entry');if(f){db.settings.apiUrl=(f.elements.apiUrl?.value||'').trim();db.settings.apiKey=(f.elements.apiKey?.value||'').trim();save()}}
 async function testConnection(){try{readSheetSettings();await callApi('ping',{});alert('Koneksi berhasil')}catch(e){alert(e.message)}}
-async function syncNow(){try{readSheetSettings();await callApi('saveAll',db);alert('Data berhasil disimpan ke Google Sheets')}catch(e){alert(e.message)}}
+async function syncNow(){
+ try{
+  readSheetSettings();
+  if(!confirm('Kirim seluruh data dari browser ini ke Google Sheets? Data yang tersimpan di Sheets akan DIGANTI dengan snapshot browser ini. Unduh backup terlebih dahulu jika ragu.'))return;
+  const result=await callApi('saveAll',db);
+  alert('Data berhasil dikirim ke Google Sheets ('+result.saved+' baris).');
+ }catch(e){alert(e.message)}
+}
+async function pullFromSheets(){
+ try{
+  readSheetSettings();
+  if(!confirm('Ambil data dari Google Sheets? Seluruh data lokal di browser ini akan diganti. Sistem akan menyimpan cadangan lokal otomatis sebelum penggantian.'))return;
+  const result=await callApi('loadAll',{});
+  const payload=result.payload;
+  const required=['products','ingredients','recipes','ledger','accounts','sales'];
+  if(!payload||typeof payload!=='object'||required.some(k=>!Array.isArray(payload[k])))throw Error('Data Google Sheets belum lengkap atau formatnya tidak valid. Data lokal tidak diubah.');
+  const fresh=empty();
+  for(const k of Object.keys(fresh)){
+   if(k==='settings')continue;
+   if(payload[k]!==undefined)fresh[k]=payload[k];
+  }
+  for(const k of Object.keys(fresh)){
+   if(k==='settings')continue;
+   if(fresh[k]===undefined)fresh[k]=empty()[k];
+   if(Array.isArray(empty()[k])&&!Array.isArray(fresh[k]))throw Error('Format koleksi '+k+' tidak valid. Data lokal tidak diubah.');
+  }
+  localStorage.setItem(KEY+'_before_sheet_restore',JSON.stringify({savedAt:new Date().toISOString(),data:db}));
+  fresh.settings=db.settings;
+  fresh.audit=fresh.audit||[];
+  fresh.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengaturan',action:'Memulihkan data dari Google Sheets'});
+  db=fresh;save();
+  alert('Data dari Google Sheets berhasil dimuat. Cadangan data browser sebelumnya tersimpan otomatis.');
+  page('dashboard');
+ }catch(e){alert(e.message)}
+}
 save();page('dashboard');
