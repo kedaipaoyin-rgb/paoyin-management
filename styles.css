@@ -43,3 +43,7 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 @media(max-width:700px){.sidebar{width:58px;padding:13px 6px}.brand{padding:0 2px 22px;justify-content:center}.brand-mark{width:39px;height:39px}.nav{min-height:39px;padding:11px 3px}.nav-group summary{min-height:39px;padding:10px 3px}.nav-group .nav{padding:10px 3px}.main{margin-left:58px;padding:16px 11px}.topbar{margin-bottom:18px;padding-bottom:14px}h1{font-size:22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card,.panel{padding:13px;border-radius:10px}.metric{font-size:18px}.metric-label{font-size:10px}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-form{max-width:100%}.table{min-width:520px}.filter-row label{min-width:100%}.filter-row .field{min-width:100%}footer{font-size:9px;gap:8px;flex-wrap:wrap}}
 .brand-logo{width:50px;height:50px;flex:0 0 50px;object-fit:cover;border-radius:12px;box-shadow:0 4px 12px #0004}
 @media(max-width:700px){.brand-logo{width:40px;height:40px;flex-basis:40px}}
+/* Logo PAOYIN: kecil, proporsional, tanpa crop */
+.brand{gap:9px;padding-bottom:25px}
+.brand-logo{width:30px;height:30px;flex:0 0 30px;object-fit:contain;border-radius:0;box-shadow:none;background:transparent}
+@media(max-width:700px){.brand-logo{width:28px;height:28px;flex-basis:28px}}
