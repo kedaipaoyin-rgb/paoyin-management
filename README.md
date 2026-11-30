@@ -6,7 +6,8 @@ Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; ret
 
 ## Penting
 - Sebelum Google Sheets dihubungkan, data tersimpan di localStorage browser ini saja.
-- Tombol sinkronisasi mengirim snapshot browser ke tab PAOYIN_DATA. Belum ada sinkronisasi dua arah atau penggabungan perubahan multi-perangkat.
+- Google Sheets mendukung pengiriman snapshot dari browser ke tab PAOYIN_DATA dan pemulihan snapshot dari Sheets ke browser. Ini bukan sinkronisasi otomatis atau penggabungan perubahan multi-perangkat; gunakan satu perangkat/operator untuk mengubah data pada satu waktu.
+- Saat mengirim, seluruh isi tab PAOYIN_DATA diganti oleh snapshot browser. Saat mengambil data, data lokal browser diganti setelah cadangan otomatis dibuat di localStorage. Tetap unduh backup JSON secara berkala.
 - Apps Script menggunakan API key. Karena website publik, key yang diketik di browser tidak bisa dianggap rahasia kuat. Pilot terbatas saja; produksi butuh autentikasi server-side.
 - Resep per menu dapat diatur per bahan dan jumlah untuk satu porsi. Saat penjualan disimpan, sistem memvalidasi ketersediaan stok dan otomatis mengurangi bahan sesuai resep.
 - Pastikan satuan konsisten (misalnya resep memakai gram maka stok bahan juga harus dicatat dalam gram). Jika bahan baku sudah terdaftar, setiap menu yang dijual harus memiliki resep.
@@ -29,6 +30,9 @@ Dashboard dengan peringatan stok minimum; kasir dasar dan riwayat penjualan; ret
 2. Ganti Code.gs dengan isi google-apps-script/Code.gs.
 3. Project Settings > Script Properties, tambahkan PAOYIN_API_KEY berisi string acak panjang.
 4. Deploy > New deployment > Web app; Execute as Me; Who has access Anyone. Salin URL /exec.
-5. Di web PAOYIN, buka Pengaturan & Sinkronisasi, isi URL dan key, Tes koneksi, lalu Simpan & sinkronkan.
+5. Jika Apps Script pernah di-deploy sebelumnya, buka Deploy > Manage deployments > Edit (ikon pensil) > Version: New version > Deploy agar kode terbaru aktif.
+6. Di web PAOYIN, buka Pengaturan & Sinkronisasi, isi URL dan key, lalu Tes koneksi.
+7. Untuk pertama kali, pilih **Kirim data ke Sheets** jika data yang benar ada di browser ini. Pilih **Ambil data dari Sheets** jika data yang benar sudah tersimpan di spreadsheet. Kedua tindakan meminta konfirmasi sebelum mengganti data.
+8. Jika menggunakan perangkat/browser baru, isi URL dan key lalu pilih **Ambil data dari Sheets**. Simpan backup JSON berkala sebagai perlindungan tambahan.
 
 GitHub Pages: branch main, root folder.
