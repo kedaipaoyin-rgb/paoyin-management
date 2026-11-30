@@ -1,9 +1,9 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const empty=()=>({products:[],ingredients:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],settings:{apiUrl:'',apiKey:''}});
+const empty=()=>({products:[],ingredients:[],recipes:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],settings:{apiUrl:'',apiKey:''}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];let cart=[],current='dashboard';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), app=$('#app');
-const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Modal & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',laporan:'Laporan',pengaturan:'Pengaturan & Sinkronisasi'};
-function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,laporan,pengaturan}[p]||dashboard)()}
+const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Modal & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',pengaturan:'Pengaturan & Sinkronisasi'};
+function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function note(s){return '<div class="notice">'+s+'</div>'}function opts(a){return a.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 function field(l,n,t='text',extra=''){return '<label>'+l+'</label><input class="field" name="'+n+'" type="'+t+'" '+extra+'>'}
@@ -22,7 +22,51 @@ function akun(){app.innerHTML='';form('Tambah akun kas/rekening',[field('Nama ak
 function kasir(){app.innerHTML=note('Kasir dasar. Stok bahan belum otomatis dipotong karena resep per menu belum dibuat.')+'<div class="pos-layout"><div class="panel"><h2>Pilih menu</h2><div class="products">'+db.products.filter(x=>x.active==='Aktif').map(x=>'<button class="product" onclick="addCart(\''+x.id+'\')">☕<strong>'+esc(x.name)+'</strong><small>'+money(x.price)+'</small></button>').join('')+'</div></div><div class="panel"><h2>Pesanan</h2><div id="cart-lines"></div><p>Total: <b id="cart-total">'+money(0)+'</b></p><select class="field" id="method"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select><button class="btn dark" onclick="checkout()">Simpan penjualan</button></div></div>';renderCart()}
 function addCart(pid){const p=db.products.find(x=>x.id===pid),c=cart.find(x=>x.id===pid);if(c)c.qty++;else if(p)cart.push({...p,qty:1});renderCart()}
 function renderCart(){if(!$('#cart-lines'))return;$('#cart-lines').innerHTML=cart.map(x=>'<p>'+esc(x.name)+' × '+x.qty+' — '+money(x.price*x.qty)+'</p>').join('')||'Keranjang kosong';$('#cart-total').textContent=money(cart.reduce((s,x)=>s+x.price*x.qty,0))}
-function checkout(){if(!cart.length)return alert('Keranjang kosong');db.sales.push({id:id(),date:today(),items:cart,total:cart.reduce((s,x)=>s+x.price*x.qty,0),method:$('#method').value});cart=[];save();alert('Penjualan dicatat');page('dashboard')}
+
+function checkout(){
+ if(!cart.length)return alert('Keranjang kosong');
+ const needs=[];
+ for(const p of cart){
+  const lines=db.recipes.filter(x=>x.productId===p.id);
+  if(db.ingredients.length&&!lines.length)return alert('Resep untuk menu '+p.name+' belum diatur. Atur dahulu di Resep & Pemakaian Bahan.');
+  for(const line of lines){
+   const it=db.ingredients.find(x=>x.id===line.ingredientId);
+   if(!it)return alert('Bahan resep '+p.name+' tidak ditemukan. Periksa resep.');
+   const amount=line.qty*p.qty;
+   const existing=needs.find(x=>x.ingredientId===it.id);
+   if(existing)existing.qty+=amount;else needs.push({ingredientId:it.id,name:it.name,unit:it.unit,qty:amount});
+  }
+ }
+ for(const n of needs){
+  const it=db.ingredients.find(x=>x.id===n.ingredientId);
+  if(it.qty+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup. Tersedia '+it.qty+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');
+ }
+ const sale={id:id(),date:today(),items:cart.map(x=>({id:x.id,name:x.name,price:x.price,qty:x.qty})),total:cart.reduce((s,x)=>s+x.price*x.qty,0),method:$('#method').value};
+ db.sales.push(sale);
+ for(const n of needs){
+  const it=db.ingredients.find(x=>x.id===n.ingredientId);
+  it.qty=+(it.qty-n.qty).toFixed(3);
+  db.movements.push({date:sale.date,itemName:it.name,ingredientId:it.id,qty:n.qty,unit:it.unit,type:'Keluar',reason:'Pemakaian produksi dari penjualan',memo:'Penjualan '+sale.id});
+ }
+ cart=[];save();alert('Penjualan dicatat. Stok bahan otomatis diperbarui sesuai resep.');page('dashboard');
+}
+
+function resep(){
+ app.innerHTML=note('Atur kebutuhan bahan untuk satu porsi menu. Pastikan satuan resep sama dengan satuan stok bahan baku.');
+ form('Tambah komposisi resep',[
+  sel('Produk/menu','productId',opts(db.products)),
+  sel('Bahan baku','ingredientId',opts(db.ingredients)),
+  field('Jumlah bahan untuk 1 porsi','qty','number','min="0.001" step="0.001" required')
+ ],d=>{
+  const p=db.products.find(x=>x.id===d.get('productId'));
+  const it=db.ingredients.find(x=>x.id===d.get('ingredientId'));
+  const q=+d.get('qty');
+  if(!p||!it||q<=0) throw Error('Pilih produk, bahan, dan jumlah yang benar.');
+  if(db.recipes.some(x=>x.productId===p.id&&x.ingredientId===it.id)) throw Error('Bahan ini sudah ada di resep produk tersebut.');
+  db.recipes.push({id:id(),productId:p.id,productName:p.name,ingredientId:it.id,ingredientName:it.name,unit:it.unit,qty:q});
+ });
+ app.innerHTML+='<h2>Komposisi resep</h2>'+tbl(['Menu','Bahan baku','Kebutuhan per porsi'],db.recipes.map(x=>'<tr><td>'+esc(x.productName)+'</td><td>'+esc(x.ingredientName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td></tr>'));
+}
 function laporan(){const sale=db.sales.reduce((s,x)=>s+x.total,0),exp=db.expenses.reduce((s,x)=>s+x.amount,0),due=db.funding.filter(x=>x.type==='Utang penggantian'&&x.status==='Belum dibayar').reduce((s,x)=>s+x.amount,0);app.innerHTML=note('Ini ringkasan awal, belum laporan laba rugi atau neraca final. HPP, resep, saldo kas terverifikasi, utang supplier, dan stok opname masih perlu disiapkan.')+'<div class="grid">'+[['Penjualan',money(sale)],['Pengeluaran',money(exp)],['Utang penggantian belum dibayar',money(due)],['Nilai pembelian stok',money(db.purchases.reduce((s,x)=>s+x.total,0))]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div><button class="btn" onclick="backup()">Unduh backup JSON</button>'}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
 function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Simpan & sinkronkan</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Status: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted">Sebelum sinkronisasi berhasil, data tidak tersedia di perangkat lain.</p></div>'}
