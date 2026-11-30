@@ -1,31 +1,4 @@
-/**
- * PAOYIN MANAGEMENT - Google Apps Script starter
- * Deploy as Web App only after creating the spreadsheet and setting SHEET_ID.
- * Protect this endpoint before using with real business data.
- */
-const SHEET_ID = 'GANTI_DENGAN_ID_GOOGLE_SPREADSHEET';
-const ALLOWED_SHEETS = ['TRANSAKSI'];
-
-function doPost(e) {
-  try {
-    const payload = JSON.parse(e.postData.contents || '{}');
-    if (!ALLOWED_SHEETS.includes(payload.sheet)) throw new Error('Sheet tidak diizinkan');
-    const ss = SpreadsheetApp.openById(SHEET_ID);
-    const sheet = ss.getSheetByName(payload.sheet);
-    if (!sheet) throw new Error('Sheet tidak ditemukan');
-    if (payload.sheet === 'TRANSAKSI') {
-      sheet.appendRow([new Date(), payload.transaction_id || '', payload.total || 0,
-        payload.payment_method || '', JSON.stringify(payload.items || [])]);
-    }
-    return json({ ok: true });
-  } catch (err) {
-    return json({ ok: false, error: String(err.message || err) });
-  }
-}
-function doGet() {
-  return json({ app: 'PAOYIN MANAGEMENT', status: 'ready', note: 'Endpoint starter; configure Sheet ID and access protection.' });
-}
-function json(data) {
-  return ContentService.createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+/** PAOYIN Sheets bridge. In Script Properties set PAOYIN_API_KEY to a long random value. Deploy as Web App. Public static clients cannot keep a secret truly private; pilot use only. */
+function doGet(){return out({ok:true,app:'PAOYIN MANAGEMENT'});}
+function doPost(e){var lock=LockService.getScriptLock();try{var b=JSON.parse(e.postData.contents||'{}'),k=PropertiesService.getScriptProperties().getProperty('PAOYIN_API_KEY');if(!k||b.key!==k)throw Error('Kunci akses tidak sesuai');if(b.action==='ping')return out({ok:true});if(b.action!=='saveAll')throw Error('Aksi tidak dikenal');lock.waitLock(20000);var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName('PAOYIN_DATA')||ss.insertSheet('PAOYIN_DATA');sh.clearContents();sh.getRange(1,1,1,3).setValues([['Koleksi','ID','Data JSON']]);var rows=[];Object.keys(b.payload||{}).forEach(function(k){if(k==='settings')return;var v=b.payload[k];if(Array.isArray(v))v.forEach(function(x){rows.push([k,String(x.id||''),JSON.stringify(x)]);});else rows.push([k,'',JSON.stringify(v)]);});if(rows.length)sh.getRange(2,1,rows.length,3).setValues(rows);sh.setFrozenRows(1);return out({ok:true,saved:rows.length});}catch(err){return out({ok:false,error:String(err.message||err)});}finally{try{lock.releaseLock();}catch(e){}}}
+function out(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
