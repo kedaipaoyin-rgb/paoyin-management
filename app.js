@@ -29,7 +29,7 @@ function editMaster(type,oid){
   const min=ask('Batas stok minimum',item.min);if(min===null)return;
   if(!name||!unit||!Number.isFinite(+min)||+min<0)return alert('Data bahan tidak valid.');
   if(db.ingredients.some(x=>x.id!==oid&&x.name.toLowerCase()===name.toLowerCase()))return alert('Nama bahan sudah dipakai.');
-  if(unit!==item.unit&&db.recipes.some(x=>x.ingredientId===oid))return alert('Satuan tidak bisa diubah karena bahan sudah digunakan dalam resep. Ubah resep dan stok terlebih dahulu.');
+  if(unit!==item.unit&&(db.recipes.some(x=>x.ingredientId===oid)||db.purchases.some(x=>x.ingredientId===oid)||db.movements.some(x=>x.ingredientId===oid)))return alert('Satuan tidak bisa diubah karena bahan sudah memiliki riwayat resep atau pergerakan stok. Ubah seluruh riwayat terlebih dahulu agar satuan tidak tercampur.');
   item.name=name;item.unit=unit;item.min=+min;
   db.recipes.filter(x=>x.ingredientId===oid).forEach(x=>{x.ingredientName=name;x.unit=unit});
  }else if(type==='pihak'){
@@ -56,9 +56,9 @@ function deleteMaster(type,oid){
  const [collection,label]=config[type]||[];const item=db[collection]?.find(x=>x.id===oid);if(!item)return alert('Data tidak ditemukan.');
  let used=false;
  if(type==='produk')used=db.sales.some(s=>(s.items||[]).some(i=>i.id===oid||i.productId===oid))||db.recipes.some(x=>x.productId===oid);
- if(type==='bahan')used=db.recipes.some(x=>x.ingredientId===oid)||db.purchases.some(x=>x.ingredientId===oid)||db.movements.some(x=>x.ingredientId===oid);
+ if(type==='bahan')used=db.recipes.some(x=>x.ingredientId===oid)||db.purchases.some(x=>x.ingredientId===oid)||db.expenses.some(x=>x.ingredientId===oid)||db.movements.some(x=>x.ingredientId===oid);
  if(type==='pihak')used=db.purchases.some(x=>x.payerName===item.name)||db.funding.some(x=>x.personName===item.name)||db.expenses.some(x=>x.payerName===item.name)||db.shifts.some(x=>x.employeeId===oid);
- if(type==='akun')used=db.ledger.some(x=>x.accountId===oid)||db.purchases.some(x=>x.accountId===oid)||db.sales.some(x=>x.accountId===oid)||db.expenses.some(x=>x.accountId===oid);
+ if(type==='akun')used=db.ledger.some(x=>x.accountId===oid)||db.purchases.some(x=>x.accountId===oid)||db.sales.some(x=>x.accountId===oid)||db.expenses.some(x=>x.accountId===oid)||db.cashClosings.some(x=>x.accountId===oid)||db.settlements.some(x=>x.accountId===oid)||db.shifts.some(x=>x.accountId===oid);
  if(used)return alert('Data tidak bisa dihapus karena sudah dipakai dalam transaksi atau catatan lain. Nonaktifkan atau ubah datanya saja.');
  if(!confirm('Hapus '+label+' "'+(item.name||item.productName||'')+'"? Tindakan ini tidak bisa dibatalkan.'))return;
  db[collection]=db[collection].filter(x=>x.id!==oid);
