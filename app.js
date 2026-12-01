@@ -293,7 +293,7 @@ function fundingLedger(x){
 }
 function editFunding(rid){
  const x=db.funding.find(z=>z.id===rid);if(!x)return alert('Data modal/pinjaman tidak ditemukan.');
- if(x.expenseId)return editExpenseById(x.expenseId);if(x.purchaseId)return editPurchase(x.purchaseId);
+ if(x.expenseId)return editExpenseById(x.expenseId);if(x.purchaseId)return editPurchase(x.purchaseId);const linkedPurchases=db.purchases.filter(p=>!p.expenseId&&p.date===x.date&&p.total===x.amount&&p.payerName===x.personName&&x.memo==='Pembelian stok '+p.itemName);if(linkedPurchases.length===1)return editPurchase(linkedPurchases[0].id);if(linkedPurchases.length>1)return alert('Pembelian sumber dana tidak bisa dipastikan. Edit dari riwayat Stok Masuk.');
  const led=fundingLedger(x);if(led.length!==1)return alert('Catatan kas terkait tidak dapat diidentifikasi secara unik. Data tidak diubah.');
  const date=askEdit('Tanggal',x.date);if(date===null)return;
  const amount=Number(askEdit('Nominal (Rp)',x.amount));if(!Number.isFinite(amount)||amount<=0)return alert('Nominal tidak valid.');
@@ -304,7 +304,7 @@ function editFunding(rid){
 }
 function deleteFunding(rid){
  const x=db.funding.find(z=>z.id===rid);if(!x)return;
- if(x.expenseId)return deleteExpenseById(x.expenseId);if(x.purchaseId)return deletePurchase(x.purchaseId);
+ if(x.expenseId)return deleteExpenseById(x.expenseId);if(x.purchaseId)return deletePurchase(x.purchaseId);const linkedPurchases=db.purchases.filter(p=>!p.expenseId&&p.date===x.date&&p.total===x.amount&&p.payerName===x.personName&&x.memo==='Pembelian stok '+p.itemName);if(linkedPurchases.length===1)return deletePurchase(linkedPurchases[0].id);if(linkedPurchases.length>1)return alert('Pembelian sumber dana tidak bisa dipastikan. Hapus dari riwayat Stok Masuk.');
  if((+x.paidAmount||0)>0||db.settlements.some(s=>s.obligationId===rid))return alert('Data tidak bisa dihapus karena sudah memiliki pembayaran terkait.');
  const led=fundingLedger(x);if(led.length!==1)return alert('Catatan kas terkait tidak dapat diidentifikasi secara unik. Data tidak dihapus.');
  if(!confirm('Hapus catatan modal/pinjaman ini beserta transaksi kas masuk terkait?'))return;
