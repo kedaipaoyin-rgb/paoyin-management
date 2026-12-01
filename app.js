@@ -691,3 +691,22 @@ async function pullFromSheets(){
 save();page('dashboard');appReady=true;
 // Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
 Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift});
+
+// Penanganan klik hapus terpusat agar tombol tabel tidak bergantung pada inline onclick.
+app.addEventListener('click',function(e){
+ const button=e.target.closest('button[onclick]');
+ if(!button)return;
+ const expression=(button.getAttribute('onclick')||'').trim();
+ const match=expression.match(/^(delete[A-Za-z0-9_]*)\\((.*)\\);?$/);
+ if(!match)return;
+ const handler=window[match[1]];
+ if(typeof handler!=='function'){e.preventDefault();e.stopImmediatePropagation();alert('Fungsi hapus belum termuat: '+match[1]);return;}
+ const raw=match[2].trim();
+ const args=raw?raw.match(/'[^']*'|"[^"]*"|\\d+(?:\\.\\d+)?/g):[];
+ if(raw&&(!args||args.join(',')!==raw.replace(/\\s/g,'').replace(/,/g,',').match(/'[^']*'|"[^"]*"|\\d+(?:\\.\\d+)?/g)?.join(','))){
+  e.preventDefault();e.stopImmediatePropagation();alert('Parameter tombol hapus tidak valid.');return;
+ }
+ const values=(args||[]).map(v=>v[0]==="'"||v[0]==='"'?v.slice(1,-1):Number(v));
+ e.preventDefault();e.stopImmediatePropagation();
+ try{handler(...values)}catch(err){alert('Gagal menghapus data: '+(err?.message||err))}
+},true);
