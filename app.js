@@ -284,7 +284,7 @@ function tutupkasir(){
   db.cashClosings.push(closing);
   if(difference!==0)db.ledger.push({id:id(),date,accountId,direction:difference>0?'in':'out',amount:Math.abs(difference),source:'Penyesuaian tutup kasir',reference:closing.id});
  });
- app.innerHTML+='<h2>Riwayat tutup kas</h2>'+tbl(['Tanggal','Akun','Saldo seharusnya','Saldo aktual','Selisih','Catatan'],db.cashClosings.slice().reverse().map(x=>{const a=db.accounts.find(y=>y.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(a?.name||'-')+'</td><td>'+money(x.expected)+'</td><td>'+money(x.actual)+'</td><td>'+money(x.difference)+'</td><td>'+esc(x.memo||'-')+'</td></tr>'}));
+ app.innerHTML+='<h2>Riwayat tutup kas</h2>'+tbl(['Tanggal','Akun','Saldo seharusnya','Saldo aktual','Selisih','Catatan','Aksi'],db.cashClosings.slice().reverse().map(x=>{const a=db.accounts.find(y=>y.id===x.accountId);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(a?.name||'-')+'</td><td>'+money(x.expected)+'</td><td>'+money(x.actual)+'</td><td>'+money(x.difference)+'</td><td>'+esc(x.memo||'-')+'</td><td><button class="btn" onclick="editCashClosing(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteCashClosing(\''+x.id+'\')">Hapus</button></td></tr>'}));
 }
 
 function retur(){
@@ -305,7 +305,7 @@ function retur(){
   db.refunds.push(r);
   db.ledger.push({id:id(),date:r.date,accountId:r.accountId,direction:'out',amount:r.amount,source:'Refund penjualan',reference:r.id});
  });
- app.innerHTML+='<h2>Riwayat refund</h2>'+tbl(['Tanggal','No. transaksi','Nominal','Alasan','Catatan'],db.refunds.slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.saleId)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.memo||'-')+'</td></tr>'));
+ app.innerHTML+='<h2>Riwayat refund</h2>'+tbl(['Tanggal','No. transaksi','Nominal','Alasan','Catatan','Aksi'],db.refunds.slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.saleId)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.memo||'-')+'</td><td><button class="btn" onclick="editRefund(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteRefund(\''+x.id+'\')">Hapus</button></td></tr>'));
 }
 function shift(){
  const running=db.shifts.find(x=>x.status==='Berjalan');
@@ -335,7 +335,7 @@ function shift(){
    running.closedAt=new Date().toISOString();running.actual=actual;running.expected=expected;running.difference=actual-expected;running.status='Selesai';running.closeMemo=d.get('closeMemo');
   });
  }
- app.innerHTML+='<h2>Riwayat shift</h2>'+tbl(['Karyawan','Mulai','Selesai','Modal awal','Perkiraan akhir','Aktual','Selisih','Status'],db.shifts.slice().reverse().map(x=>'<tr><td>'+esc(x.employeeName)+'</td><td>'+new Date(x.openedAt).toLocaleString('id-ID')+'</td><td>'+(x.closedAt?new Date(x.closedAt).toLocaleString('id-ID'):'-')+'</td><td>'+money(x.openingCash)+'</td><td>'+(x.expected===undefined?'-':money(x.expected))+'</td><td>'+(x.actual===undefined?'-':money(x.actual))+'</td><td>'+(x.difference===undefined?'-':money(x.difference))+'</td><td>'+esc(x.status)+'</td></tr>'));
+ app.innerHTML+='<h2>Riwayat shift</h2>'+tbl(['Karyawan','Mulai','Selesai','Modal awal','Perkiraan akhir','Aktual','Selisih','Status','Aksi'],db.shifts.slice().reverse().map(x=>'<tr><td>'+esc(x.employeeName)+'</td><td>'+new Date(x.openedAt).toLocaleString('id-ID')+'</td><td>'+(x.closedAt?new Date(x.closedAt).toLocaleString('id-ID'):'-')+'</td><td>'+money(x.openingCash)+'</td><td>'+(x.expected===undefined?'-':money(x.expected))+'</td><td>'+(x.actual===undefined?'-':money(x.actual))+'</td><td>'+(x.difference===undefined?'-':money(x.difference))+'</td><td>'+esc(x.status)+'</td><td><button class="btn" onclick="editShift(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteShift(\''+x.id+'\')">Hapus</button></td></tr>'));
 }
 function restoreBackup(input){
  const file=input.files&&input.files[0];if(!file)return;
