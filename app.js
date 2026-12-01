@@ -689,3 +689,5 @@ async function pullFromSheets(){
  }catch(e){alert(e.message)}
 }
 save();page('dashboard');appReady=true;
+// Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
+Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift});
