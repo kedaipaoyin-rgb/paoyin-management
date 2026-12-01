@@ -633,7 +633,7 @@ function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perang
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
 function readSheetSettings(){const f=$('#entry');if(f){db.settings.apiUrl=(f.elements.apiUrl?.value||'').trim();db.settings.apiKey=(f.elements.apiKey?.value||'').trim();save()}}
 async function testConnection(){try{readSheetSettings();await callApi('ping',{});alert('Koneksi berhasil')}catch(e){alert(e.message)}}
-async async function syncNow(){
+async function syncNow(){
  try{
   readSheetSettings();
   if(!confirm('Kirim seluruh data dari browser ini ke Google Sheets? Data yang tersimpan di Sheets akan DIGANTI dengan snapshot browser ini. Unduh backup terlebih dahulu jika ragu.'))return;
