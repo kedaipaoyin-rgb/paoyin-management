@@ -293,7 +293,7 @@ function fundingLedger(x){
 }
 function editFunding(rid){
  const x=db.funding.find(z=>z.id===rid);if(!x)return alert('Data modal/pinjaman tidak ditemukan.');
- if(x.expenseId)return alert('Dana ini berasal dari transaksi pengeluaran. Edit melalui menu Pengeluaran agar stok dan keuangan tetap terhubung.');
+ if(x.expenseId)return editExpenseById(x.expenseId);if(x.purchaseId)return editPurchase(x.purchaseId);
  const led=fundingLedger(x);if(led.length!==1)return alert('Catatan kas terkait tidak dapat diidentifikasi secara unik. Data tidak diubah.');
  const date=askEdit('Tanggal',x.date);if(date===null)return;
  const amount=Number(askEdit('Nominal (Rp)',x.amount));if(!Number.isFinite(amount)||amount<=0)return alert('Nominal tidak valid.');
@@ -304,7 +304,7 @@ function editFunding(rid){
 }
 function deleteFunding(rid){
  const x=db.funding.find(z=>z.id===rid);if(!x)return;
- if(x.expenseId)return alert('Dana ini berasal dari transaksi pengeluaran. Hapus melalui menu Pengeluaran agar stok dan keuangan tetap terhubung.');
+ if(x.expenseId)return deleteExpenseById(x.expenseId);if(x.purchaseId)return deletePurchase(x.purchaseId);
  if((+x.paidAmount||0)>0||db.settlements.some(s=>s.obligationId===rid))return alert('Data tidak bisa dihapus karena sudah memiliki pembayaran terkait.');
  const led=fundingLedger(x);if(led.length!==1)return alert('Catatan kas terkait tidak dapat diidentifikasi secara unik. Data tidak dihapus.');
  if(!confirm('Hapus catatan modal/pinjaman ini beserta transaksi kas masuk terkait?'))return;
@@ -359,7 +359,7 @@ function dana(){
   }
  });
  app.innerHTML+='<h2>Utang supplier</h2>'+tbl(['Tanggal','Supplier','Barang','Total','Terbayar','Sisa','Status','Aksi'],db.payables.slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.supplier)+'</td><td>'+esc(x.itemName)+'</td><td>'+money(x.total)+'</td><td>'+money(x.paidAmount||0)+'</td><td>'+money(x.remaining??x.total)+'</td><td>'+esc(x.status||'Belum dibayar')+'</td><td><button class="btn" onclick="editPurchase(\''+x.purchaseId+'\')">Edit</button> <button class="btn" onclick="deletePurchase(\''+x.purchaseId+'\')">Hapus</button></td></tr>'))
- app.innerHTML+='<h2>Penggantian uang pribadi</h2>'+tbl(['Tanggal','Orang','Keperluan','Total','Terbayar','Sisa','Status','Aksi'],personal.slice().reverse().map(x=>{const paid=+x.paidAmount||0;const action=x.expenseId?'<button class="btn" onclick="editExpenseById(\''+x.expenseId+'\')">Edit</button> <button class="btn" onclick="deleteExpenseById(\''+x.expenseId+'\')">Hapus</button>':'<button class="btn" onclick="editFunding(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteFunding(\''+x.id+'\')">Hapus</button>';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.personName)+'</td><td>'+esc(x.memo)+'</td><td>'+money(x.amount)+'</td><td>'+money(paid)+'</td><td>'+money(Math.max(0,x.amount-paid))+'</td><td>'+esc(x.status||'Belum dibayar')+'</td><td>'+action+'</td></tr>'}));
+ app.innerHTML+='<h2>Penggantian uang pribadi</h2>'+tbl(['Tanggal','Orang','Keperluan','Total','Terbayar','Sisa','Status','Aksi'],personal.slice().reverse().map(x=>{const paid=+x.paidAmount||0;const action=x.expenseId?'<button class="btn" onclick="editExpenseById(&#39;'+x.expenseId+'&#39;)">Edit</button> <button class="btn" onclick="deleteExpenseById(&#39;'+x.expenseId+'&#39;)">Hapus</button>':x.purchaseId?'<button class="btn" onclick="editPurchase(&#39;'+x.purchaseId+'&#39;)">Edit</button> <button class="btn" onclick="deletePurchase(&#39;'+x.purchaseId+'&#39;)">Hapus</button>':'<button class="btn" onclick="editFunding(&#39;'+x.id+'&#39;)">Edit</button> <button class="btn" onclick="deleteFunding(&#39;'+x.id+'&#39;)">Hapus</button>';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.personName)+'</td><td>'+esc(x.memo)+'</td><td>'+money(x.amount)+'</td><td>'+money(paid)+'</td><td>'+money(Math.max(0,x.amount-paid))+'</td><td>'+esc(x.status||'Belum dibayar')+'</td><td>'+action+'</td></tr>'}));
  app.innerHTML+='<h2>Riwayat pembayaran</h2>'+tbl(['Tanggal','Jenis','Penerima','Nominal','Metode','Aksi'],db.settlements.slice().reverse().map(x=>'<tr><td>'+x.date+'</td><td>'+esc(x.kind==='supplier'?'Supplier':'Penggantian pribadi')+'</td><td>'+esc(x.personName)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.method)+'</td><td><button class="btn" onclick="editSettlement(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteSettlement(\''+x.id+'\')">Hapus</button></td></tr>'));
  app.innerHTML+='<h2>Riwayat modal & pinjaman</h2>'+tbl(['Tanggal','Jenis','Orang','Nominal','Catatan','Aksi'],db.funding.filter(x=>x.type!=='Utang penggantian').slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.personName)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.memo)+'</td><td><button class="btn" onclick="editFunding(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteFunding(\''+x.id+'\')">Hapus</button></td></tr>'));
 }
