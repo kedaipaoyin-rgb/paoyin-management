@@ -213,29 +213,35 @@ function editExpense(index){
  const fundType=ask('Sumber uang: business / personal_due / capital',x.fundType);if(fundType===null)return;
  const accountName=ask('Diambil dari akun',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
  const account=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase());if(!account||!['business','personal_due','capital'].includes(fundType))return alert('Sumber uang atau akun tidak valid.');
- let ingredient=null,qty=0;
- if(category==='Bahan baku'){
-  const ingredientName=ask('Nama bahan baku (harus sudah terdaftar)',db.ingredients.find(z=>z.id===x.ingredientId)?.name||'');if(ingredientName===null)return;
+ const oldPurchase=db.purchases.filter(z=>z.expenseId===x.id);
+ let ingredient=null,qty=0,unit='';
+ if(category.toLowerCase()==='bahan baku'){
+  const oldItem=db.ingredients.find(z=>z.id===x.ingredientId)||db.ingredients.find(z=>z.id===oldPurchase[0]?.ingredientId);
+  const ingredientName=ask('Nama bahan baku',oldItem?.name||oldPurchase[0]?.itemName||'');if(ingredientName===null)return;
+  qty=Number(ask('Jumlah dibeli',x.ingredientQty||oldPurchase[0]?.qty||0));if(!Number.isFinite(qty)||qty<=0)return alert('Jumlah bahan tidak valid.');
+  unit=ask('Satuan (gram, kg, ml, liter, pcs, pack, botol, sachet, lembar, dus)',x.ingredientUnit||oldPurchase[0]?.unit||oldItem?.unit||'gram');if(unit===null)return;
   ingredient=db.ingredients.find(z=>z.name.toLowerCase()===ingredientName.toLowerCase());
-  qty=Number(ask('Jumlah bahan dibeli ('+ingredient.unit+')',x.ingredientQty||0));
-  if(!ingredient||!Number.isFinite(qty)||qty<=0)return alert('Bahan baku tidak ditemukan atau jumlah tidak valid.');
+  if(ingredient&&oldItem?.id!==ingredient.id&&ingredient.unit!==unit)return alert('Bahan sudah terdaftar dengan satuan '+ingredient.unit+'.');
+  if(!ingredient)ingredient={id:id(),name:ingredientName,unit,min:0,qty:0};
+  if(ingredient.unit!==unit)return alert('Satuan bahan terdaftar adalah '+ingredient.unit+'. Gunakan satuan tersebut.');
  }
  const links=expenseLinks(x);
  if(links.ledger.length>1||links.funding.length>1)return alert('Catatan keuangan terkait tidak unik. Data tidak diubah.');
  if(links.funding.some(f=>(+f.paidAmount||0)>0||db.settlements.some(s=>s.obligationId===f.id)))return alert('Pengeluaran ini sudah memiliki penggantian uang yang dibayar. Selesaikan pembayarannya sebelum mengubah transaksi.');
- const oldPurchase=db.purchases.filter(z=>z.expenseId===x.id),oldMovements=db.movements.filter(z=>z.expenseId===x.id);
+ const oldMovements=db.movements.filter(z=>z.expenseId===x.id);
  oldPurchase.forEach(p=>{const it=db.ingredients.find(z=>z.id===p.ingredientId);if(it)it.qty=+(it.qty-(+p.qty||0)).toFixed(3)});
  db.purchases=db.purchases.filter(z=>z.expenseId!==x.id);db.movements=db.movements.filter(z=>z.expenseId!==x.id);
- Object.assign(x,{date,category,memo,amount,payerName,fundType,accountId:account.id,ingredientId:ingredient?.id||'',ingredientQty:qty,ingredientUnit:ingredient?.unit||''});
+ if(ingredient&&!db.ingredients.some(z=>z.id===ingredient.id))db.ingredients.push(ingredient);
+ Object.assign(x,{date,category,memo,amount,payerName,fundType,accountId:account.id,ingredientId:ingredient?.id||'',ingredientQty:ingredient?qty:0,ingredientUnit:ingredient?unit:''});
  if(ingredient){
   ingredient.qty=+(ingredient.qty+qty).toFixed(3);
   const purchaseId=oldPurchase[0]?.id||id();
-  db.purchases.push({id:purchaseId,expenseId:x.id,date,itemName:ingredient.name,ingredientId:ingredient.id,qty,unit:ingredient.unit,total:amount,payerName,supplier:'',fundType,accountId:account.id,method:x.method,memo});
-  db.movements.push({id:oldMovements[0]?.id||id(),purchaseId,expenseId:x.id,date,itemName:ingredient.name,ingredientId:ingredient.id,qty,unit:ingredient.unit,type:'Masuk',memo:'Pembelian dari pengeluaran '+x.id});
+  db.purchases.push({id:purchaseId,expenseId:x.id,date,itemName:ingredient.name,ingredientId:ingredient.id,qty,unit,total:amount,payerName,supplier:'',fundType,accountId:account.id,method:x.method,memo});
+  db.movements.push({id:oldMovements[0]?.id||id(),purchaseId,expenseId:x.id,date,itemName:ingredient.name,ingredientId:ingredient.id,qty,unit,type:'Masuk',memo:'Pembelian dari pengeluaran '+x.id});
  }
  if(links.ledger.length){if(fundType==='business')Object.assign(links.ledger[0],{date,accountId:account.id,direction:'out',amount,source:'Pengeluaran '+category,reference:x.id});else db.ledger=db.ledger.filter(z=>z!==links.ledger[0])}
  else if(fundType==='business')db.ledger.push({id:id(),date,accountId:account.id,direction:'out',amount,source:'Pengeluaran '+category,reference:x.id});
- if(links.funding.length){if(fundType!=='business')Object.assign(links.funding[0],{date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount, memo,expenseId:x.id});else db.funding=db.funding.filter(z=>z!==links.funding[0])}
+ if(links.funding.length){if(fundType!=='business')Object.assign(links.funding[0],{date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount,memo,expenseId:x.id});else db.funding=db.funding.filter(z=>z!==links.funding[0])}
  else if(fundType!=='business')db.funding.push({id:id(),date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount,paidAmount:0,status:fundType==='personal_due'?'Belum dibayar':'Tercatat',memo,expenseId:x.id});
  db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Mengubah data pengeluaran '+x.id});save();page('pengeluaran');alert('Pengeluaran, keuangan, dan stok terkait berhasil diperbarui.');
 }
@@ -255,35 +261,42 @@ function deleteExpense(index){
  db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Menghapus data pengeluaran '+(x.id||x.category)});save();page('pengeluaran');alert('Pengeluaran dan seluruh catatan terkait berhasil dihapus.');
 }
 function pengeluaran(){
- app.innerHTML=note('Jika kategori Bahan baku dipilih, isi nama bahan dan jumlah yang dibeli. Satu input akan menambah stok, mencatat pembelian, dan memperbarui keuangan secara bersamaan.');
+ const units=['gram','kg','ml','liter','pcs','pack','botol','sachet','lembar','dus'];
+ app.innerHTML=note('Untuk pembelian bahan baku, tulis nama bahan, jumlah, dan satuannya. Jika bahan belum ada, sistem akan membuat data stok baru secara otomatis.');
  form('Catat pengeluaran uang',[
   field('Tanggal','date','date','value="'+today()+'" required'),
-  sel('Kategori','category',['Operasional','Bahan baku','Listrik','Air','Internet','Gaji','Sewa','Peralatan','Transportasi','Marketing','Perbaikan','Lain-lain'].map(x=>'<option>'+x+'</option>').join('')),
+  sel('Kategori','category',['Operasional','Bahan Baku','Listrik','Air','Internet','Gaji','Sewa','Peralatan','Transportasi','Marketing','Perbaikan','Lain-lain'].map(x=>'<option>'+x+'</option>').join('')),
   field('Keterangan','memo','text','required'),
-  sel('Bahan baku terkait (isi jika membeli bahan)','ingredientId','<option value="">Tidak terkait bahan baku</option>'+opts(db.ingredients)),
-  field('Jumlah bahan dibeli (satuan mengikuti data bahan)','ingredientQty','number','min="0.001" step="0.001" placeholder="Contoh: 2 jika satuannya kg, atau 5 jika pcs"'),
+  field('Nama bahan baku','ingredientName','text','placeholder="Contoh: Bubuk Cokelat"'),
+  field('Jumlah dibeli','ingredientQty','number','min="0.001" step="0.001" placeholder="Contoh: 500"'),
+  sel('Satuan','ingredientUnit',units.map(x=>'<option value="'+x+'">'+x+'</option>').join('')),
   field('Nominal (Rp)','amount','number','min="1" required'),
   field('Dibayar oleh','payerName','text','placeholder="Tulis nama orang yang membayar" required'),
   sel('Sumber uang','fundType','<option value="business">Kas/rekening usaha</option><option value="personal_due">Uang pribadi — perlu diganti</option><option value="capital">Pemilik menanggung sebagai tambahan modal</option>'),
   sel('Diambil dari akun','accountId',opts(db.accounts)),
   sel('Metode','method',['Tunai','Transfer','QRIS','Lainnya'].map(x=>'<option>'+x+'</option>').join(''))
  ],d=>{
-  const ft=d.get('fundType'),a=+d.get('amount'),ingredientId=d.get('ingredientId'),ingredientQty=+(d.get('ingredientQty')||0);
-  const it=ingredientId?db.ingredients.find(z=>z.id===ingredientId):null;
-  if(d.get('category')==='Bahan baku'&&(!it||!(ingredientQty>0)))throw Error('Untuk pembelian bahan baku, pilih nama bahan dan isi jumlah yang dibeli.');
-  if(ingredientId&&(!it||!(ingredientQty>0)))throw Error('Bahan dan jumlah pembelian tidak valid.');
-  const x={id:id(),date:d.get('date'),category:d.get('category'),memo:d.get('memo'),amount:a,payerName:d.get('payerName').trim(),fundType:ft,accountId:d.get('accountId'),method:d.get('method'),ingredientId:it?.id||'',ingredientQty:it?ingredientQty:0,ingredientUnit:it?.unit||''};
+  const ft=d.get('fundType'),a=+d.get('amount'),category=d.get('category');
+  const ingredientName=d.get('ingredientName').trim(),ingredientQty=+(d.get('ingredientQty')||0),ingredientUnit=d.get('ingredientUnit');
+  let it=null;
+  if(category.toLowerCase()==='bahan baku'){
+   if(!ingredientName||!(ingredientQty>0))throw Error('Isi nama bahan baku dan jumlah yang dibeli.');
+   it=db.ingredients.find(z=>z.name.toLowerCase()===ingredientName.toLowerCase());
+   if(it&&it.unit!==ingredientUnit)throw Error('Bahan "'+it.name+'" sudah terdaftar dengan satuan '+it.unit+'. Gunakan satuan yang sama agar stok tidak tercampur.');
+   if(!it){it={id:id(),name:ingredientName,unit:ingredientUnit,min:0,qty:0};db.ingredients.push(it);}
+  }
+  const x={id:id(),date:d.get('date'),category,memo:d.get('memo'),amount:a,payerName:d.get('payerName').trim(),fundType:ft,accountId:d.get('accountId'),method:d.get('method'),ingredientId:it?.id||'',ingredientQty:it?ingredientQty:0,ingredientUnit:it?ingredientUnit:''};
   db.expenses.push(x);
   if(it){
    it.qty=+(it.qty+ingredientQty).toFixed(3);
    const purchaseId=id();
-   db.purchases.push({id:purchaseId,expenseId:x.id,date:x.date,itemName:it.name,ingredientId:it.id,qty:ingredientQty,unit:it.unit,total:a,payerName:x.payerName,supplier:'',fundType:ft,accountId:x.accountId,method:x.method,memo:x.memo});
-   db.movements.push({id:id(),purchaseId,expenseId:x.id,date:x.date,itemName:it.name,ingredientId:it.id,qty:ingredientQty,unit:it.unit,type:'Masuk',memo:'Pembelian dari pengeluaran '+x.id});
+   db.purchases.push({id:purchaseId,expenseId:x.id,date:x.date,itemName:it.name,ingredientId:it.id,qty:ingredientQty,unit:ingredientUnit,total:a,payerName:x.payerName,supplier:'',fundType:ft,accountId:x.accountId,method:x.method,memo:x.memo});
+   db.movements.push({id:id(),purchaseId,expenseId:x.id,date:x.date,itemName:it.name,ingredientId:it.id,qty:ingredientQty,unit:ingredientUnit,type:'Masuk',memo:'Pembelian dari pengeluaran '+x.id});
   }
   if(ft==='business')db.ledger.push({id:id(),date:x.date,accountId:x.accountId,direction:'out',amount:a,source:'Pengeluaran '+x.category,reference:x.id});
   if(ft!=='business')db.funding.push({id:id(),date:x.date,type:ft==='personal_due'?'Utang penggantian':'Modal',personName:x.payerName,amount:a,paidAmount:0,status:ft==='personal_due'?'Belum dibayar':'Tercatat',memo:x.memo,expenseId:x.id});
  });
- app.innerHTML+='<h2>Riwayat pengeluaran</h2>'+tbl(['Tanggal','Kategori','Catatan','Bahan baku','Jumlah','Nominal','Dibayar oleh','Sumber','Aksi'],db.expenses.map((x,i)=>{const it=db.ingredients.find(z=>z.id===x.ingredientId);const qty=x.ingredientId?(Number(x.ingredientQty||0).toLocaleString('id-ID')+' '+(x.ingredientUnit||it?.unit||'')):'-';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.memo)+'</td><td>'+esc(it?.name|| (x.ingredientId?'Bahan tidak ditemukan':'-'))+'</td><td>'+esc(qty)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.payerName)+'</td><td>'+esc(x.fundType)+'</td><td class="actions"><button class="btn" type="button" onclick="editExpense('+i+')">Edit</button> <button class="btn" type="button" onclick="deleteExpense('+i+')">Hapus</button></td></tr>'}).reverse());
+ app.innerHTML+='<h2>Riwayat pengeluaran</h2>'+tbl(['Tanggal','Kategori','Catatan','Bahan baku','Jumlah','Nominal','Dibayar oleh','Sumber','Aksi'],db.expenses.map((x,i)=>{const purchase=db.purchases.find(z=>z.expenseId===x.id);const it=db.ingredients.find(z=>z.id===(x.ingredientId||purchase?.ingredientId));const name=it?.name||purchase?.itemName||'-';const q=Number(x.ingredientQty??purchase?.qty??0);const unit=x.ingredientUnit||purchase?.unit||it?.unit||'';const qty=q?(q.toLocaleString('id-ID')+' '+unit):'-';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.memo)+'</td><td>'+esc(name)+'</td><td>'+esc(qty)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.payerName)+'</td><td>'+esc(x.fundType)+'</td><td class="actions"><button class="btn" type="button" onclick="editExpense('+i+')">Edit</button> <button class="btn" type="button" onclick="deleteExpense('+i+')">Hapus</button></td></tr>'}).reverse());
 }
 
 function settlementLedger(s){const source=s.kind==='supplier'?'Pembayaran utang supplier':'Penggantian uang pribadi';return db.ledger.filter(l=>l.reference===s.obligationId&&l.date===s.date&&l.accountId===s.accountId&&l.amount===s.amount&&l.source===source&&l.direction==='out')}
