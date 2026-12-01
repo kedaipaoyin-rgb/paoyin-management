@@ -177,9 +177,10 @@ function editSale(rid){
    if(existing)existing.qty+=amount;else needs.push({ingredientId:it.id,name:it.name,unit:it.unit,qty:amount});
   }
  }
- oldMoves.forEach(m=>{const it=db.ingredients.find(z=>z.id===m.ingredientId);if(it)it.qty=+(it.qty+(+m.qty||0)).toFixed(3)});
- for(const n of needs){const it=db.ingredients.find(z=>z.id===n.ingredientId);if(!it||it.qty+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup untuk perubahan transaksi. Tersedia '+(it?.qty||0)+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');}
+ const restored={};oldMoves.forEach(m=>{restored[m.ingredientId]=(restored[m.ingredientId]||0)+(+m.qty||0)});
+ for(const n of needs){const it=db.ingredients.find(z=>z.id===n.ingredientId),available=(+it?.qty||0)+(restored[n.ingredientId]||0);if(!it||available+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup untuk perubahan transaksi. Tersedia '+available+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');}
  const cogs=needs.reduce((sum,n)=>sum+n.qty*averageUnitCost(n.ingredientId),0);
+ oldMoves.forEach(m=>{const it=db.ingredients.find(z=>z.id===m.ingredientId);if(it)it.qty=+(it.qty+(+m.qty||0)).toFixed(3)});
  needs.forEach(n=>{const it=db.ingredients.find(z=>z.id===n.ingredientId);it.qty=+(it.qty-n.qty).toFixed(3)});
  db.movements=db.movements.filter(m=>!oldMoves.includes(m));
  needs.forEach(n=>db.movements.push({id:id(),date,itemName:n.name,ingredientId:n.ingredientId,qty:n.qty,unit:n.unit,type:'Keluar',reason:'Pemakaian produksi dari penjualan',memo:'Penjualan '+rid}));
