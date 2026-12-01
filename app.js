@@ -92,45 +92,76 @@ function editExpense(index){
  const date=ask('Tanggal (YYYY-MM-DD)',x.date);if(date===null)return;
  const category=ask('Kategori',x.category);if(category===null)return;
  const memo=ask('Keterangan',x.memo);if(memo===null)return;
- const amount=ask('Nominal (Rp)',x.amount);if(amount===null)return;
+ const amount=Number(ask('Nominal (Rp)',x.amount));if(!Number.isFinite(amount)||amount<=0)return alert('Nominal tidak valid.');
  const payerName=ask('Dibayar oleh',x.payerName);if(payerName===null)return;
  const fundType=ask('Sumber uang: business / personal_due / capital',x.fundType);if(fundType===null)return;
  const accountName=ask('Diambil dari akun',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
- const selectedAccount=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase()),accountId=selectedAccount?.id;
- const method=ask('Metode pembayaran',x.method);if(method===null)return;
- if(!date||!category||!memo||!payerName||!Number.isFinite(+amount)||+amount<=0||!['business','personal_due','capital'].includes(fundType)||!accountId)return alert('Data tidak valid. Pastikan tanggal, nominal, sumber uang, dan nama akun sesuai menu Kas & Rekening.');
+ const account=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase());if(!account||!['business','personal_due','capital'].includes(fundType))return alert('Sumber uang atau akun tidak valid.');
+ let ingredient=null,qty=0;
+ if(category==='Bahan baku'){
+  const ingredientName=ask('Nama bahan baku (harus sudah terdaftar)',db.ingredients.find(z=>z.id===x.ingredientId)?.name||'');if(ingredientName===null)return;
+  ingredient=db.ingredients.find(z=>z.name.toLowerCase()===ingredientName.toLowerCase());
+  qty=Number(ask('Jumlah bahan dibeli',x.ingredientQty||0));
+  if(!ingredient||!Number.isFinite(qty)||qty<=0)return alert('Bahan baku tidak ditemukan atau jumlah tidak valid.');
+ }
  const links=expenseLinks(x);
- if(links.ledger.length>1||links.funding.length>1)return alert('Catatan keuangan terkait tidak unik. Data tidak diubah agar saldo tidak keliru.');
- const old={...x};Object.assign(x,{id:x.id||id(),date,category,memo,amount:+amount,payerName,fundType,accountId,method});
- if(links.ledger.length){if(fundType==='business')Object.assign(links.ledger[0],{date,accountId,direction:'out',amount:+amount,source:'Pengeluaran '+category,reference:x.id});else db.ledger=db.ledger.filter(z=>z!==links.ledger[0])}
- else if(fundType==='business')db.ledger.push({id:id(),date,accountId,direction:'out',amount:+amount,source:'Pengeluaran '+category,reference:x.id});
- if(links.funding.length){if(fundType!=='business')Object.assign(links.funding[0],{date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount:+amount,memo});else db.funding=db.funding.filter(z=>z!==links.funding[0])}
- else if(fundType!=='business')db.funding.push({id:id(),date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount:+amount,paidAmount:0,status:fundType==='personal_due'?'Belum dibayar':'Tercatat',memo,expenseId:x.id});
- db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Mengubah data pengeluaran '+x.id});save();page('pengeluaran');alert('Pengeluaran berhasil diperbarui.');
+ if(links.ledger.length>1||links.funding.length>1)return alert('Catatan keuangan terkait tidak unik. Data tidak diubah.');
+ const oldPurchase=db.purchases.filter(z=>z.expenseId===x.id),oldMovements=db.movements.filter(z=>z.expenseId===x.id);
+ oldPurchase.forEach(p=>{const it=db.ingredients.find(z=>z.id===p.ingredientId);if(it)it.qty=+(it.qty-(+p.qty||0)).toFixed(3)});
+ db.purchases=db.purchases.filter(z=>z.expenseId!==x.id);db.movements=db.movements.filter(z=>z.expenseId!==x.id);
+ Object.assign(x,{date,category,memo,amount,payerName,fundType,accountId:account.id,ingredientId:ingredient?.id||'',ingredientQty:qty,ingredientUnit:ingredient?.unit||''});
+ if(ingredient){
+  ingredient.qty=+(ingredient.qty+qty).toFixed(3);
+  const purchaseId=oldPurchase[0]?.id||id();
+  db.purchases.push({id:purchaseId,expenseId:x.id,date,itemName:ingredient.name,ingredientId:ingredient.id,qty,unit:ingredient.unit,total:amount,payerName,supplier:'',fundType,accountId:account.id,method:x.method,memo});
+  db.movements.push({id:oldMovements[0]?.id||id(),purchaseId,expenseId:x.id,date,itemName:ingredient.name,ingredientId:ingredient.id,qty,unit:ingredient.unit,type:'Masuk',memo:'Pembelian dari pengeluaran '+x.id});
+ }
+ if(links.ledger.length){if(fundType==='business')Object.assign(links.ledger[0],{date,accountId:account.id,direction:'out',amount,source:'Pengeluaran '+category,reference:x.id});else db.ledger=db.ledger.filter(z=>z!==links.ledger[0])}
+ else if(fundType==='business')db.ledger.push({id:id(),date,accountId:account.id,direction:'out',amount,source:'Pengeluaran '+category,reference:x.id});
+ if(links.funding.length){if(fundType!=='business')Object.assign(links.funding[0],{date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount, memo,expenseId:x.id});else db.funding=db.funding.filter(z=>z!==links.funding[0])}
+ else if(fundType!=='business')db.funding.push({id:id(),date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount,paidAmount:0,status:fundType==='personal_due'?'Belum dibayar':'Tercatat',memo,expenseId:x.id});
+ db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Mengubah data pengeluaran '+x.id});save();page('pengeluaran');alert('Pengeluaran, keuangan, dan stok terkait berhasil diperbarui.');
 }
 function deleteExpense(index){
  const x=db.expenses[index];if(!x)return alert('Pengeluaran tidak ditemukan.');
  const links=expenseLinks(x);
  if(links.ledger.length>1||links.funding.length>1)return alert('Catatan keuangan terkait tidak unik. Pengeluaran tidak dihapus agar saldo tidak keliru.');
- if(!confirm('Hapus pengeluaran '+x.category+' sebesar '+money(x.amount)+'? Catatan kas atau sumber dana yang terkait juga akan dihapus.'))return;
- db.expenses.splice(index,1);
+ const purchases=db.purchases.filter(z=>z.expenseId===x.id);
+ if(purchases.some(p=>db.settlements.some(s=>s.obligationId===db.payables.find(q=>q.purchaseId===p.id)?.id)))return alert('Pembelian terkait sudah memiliki pembayaran. Selesaikan atau hapus pembayaran terkait terlebih dahulu.');
+ if(!confirm('Hapus pengeluaran '+x.category+' sebesar '+money(x.amount)+'? Catatan kas/sumber dana dan stok bahan terkait juga akan dibalik.'))return;
+ purchases.forEach(p=>{const it=db.ingredients.find(z=>z.id===p.ingredientId);if(it)it.qty=+(it.qty-(+p.qty||0)).toFixed(3)});
+ db.purchases=db.purchases.filter(z=>z.expenseId!==x.id);db.movements=db.movements.filter(z=>z.expenseId!==x.id);
+ db.expenses=db.expenses.filter(z=>z!==x);
  if(links.ledger.length)db.ledger=db.ledger.filter(z=>z!==links.ledger[0]);
  if(links.funding.length)db.funding=db.funding.filter(z=>z!==links.funding[0]);
- db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Menghapus data pengeluaran '+(x.id||x.category)});save();page('pengeluaran');alert('Pengeluaran berhasil dihapus.');
+ db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Menghapus data pengeluaran '+(x.id||x.category)});save();page('pengeluaran');alert('Pengeluaran dan seluruh catatan terkait berhasil dihapus.');
 }
 function pengeluaran(){
- app.innerHTML=note('Tulis nama orang yang membayar. Jika uang keluar dari kas atau rekening usaha, pilih akun asal uang tersebut agar saldo kas/rekening tercatat dengan benar.');
+ app.innerHTML=note('Jika kategori Bahan baku dipilih, isi nama bahan dan jumlah yang dibeli. Satu input akan menambah stok, mencatat pembelian, dan memperbarui keuangan secara bersamaan.');
  form('Catat pengeluaran uang',[
   field('Tanggal','date','date','value="'+today()+'" required'),
   sel('Kategori','category',['Operasional','Bahan baku','Listrik','Air','Internet','Gaji','Sewa','Peralatan','Transportasi','Marketing','Perbaikan','Lain-lain'].map(x=>'<option>'+x+'</option>').join('')),
-  field('Keterangan','memo','text','required'),field('Nominal (Rp)','amount','number','min="1" required'),
+  field('Keterangan','memo','text','required'),
+  sel('Bahan baku terkait (isi jika membeli bahan)','ingredientId','<option value="">Tidak terkait bahan baku</option>'+opts(db.ingredients)),
+  field('Jumlah bahan dibeli','ingredientQty','number','min="0.001" step="0.001" placeholder="Contoh: 500 gram; isi angka sesuai satuan bahan"'),
+  field('Nominal (Rp)','amount','number','min="1" required'),
   field('Dibayar oleh','payerName','text','placeholder="Tulis nama orang yang membayar" required'),
   sel('Sumber uang','fundType','<option value="business">Kas/rekening usaha</option><option value="personal_due">Uang pribadi — perlu diganti</option><option value="capital">Pemilik menanggung sebagai tambahan modal</option>'),
   sel('Diambil dari akun','accountId',opts(db.accounts)),
   sel('Metode','method',['Tunai','Transfer','QRIS','Lainnya'].map(x=>'<option>'+x+'</option>').join(''))
  ],d=>{
-  const ft=d.get('fundType'),a=+d.get('amount'),x={id:id(),date:d.get('date'),category:d.get('category'),memo:d.get('memo'),amount:a,payerName:d.get('payerName').trim(),fundType:ft,accountId:d.get('accountId'),method:d.get('method')};
+  const ft=d.get('fundType'),a=+d.get('amount'),ingredientId=d.get('ingredientId'),ingredientQty=+(d.get('ingredientQty')||0);
+  const it=ingredientId?db.ingredients.find(z=>z.id===ingredientId):null;
+  if(d.get('category')==='Bahan baku'&&(!it||!(ingredientQty>0)))throw Error('Untuk pembelian bahan baku, pilih nama bahan dan isi jumlah yang dibeli.');
+  if(ingredientId&&(!it||!(ingredientQty>0)))throw Error('Bahan dan jumlah pembelian tidak valid.');
+  const x={id:id(),date:d.get('date'),category:d.get('category'),memo:d.get('memo'),amount:a,payerName:d.get('payerName').trim(),fundType:ft,accountId:d.get('accountId'),method:d.get('method'),ingredientId:it?.id||'',ingredientQty:it?ingredientQty:0,ingredientUnit:it?.unit||''};
   db.expenses.push(x);
+  if(it){
+   it.qty=+(it.qty+ingredientQty).toFixed(3);
+   const purchaseId=id();
+   db.purchases.push({id:purchaseId,expenseId:x.id,date:x.date,itemName:it.name,ingredientId:it.id,qty:ingredientQty,unit:it.unit,total:a,payerName:x.payerName,supplier:'',fundType:ft,accountId:x.accountId,method:x.method,memo:x.memo});
+   db.movements.push({id:id(),purchaseId,expenseId:x.id,date:x.date,itemName:it.name,ingredientId:it.id,qty:ingredientQty,unit:it.unit,type:'Masuk',memo:'Pembelian dari pengeluaran '+x.id});
+  }
   if(ft==='business')db.ledger.push({id:id(),date:x.date,accountId:x.accountId,direction:'out',amount:a,source:'Pengeluaran '+x.category,reference:x.id});
   if(ft!=='business')db.funding.push({id:id(),date:x.date,type:ft==='personal_due'?'Utang penggantian':'Modal',personName:x.payerName,amount:a,paidAmount:0,status:ft==='personal_due'?'Belum dibayar':'Tercatat',memo:x.memo,expenseId:x.id});
  });
@@ -280,7 +311,7 @@ function stokopname(){
   it.qty=actual;
   db.movements.push({id:id(),date:d.get('date'),itemName:it.name,ingredientId:it.id,qty:Math.abs(diff),diff,beforeQty:before,actualQty:actual,userMemo:d.get('memo')||'',unit:it.unit,type:'Penyesuaian',reason:diff>0?'Stok fisik lebih banyak':'Stok fisik lebih sedikit',memo:'Sebelum '+before+'; hasil hitung '+actual+'. '+(d.get('memo')||'')});
  });
- app.innerHTML+='<h2>Riwayat penyesuaian stok</h2>'+tbl(['Tanggal','Bahan','Selisih','Keterangan','Catatan','Aksi'],db.movements.filter(x=>x.type==='Penyesuaian').slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.itemName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.memo)+'</td></tr>'));
+ app.innerHTML+='<h2>Riwayat penyesuaian stok</h2>'+tbl(['Tanggal','Bahan','Selisih','Keterangan','Catatan','Aksi'],db.movements.filter(x=>x.type==='Penyesuaian').slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.itemName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.memo)+'</td><td><button class="btn" onclick="editStockCount(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteStockCount(\''+x.id+'\')">Hapus</button></td></tr>'));
 }
 function tutupkasir(){
  app.innerHTML=note('Hitung uang fisik atau saldo rekening pada akhir hari. Sistem menghitung saldo yang seharusnya berdasarkan saldo awal dan transaksi sampai tanggal yang dipilih. Selisih dicatat sebagai penyesuaian.');
@@ -345,6 +376,66 @@ function shift(){
   });
  }
  app.innerHTML+='<h2>Riwayat shift</h2>'+tbl(['Karyawan','Mulai','Selesai','Modal awal','Perkiraan akhir','Aktual','Selisih','Status','Aksi'],db.shifts.slice().reverse().map(x=>'<tr><td>'+esc(x.employeeName)+'</td><td>'+new Date(x.openedAt).toLocaleString('id-ID')+'</td><td>'+(x.closedAt?new Date(x.closedAt).toLocaleString('id-ID'):'-')+'</td><td>'+money(x.openingCash)+'</td><td>'+(x.expected===undefined?'-':money(x.expected))+'</td><td>'+(x.actual===undefined?'-':money(x.actual))+'</td><td>'+(x.difference===undefined?'-':money(x.difference))+'</td><td>'+esc(x.status)+'</td><td><button class="btn" onclick="editShift(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteShift(\''+x.id+'\')">Hapus</button></td></tr>'));
+}
+function editRefund(rid){
+ const x=db.refunds.find(z=>z.id===rid);if(!x)return alert('Data refund tidak ditemukan.');
+ const led=db.ledger.filter(z=>z.reference===rid&&z.source==='Refund penjualan');if(led.length!==1)return alert('Catatan kas refund tidak dapat diidentifikasi dengan aman.');
+ const date=askEdit('Tanggal refund',x.date);if(date===null)return;
+ const reason=askEdit('Alasan refund',x.reason);if(reason===null)return;
+ const memo=askEdit('Catatan',x.memo||'');if(memo===null)return;
+ const accountName=askEdit('Nama akun refund',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
+ const account=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase());if(!account)return alert('Akun tidak ditemukan.');
+ x.date=date;x.reason=reason;x.memo=memo;x.accountId=account.id;
+ led[0].date=date;led[0].accountId=account.id;led[0].amount=x.amount;
+ save();page('retur');alert('Data refund dan catatan kas berhasil diperbarui.');
+}
+function deleteRefund(rid){
+ const x=db.refunds.find(z=>z.id===rid);if(!x)return;
+ const led=db.ledger.filter(z=>z.reference===rid&&z.source==='Refund penjualan');if(led.length!==1)return alert('Catatan kas refund tidak dapat diidentifikasi dengan aman.');
+ if(!confirm('Hapus refund ini? Status penjualan akan dikembalikan dan catatan kas refund dihapus.'))return;
+ const sale=db.sales.find(z=>z.id===x.saleId);if(sale){sale.refunded=false;delete sale.refundedAt}
+ db.ledger=db.ledger.filter(z=>z!==led[0]);db.refunds=db.refunds.filter(z=>z.id!==rid);
+ save();page('retur');
+}
+function editCashClosing(rid){
+ const x=db.cashClosings.find(z=>z.id===rid);if(!x)return;
+ const old=db.ledger.filter(z=>z.reference===rid&&z.source==='Penyesuaian tutup kasir');if(old.length>1)return alert('Penyesuaian kas terkait tidak unik.');
+ const date=askEdit('Tanggal tutup (YYYY-MM-DD)',x.date);if(date===null)return;
+ const accountName=askEdit('Nama akun',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
+ const account=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase());if(!account)return alert('Akun tidak ditemukan.');
+ const actual=Number(askEdit('Saldo aktual (Rp)',x.actual));if(!Number.isFinite(actual)||actual<0)return alert('Saldo aktual tidak valid.');
+ const memo=askEdit('Catatan',x.memo||'');if(memo===null)return;
+ if(db.cashClosings.some(z=>z.id!==rid&&z.date===date&&z.accountId===account.id))return alert('Akun tersebut sudah ditutup pada tanggal itu.');
+ const expected=account.opening+db.ledger.filter(z=>z.id!==old[0]?.id&&z.accountId===account.id&&z.date<=date).reduce((s,z)=>s+(z.direction==='in'?+z.amount:-z.amount),0);
+ const diff=+(actual-expected).toFixed(2);Object.assign(x,{date,accountId:account.id,actual,expected,difference:diff,memo});
+ if(diff===0){if(old[0])db.ledger=db.ledger.filter(z=>z!==old[0])}
+ else if(old[0])Object.assign(old[0],{date,accountId:account.id,direction:diff>0?'in':'out',amount:Math.abs(diff)});
+ else db.ledger.push({id:id(),date,accountId:account.id,direction:diff>0?'in':'out',amount:Math.abs(diff),source:'Penyesuaian tutup kasir',reference:rid});
+ save();page('tutupkasir');
+}
+function deleteCashClosing(rid){
+ const x=db.cashClosings.find(z=>z.id===rid);if(!x)return;
+ const led=db.ledger.filter(z=>z.reference===rid&&z.source==='Penyesuaian tutup kasir');if(led.length>1)return alert('Penyesuaian kas terkait tidak unik.');
+ if(!confirm('Hapus tutup kas ini? Penyesuaian saldo yang dibuat oleh tutup kas juga akan dibalik.'))return;
+ db.ledger=db.ledger.filter(z=>z!==led[0]);db.cashClosings=db.cashClosings.filter(z=>z.id!==rid);save();page('tutupkasir');
+}
+function editShift(rid){
+ const x=db.shifts.find(z=>z.id===rid);if(!x)return;
+ if(db.sales.some(s=>s.shiftId===rid))return alert('Shift ini sudah memiliki transaksi penjualan. Demi menjaga riwayat kasir, edit shift yang terhubung penjualan belum diizinkan.');
+ const employeeName=askEdit('Nama karyawan',x.employeeName);if(employeeName===null)return;
+ const person=db.people.find(p=>p.name.toLowerCase()===employeeName.toLowerCase());if(!person)return alert('Nama karyawan harus ada di menu Orang & Supplier.');
+ const opening=Number(askEdit('Modal kas awal (Rp)',x.openingCash));if(!Number.isFinite(opening)||opening<0)return alert('Modal awal tidak valid.');
+ const memo=askEdit('Catatan',x.memo||'');if(memo===null)return;
+ Object.assign(x,{employeeId:person.id,employeeName:person.name,openingCash:opening,memo});
+ if(x.status==='Selesai'){const total=db.sales.filter(s=>s.shiftId===rid&&s.accountId===x.accountId&&!s.refunded).reduce((a,s)=>a+(+s.total||0),0);x.expected=opening+total;x.difference=(+x.actual||0)-x.expected}
+ save();page('shift');
+}
+function deleteShift(rid){
+ const x=db.shifts.find(z=>z.id===rid);if(!x)return;
+ if(db.sales.some(s=>s.shiftId===rid))return alert('Shift tidak bisa dihapus karena sudah terhubung dengan penjualan.');
+ if(x.status==='Berjalan')return alert('Tutup shift terlebih dahulu sebelum menghapusnya.');
+ if(!confirm('Hapus catatan shift ini?'))return;
+ db.shifts=db.shifts.filter(z=>z.id!==rid);save();page('shift');
 }
 function restoreBackup(input){
  const file=input.files&&input.files[0];if(!file)return;
