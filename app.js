@@ -127,6 +127,7 @@ function deletePurchase(rid){
  if(debt&&((+debt.paidAmount||0)>0||db.settlements.some(z=>z.obligationId===debt.id)))return alert('Tidak bisa hapus: utang pembelian sudah memiliki pembayaran.');
  let funding=db.funding.filter(z=>z.purchaseId===rid);
  if(!funding.length)funding=db.funding.filter(z=>!z.expenseId&&z.date===x.date&&z.amount===x.total&&z.memo==='Pembelian stok '+x.itemName&&z.personName===x.payerName);
+ if(funding.length>1)return alert('Catatan sumber dana pembelian tidak unik. Data tidak dihapus agar saldo tidak keliru.');
  if(funding.some(z=>(+z.paidAmount||0)>0||db.settlements.some(q=>q.obligationId===z.id)))return alert('Pembelian ini sudah memiliki pembayaran penggantian. Hapus pembayaran terkait terlebih dahulu.');
  if(!confirm('Hapus pembelian ini? Stok, utang, sumber dana, dan catatan kas terkait juga akan dibalik.'))return;
  const it=db.ingredients.find(z=>z.id===x.ingredientId);if(it)it.qty=+(it.qty-(+x.qty||0)).toFixed(3);
@@ -519,14 +520,25 @@ function deleteCashClosing(rid){
 }
 function editShift(rid){
  const x=db.shifts.find(z=>z.id===rid);if(!x)return;
- if(db.sales.some(s=>s.shiftId===rid))return alert('Shift ini sudah memiliki transaksi penjualan. Demi menjaga riwayat kasir, edit shift yang terhubung penjualan belum diizinkan.');
  const employeeName=askEdit('Nama karyawan',x.employeeName);if(employeeName===null)return;
  const person=db.people.find(p=>p.name.toLowerCase()===employeeName.toLowerCase());if(!person)return alert('Nama karyawan harus ada di menu Orang & Supplier.');
  const opening=Number(askEdit('Modal kas awal (Rp)',x.openingCash));if(!Number.isFinite(opening)||opening<0)return alert('Modal awal tidak valid.');
+ const openedText=askEdit('Waktu mulai (YYYY-MM-DDTHH:mm)',new Date(x.openedAt).toISOString().slice(0,16));if(openedText===null)return;
+ const openedAt=new Date(openedText);if(Number.isNaN(openedAt.getTime()))return alert('Waktu mulai tidak valid.');
+ const linkedSales=db.sales.filter(z=>z.shiftId===rid);
+ let accountId=x.accountId;
+ if(!linkedSales.length){
+  const accountName=askEdit('Akun penerimaan shift',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
+  const account=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase());if(!account)return alert('Akun tidak ditemukan.');
+  accountId=account.id;
+ }
  const memo=askEdit('Catatan',x.memo||'');if(memo===null)return;
- Object.assign(x,{employeeId:person.id,employeeName:person.name,openingCash:opening,memo});
- if(x.status==='Selesai'){const total=db.sales.filter(s=>s.shiftId===rid&&s.accountId===x.accountId&&!s.refunded).reduce((a,s)=>a+(+s.total||0),0);x.expected=opening+total;x.difference=(+x.actual||0)-x.expected}
- save();page('shift');
+ Object.assign(x,{employeeId:person.id,employeeName:person.name,openingCash:opening,openedAt:openedAt.toISOString(),accountId,memo});
+ if(x.status==='Selesai'){
+  const total=db.sales.filter(z=>z.shiftId===rid&&z.accountId===x.accountId&&!z.refunded).reduce((a,z)=>a+(+z.total||0),0);
+  x.expected=opening+total;x.difference=(+x.actual||0)-x.expected;
+ }
+ save();page('shift');alert(linkedSales.length?'Shift diperbarui. Akun penerimaan dipertahankan karena sudah terhubung dengan penjualan.':'Data shift berhasil diperbarui.');
 }
 function deleteShift(rid){
  const x=db.shifts.find(z=>z.id===rid);if(!x)return;
