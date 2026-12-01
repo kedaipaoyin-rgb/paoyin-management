@@ -268,7 +268,7 @@ function pengeluaran(){
   field('Nominal pengeluaran (Rp)','amount','number','min="1" required placeholder="Contoh: 50000"'),
   sel('Kategori','category',['Operasional','Bahan Baku','Listrik','Air','Internet','Gaji','Sewa','Peralatan','Transportasi','Marketing','Perbaikan','Lain-lain'].map(x=>'<option>'+x+'</option>').join('')),
   field('Keterangan','memo','text','placeholder="Catatan tambahan (opsional)"'),
-  '<div id="expense-ingredient-fields" style="display:none"><div class="notice">Detail pembelian bahan baku</div>'+field('Nama bahan baku','ingredientName','text','placeholder="Contoh: Bubuk Cokelat"')+field('Jumlah dibeli','ingredientQty','number','min="0.001" step="0.001" placeholder="Contoh: 500"')+sel('Satuan','ingredientUnit',units.map(x=>'<option value="'+x+'">'+x+'</option>').join(''))+'</div>',
+  '<div id="expense-ingredient-fields"><div class="notice">Detail bahan baku (isi jika kategori pengeluaran adalah Bahan Baku). Jumlah dan satuan akan menambah stok secara otomatis.</div>'+field('Nama bahan baku','ingredientName','text','placeholder="Contoh: Bubuk Cokelat"')+field('Jumlah dibeli','ingredientQty','number','min="0.001" step="0.001" placeholder="Contoh: 500"')+sel('Satuan','ingredientUnit',units.map(x=>'<option value="'+x+'">'+x+'</option>').join(''))+'</div>',
   field('Dibayar oleh','payerName','text','placeholder="Tulis nama orang yang membayar" required'),
   sel('Sumber uang','fundType','<option value="business">Kas/rekening usaha</option><option value="personal_due">Uang pribadi — perlu diganti</option><option value="capital">Pemilik menanggung sebagai tambahan modal</option>'),
   sel('Diambil dari akun','accountId',opts(db.accounts)),
@@ -295,10 +295,6 @@ function pengeluaran(){
   if(ft!=='business')db.funding.push({id:id(),date:x.date,type:ft==='personal_due'?'Utang penggantian':'Modal',personName:x.payerName,amount:a,paidAmount:0,status:ft==='personal_due'?'Belum dibayar':'Tercatat',memo:x.memo,expenseId:x.id});
  });
  app.innerHTML+='<h2>Riwayat pengeluaran</h2>'+tbl(['Tanggal','Kategori','Catatan','Bahan baku','Jumlah','Nominal','Dibayar oleh','Sumber','Aksi'],db.expenses.map((x,i)=>{const purchase=db.purchases.find(z=>z.expenseId===x.id);const it=db.ingredients.find(z=>z.id===(x.ingredientId||purchase?.ingredientId));const name=it?.name||purchase?.itemName||'-';const q=Number(x.ingredientQty??purchase?.qty??0);const unit=x.ingredientUnit||purchase?.unit||it?.unit||'';const qty=q?(q.toLocaleString('id-ID')+' '+unit):'-';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.memo||'-')+'</td><td>'+esc(name)+'</td><td>'+esc(qty)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.payerName)+'</td><td>'+esc(x.fundType)+'</td><td class="actions"><button class="btn" type="button" onclick="editExpense('+i+')">Edit</button> <button class="btn" type="button" onclick="deleteExpense('+i+')">Hapus</button></td></tr>'}).reverse());
- const categorySelect=app.querySelector('#entry select[name="category"]');
- const ingredientFields=app.querySelector('#expense-ingredient-fields');
- const toggleIngredientFields=()=>{ingredientFields.style.display=categorySelect.value.toLowerCase()==='bahan baku'?'block':'none'};
- categorySelect.addEventListener('change',toggleIngredientFields);toggleIngredientFields();
 }
 
 function settlementLedger(s){const source=s.kind==='supplier'?'Pembayaran utang supplier':'Penggantian uang pribadi';return db.ledger.filter(l=>l.reference===s.obligationId&&l.date===s.date&&l.accountId===s.accountId&&l.amount===s.amount&&l.source===source&&l.direction==='out')}
