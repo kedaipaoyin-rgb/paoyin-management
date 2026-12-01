@@ -1,7 +1,8 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],audit:[],settings:{apiUrl:'',apiKey:''}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard';
-const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), app=$('#app');
+let appReady=false,syncTimer=null,syncBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady)scheduleAutoSync()}, app=$('#app');
 const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pengaturan:'Pengaturan & Sinkronisasi'};
 function page(p){current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,retur,shift,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -629,8 +630,23 @@ function exportCSV(collection){
 }
 
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
-function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Kirim data ke Sheets</button><button type="button" class="btn" onclick="pullFromSheets()">Ambil data dari Sheets</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Status: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted">Sebelum sinkronisasi berhasil, data tidak tersedia di perangkat lain.</p></div>'}
+function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Kirim data ke Sheets</button><button type="button" class="btn" onclick="pullFromSheets()">Ambil data dari Sheets</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Koneksi: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted" id="sync-status">'+esc(syncStatus)+'</p><p class="muted">Setiap perubahan akan otomatis dikirim ke Google Sheets setelah disimpan. Untuk mengambil perubahan dari perangkat lain, gunakan tombol Ambil data dari Sheets.</p></div>'}
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
+function setSyncStatus(message){syncStatus=message;const el=$('#sync-status');if(el)el.textContent=message}
+function scheduleAutoSync(){
+ if(!db.settings.apiUrl||!db.settings.apiKey){setSyncStatus('Belum tersinkron — isi URL dan kunci akses Google Sheets');return}
+ setSyncStatus('Perubahan tersimpan di browser · menunggu kirim ke Sheets…');
+ clearTimeout(syncTimer);
+ syncTimer=setTimeout(async()=>{
+  if(syncBusy){syncAgain=true;return}
+  syncBusy=true;syncAgain=false;setSyncStatus('Sedang mengirim data ke Google Sheets…');
+  try{
+   const result=await callApi('saveAll',db);
+   setSyncStatus('Tersinkron ke Google Sheets · '+new Date().toLocaleTimeString('id-ID'));
+  }catch(err){setSyncStatus('Gagal sinkron: '+err.message+' · data tetap aman di browser')}
+  finally{syncBusy=false;if(syncAgain)scheduleAutoSync()}
+ },1200);
+}
 function readSheetSettings(){const f=$('#entry');if(f){db.settings.apiUrl=(f.elements.apiUrl?.value||'').trim();db.settings.apiKey=(f.elements.apiKey?.value||'').trim();save()}}
 async function testConnection(){try{readSheetSettings();await callApi('ping',{});alert('Koneksi berhasil')}catch(e){alert(e.message)}}
 async function syncNow(){
@@ -668,4 +684,4 @@ async function pullFromSheets(){
   page('dashboard');
  }catch(e){alert(e.message)}
 }
-save();page('dashboard');
+save();page('dashboard');appReady=true;
