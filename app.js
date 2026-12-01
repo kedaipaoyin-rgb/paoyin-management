@@ -652,6 +652,7 @@ async function testConnection(){try{readSheetSettings();await callApi('ping',{})
 async function syncNow(){
  try{
   readSheetSettings();
+  clearTimeout(syncTimer);syncTimer=null;
   if(!db.settings.apiKey)throw Error('Kunci akses Google Sheets belum diisi.');
   if(!confirm('Kirim seluruh data dari browser ini ke Google Sheets? Data yang tersimpan di Sheets akan DIGANTI dengan snapshot browser ini. Unduh backup terlebih dahulu jika ragu.'))return;
   setSyncStatus('Sedang mengirim data ke Google Sheets…');
