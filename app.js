@@ -652,10 +652,13 @@ async function testConnection(){try{readSheetSettings();await callApi('ping',{})
 async function syncNow(){
  try{
   readSheetSettings();
+  if(!db.settings.apiKey)throw Error('Kunci akses Google Sheets belum diisi.');
   if(!confirm('Kirim seluruh data dari browser ini ke Google Sheets? Data yang tersimpan di Sheets akan DIGANTI dengan snapshot browser ini. Unduh backup terlebih dahulu jika ragu.'))return;
+  setSyncStatus('Sedang mengirim data ke Google Sheets…');
   const result=await callApi('saveAll',db);
+  setSyncStatus('Tersinkron ke Google Sheets · '+new Date().toLocaleTimeString('id-ID'));
   alert('Data berhasil dikirim ke Google Sheets ('+result.saved+' baris).');
- }catch(e){alert(e.message)}
+ }catch(e){setSyncStatus('Gagal sinkron: '+e.message+' · data tetap aman di browser');alert(e.message)}
 }
 async function pullFromSheets(){
  try{
