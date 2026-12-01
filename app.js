@@ -169,6 +169,37 @@ function pengeluaran(){
 }
 
 function settlementLedger(s){const source=s.kind==='supplier'?'Pembayaran utang supplier':'Penggantian uang pribadi';return db.ledger.filter(l=>l.reference===s.obligationId&&l.date===s.date&&l.accountId===s.accountId&&l.amount===s.amount&&l.source===source&&l.direction==='out')}
+function fundingLedger(x){
+ let matches=x.id?db.ledger.filter(z=>z.reference===x.id):[];
+ if(!matches.length)matches=db.ledger.filter(z=>z.direction==='in'&&z.date===x.date&&z.amount===x.amount&&z.source===(x.type==='Setoran modal'?'Setoran modal':'Pinjaman diterima'));
+ return matches;
+}
+function editFunding(rid){
+ const x=db.funding.find(z=>z.id===rid);if(!x)return alert('Data modal/pinjaman tidak ditemukan.');
+ if(x.expenseId)return alert('Dana ini berasal dari transaksi pengeluaran. Edit melalui menu Pengeluaran agar stok dan keuangan tetap terhubung.');
+ const led=fundingLedger(x);if(led.length!==1)return alert('Catatan kas terkait tidak dapat diidentifikasi secara unik. Data tidak diubah.');
+ const date=askEdit('Tanggal',x.date);if(date===null)return;
+ const amount=Number(askEdit('Nominal (Rp)',x.amount));if(!Number.isFinite(amount)||amount<=0)return alert('Nominal tidak valid.');
+ const personName=askEdit('Nama orang',x.personName);if(personName===null)return;
+ const memo=askEdit('Catatan',x.memo||'');if(memo===null)return;
+ x.date=date;x.amount=amount;x.personName=personName;x.memo=memo;
+ led[0].date=date;led[0].amount=amount;save();page('dana');
+}
+function deleteFunding(rid){
+ const x=db.funding.find(z=>z.id===rid);if(!x)return;
+ if(x.expenseId)return alert('Dana ini berasal dari transaksi pengeluaran. Hapus melalui menu Pengeluaran agar stok dan keuangan tetap terhubung.');
+ if((+x.paidAmount||0)>0||db.settlements.some(s=>s.obligationId===rid))return alert('Data tidak bisa dihapus karena sudah memiliki pembayaran terkait.');
+ const led=fundingLedger(x);if(led.length!==1)return alert('Catatan kas terkait tidak dapat diidentifikasi secara unik. Data tidak dihapus.');
+ if(!confirm('Hapus catatan modal/pinjaman ini beserta transaksi kas masuk terkait?'))return;
+ db.ledger=db.ledger.filter(z=>z!==led[0]);db.funding=db.funding.filter(z=>z!==x);save();page('dana');
+}
+function deleteLedgerEntry(rid){
+ const x=db.ledger.find(z=>z.id===rid);if(!x)return;
+ const linked= db.expenses.some(z=>z.id===x.reference)||db.purchases.some(z=>z.id===x.reference)||db.sales.some(z=>z.id===x.reference)||db.refunds.some(z=>z.id===x.reference)||db.cashClosings.some(z=>z.id===x.reference)||db.settlements.some(z=>z.obligationId===x.reference)||db.funding.some(z=>z.id===x.reference);
+ if(linked)return alert('Catatan ini terhubung dengan transaksi lain. Edit atau hapus dari panel asalnya agar saldo dan data terkait ikut diperbarui.');
+ if(!confirm('Hapus catatan kas/rekening ini?'))return;
+ db.ledger=db.ledger.filter(z=>z!==x);save();page('akun');
+}
 function editSettlement(rid){const s=db.settlements.find(z=>z.id===rid);if(!s)return;const old=settlementLedger(s);if(old.length!==1)return alert('Transaksi kas terkait tidak dapat diidentifikasi secara unik. Demi keamanan, pembayaran lama ini tidak bisa diedit.');const obj=s.kind==='supplier'?db.payables.find(z=>z.id===s.obligationId):db.funding.find(z=>z.id===s.obligationId&&z.type==='Utang penggantian');if(!obj)return alert('Data kewajiban terkait tidak ditemukan.');const date=askEdit('Tanggal',s.date);if(date===null)return;const amount=Number(askEdit('Nominal',s.amount));if(!Number.isFinite(amount)||amount<=0)return alert('Nominal tidak valid.');const remainingBefore=(s.kind==='supplier'?(+obj.remaining||0):Math.max(0,(+obj.amount||0)-(+obj.paidAmount||0)))+(+s.amount||0);if(amount>remainingBefore)return alert('Nominal melebihi sisa kewajiban.');const accountName=askEdit('Nama akun',db.accounts.find(a=>a.id===s.accountId)?.name||'');if(accountName===null)return;const account=db.accounts.find(a=>a.name.toLowerCase()===accountName.toLowerCase());if(!account)return alert('Akun tidak ditemukan.');obj.paidAmount=Math.max(0,(+obj.paidAmount||0)-s.amount+amount);if(s.kind==='supplier'){obj.remaining=Math.max(0,obj.total-obj.paidAmount);obj.status=obj.remaining===0?'Lunas':obj.paidAmount?'Dibayar sebagian':'Belum dibayar'}else obj.status=obj.paidAmount>=obj.amount?'Lunas':obj.paidAmount?'Dibayar sebagian':'Belum dibayar';s.date=date;s.amount=amount;s.accountId=account.id;old[0].date=date;old[0].amount=amount;old[0].accountId=account.id;save();page('dana')}
 function deleteSettlement(rid){const s=db.settlements.find(z=>z.id===rid);if(!s)return;const led=settlementLedger(s);if(led.length!==1)return alert('Transaksi kas terkait tidak dapat diidentifikasi secara unik. Demi keamanan, pembayaran lama ini tidak bisa dihapus otomatis.');if(!confirm('Hapus pembayaran ini? Sisa kewajiban akan bertambah kembali.'))return;const obj=s.kind==='supplier'?db.payables.find(z=>z.id===s.obligationId):db.funding.find(z=>z.id===s.obligationId&&z.type==='Utang penggantian');if(obj){obj.paidAmount=Math.max(0,(+obj.paidAmount||0)-s.amount);if(s.kind==='supplier'){obj.remaining=Math.max(0,obj.total-obj.paidAmount);obj.status=obj.remaining===0?'Lunas':obj.paidAmount?'Dibayar sebagian':'Belum dibayar'}else obj.status=obj.paidAmount>=obj.amount?'Lunas':obj.paidAmount?'Dibayar sebagian':'Belum dibayar'}db.ledger=db.ledger.filter(z=>z!==led[0]);db.settlements=db.settlements.filter(z=>z.id!==rid);save();page('dana')}
 
@@ -205,8 +236,8 @@ function dana(){
    db.ledger.push({id:id(),date,accountId,direction:'out',amount,source:kind==='supplier'?'Pembayaran utang supplier':'Penggantian uang pribadi',reference:oid});
   }else{
    const p=db.people.find(x=>x.id===d.get('personId'));
-   db.funding.push({id:id(),date,type:action==='capital'?'Setoran modal':'Pinjaman',personName:p?.name||'-',amount,paidAmount:0,status:'Tercatat',memo});
-   db.ledger.push({id:id(),date,accountId,direction:'in',amount,source:action==='capital'?'Setoran modal':'Pinjaman diterima',reference:id()});
+   const fundId=id();db.funding.push({id:fundId,date,type:action==='capital'?'Setoran modal':'Pinjaman',personName:p?.name||'-',amount,paidAmount:0,status:'Tercatat',memo});
+   db.ledger.push({id:id(),date,accountId,direction:'in',amount,source:action==='capital'?'Setoran modal':'Pinjaman diterima',reference:fundId});
   }
  });
  app.innerHTML+='<h2>Utang supplier</h2>'+tbl(['Tanggal','Supplier','Barang','Total','Terbayar','Sisa','Status'],db.payables.slice().reverse().map(x=>'<tr><td>'+x.date+'</td><td>'+esc(x.supplier)+'</td><td>'+esc(x.itemName)+'</td><td>'+money(x.total)+'</td><td>'+money(x.paidAmount||0)+'</td><td>'+money(x.remaining??x.total)+'</td><td>'+esc(x.status||'Belum dibayar')+'</td></tr>'));
