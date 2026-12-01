@@ -217,7 +217,7 @@ function editExpense(index){
  if(category==='Bahan baku'){
   const ingredientName=ask('Nama bahan baku (harus sudah terdaftar)',db.ingredients.find(z=>z.id===x.ingredientId)?.name||'');if(ingredientName===null)return;
   ingredient=db.ingredients.find(z=>z.name.toLowerCase()===ingredientName.toLowerCase());
-  qty=Number(ask('Jumlah bahan dibeli',x.ingredientQty||0));
+  qty=Number(ask('Jumlah bahan dibeli ('+ingredient.unit+')',x.ingredientQty||0));
   if(!ingredient||!Number.isFinite(qty)||qty<=0)return alert('Bahan baku tidak ditemukan atau jumlah tidak valid.');
  }
  const links=expenseLinks(x);
@@ -283,7 +283,7 @@ function pengeluaran(){
   if(ft==='business')db.ledger.push({id:id(),date:x.date,accountId:x.accountId,direction:'out',amount:a,source:'Pengeluaran '+x.category,reference:x.id});
   if(ft!=='business')db.funding.push({id:id(),date:x.date,type:ft==='personal_due'?'Utang penggantian':'Modal',personName:x.payerName,amount:a,paidAmount:0,status:ft==='personal_due'?'Belum dibayar':'Tercatat',memo:x.memo,expenseId:x.id});
  });
- app.innerHTML+='<h2>Riwayat pengeluaran</h2>'+tbl(['Tanggal','Kategori','Catatan','Nominal','Dibayar oleh','Sumber','Aksi'],db.expenses.map((x,i)=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.memo)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.payerName)+'</td><td>'+esc(x.fundType)+'</td><td class="actions"><button class="btn" type="button" onclick="editExpense('+i+')">Edit</button> <button class="btn" type="button" onclick="deleteExpense('+i+')">Hapus</button></td></tr>').reverse());
+ app.innerHTML+='<h2>Riwayat pengeluaran</h2>'+tbl(['Tanggal','Kategori','Catatan','Bahan baku','Jumlah','Nominal','Dibayar oleh','Sumber','Aksi'],db.expenses.map((x,i)=>{const it=db.ingredients.find(z=>z.id===x.ingredientId);const qty=x.ingredientId?(Number(x.ingredientQty||0).toLocaleString('id-ID')+' '+(x.ingredientUnit||it?.unit||'')):'-';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.memo)+'</td><td>'+esc(it?.name|| (x.ingredientId?'Bahan tidak ditemukan':'-'))+'</td><td>'+esc(qty)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.payerName)+'</td><td>'+esc(x.fundType)+'</td><td class="actions"><button class="btn" type="button" onclick="editExpense('+i+')">Edit</button> <button class="btn" type="button" onclick="deleteExpense('+i+')">Hapus</button></td></tr>'}).reverse());
 }
 
 function settlementLedger(s){const source=s.kind==='supplier'?'Pembayaran utang supplier':'Penggantian uang pribadi';return db.ledger.filter(l=>l.reference===s.obligationId&&l.date===s.date&&l.accountId===s.accountId&&l.amount===s.amount&&l.source===source&&l.direction==='out')}
