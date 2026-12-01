@@ -140,7 +140,55 @@ function deletePurchase(rid){
 }
 function editStockOut(rid){const x=db.movements.find(z=>z.id===rid&&z.type==='Keluar');if(!x)return alert('Catatan tidak ditemukan.');const it=db.ingredients.find(z=>z.id===x.ingredientId);if(!it)return alert('Bahan tidak ditemukan.');const date=askEdit('Tanggal',x.date);if(date===null)return;const qty=Number(askEdit('Jumlah keluar',x.qty));if(!Number.isFinite(qty)||qty<=0||qty>(+it.qty||0)+(+x.qty||0))return alert('Jumlah tidak valid atau stok tidak cukup.');const reason=askEdit('Jenis',x.reason);if(reason===null)return;const memo=askEdit('Catatan',x.memo);if(memo===null)return;it.qty=+(it.qty+x.qty-qty).toFixed(3);x.date=date;x.qty=qty;x.reason=reason;x.memo=memo;save();page('stokkeluar')}
 function deleteStockOut(rid){const x=db.movements.find(z=>z.id===rid&&z.type==='Keluar');if(!x)return;if(!confirm('Hapus catatan ini dan kembalikan jumlahnya ke stok?'))return;const it=db.ingredients.find(z=>z.id===x.ingredientId);if(it)it.qty=+(it.qty+x.qty).toFixed(3);db.movements=db.movements.filter(z=>z.id!==rid);save();page('stokkeluar')}
-function editSale(rid){const x=db.sales.find(z=>z.id===rid);if(!x||x.refunded)return alert('Transaksi tidak tersedia untuk diedit.');const date=askEdit('Tanggal',x.date);if(date===null)return;const total=Number(askEdit('Total transaksi (Rp)',x.total));if(!Number.isFinite(total)||total<0)return alert('Nominal tidak valid.');const method=askEdit('Metode pembayaran',x.method);if(method===null)return;const name=askEdit('Nama akun penerimaan',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(name===null)return;const a=db.accounts.find(z=>z.name.toLowerCase()===name.toLowerCase());if(!a)return alert('Akun tidak ditemukan.');x.date=date;x.total=total;x.method=method;x.accountId=a.id;const l=db.ledger.find(z=>z.reference===rid&&z.source==='Penjualan');if(l){l.date=date;l.amount=total;l.accountId=a.id}save();page('riwayat')}
+function editSale(rid){
+ const x=db.sales.find(z=>z.id===rid);if(!x||x.refunded||db.refunds.some(z=>z.saleId===rid))return alert('Transaksi tidak tersedia untuk diedit.');
+ const oldLedger=db.ledger.filter(z=>z.reference===rid&&z.source==='Penjualan');
+ if(oldLedger.length>1)return alert('Catatan kas penjualan tidak unik. Data tidak diubah.');
+ const oldMoves=db.movements.filter(m=>m.type==='Keluar'&&m.reason==='Pemakaian produksi dari penjualan'&&m.memo==='Penjualan '+rid);
+ if(db.ingredients.length&&oldMoves.length===0)return alert('Riwayat pemakaian stok transaksi ini tidak lengkap. Edit dibatalkan agar stok tidak salah.');
+ const ask=(label,value)=>askEdit(label,value);
+ const date=ask('Tanggal (YYYY-MM-DD)',x.date);if(date===null)return;
+ const items=[];
+ for(const old of (x.items||[])){
+  const p=db.products.find(z=>z.id===old.id);if(!p)return alert('Menu '+old.name+' sudah tidak tersedia. Periksa daftar produk.');
+  const qty=Number(ask('Jumlah '+p.name+' (isi 0 untuk menghapus)',old.qty));if(!Number.isFinite(qty)||qty<0)return alert('Jumlah menu tidak valid.');
+  if(qty>0)items.push({id:p.id,name:p.name,price:+old.price||+p.price,qty});
+ }
+ while(true){
+  const name=ask('Tambahkan menu lain? Ketik nama menu persis, atau kosong untuk selesai','');if(name===null)return;if(!name)break;
+  const p=db.products.find(z=>z.name.toLowerCase()===name.toLowerCase());if(!p)return alert('Menu tidak ditemukan. Gunakan nama yang terdaftar di Produk & Menu.');
+  if(items.some(z=>z.id===p.id))return alert('Menu tersebut sudah ada dalam daftar pesanan.');
+  const qty=Number(ask('Jumlah '+p.name,'1'));if(!Number.isFinite(qty)||qty<=0)return alert('Jumlah menu harus lebih dari nol.');
+  items.push({id:p.id,name:p.name,price:+p.price,qty});
+ }
+ if(!items.length)return alert('Transaksi harus memiliki minimal satu menu.');
+ const method=ask('Metode pembayaran',x.method);if(method===null)return;
+ const accountName=ask('Nama akun penerimaan',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
+ const account=db.accounts.find(z=>z.name.toLowerCase()===accountName.toLowerCase());if(!account)return alert('Akun tidak ditemukan.');
+ const computed=items.reduce((sum,z)=>sum+z.price*z.qty,0);
+ const total=Number(ask('Total akhir transaksi (Rp)',computed));if(!Number.isFinite(total)||total<0)return alert('Nominal tidak valid.');
+ const needs=[];
+ for(const p of items){
+  const lines=db.recipes.filter(z=>z.productId===p.id);
+  if(db.ingredients.length&&!lines.length)return alert('Resep untuk menu '+p.name+' belum diatur.');
+  for(const line of lines){
+   const it=db.ingredients.find(z=>z.id===line.ingredientId);if(!it)return alert('Bahan resep '+p.name+' tidak ditemukan.');
+   const amount=(+line.qty||0)*p.qty,existing=needs.find(z=>z.ingredientId===it.id);
+   if(existing)existing.qty+=amount;else needs.push({ingredientId:it.id,name:it.name,unit:it.unit,qty:amount});
+  }
+ }
+ oldMoves.forEach(m=>{const it=db.ingredients.find(z=>z.id===m.ingredientId);if(it)it.qty=+(it.qty+(+m.qty||0)).toFixed(3)});
+ for(const n of needs){const it=db.ingredients.find(z=>z.id===n.ingredientId);if(!it||it.qty+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup untuk perubahan transaksi. Tersedia '+(it?.qty||0)+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');}
+ const cogs=needs.reduce((sum,n)=>sum+n.qty*averageUnitCost(n.ingredientId),0);
+ needs.forEach(n=>{const it=db.ingredients.find(z=>z.id===n.ingredientId);it.qty=+(it.qty-n.qty).toFixed(3)});
+ db.movements=db.movements.filter(m=>!oldMoves.includes(m));
+ needs.forEach(n=>db.movements.push({id:id(),date,itemName:n.name,ingredientId:n.ingredientId,qty:n.qty,unit:n.unit,type:'Keluar',reason:'Pemakaian produksi dari penjualan',memo:'Penjualan '+rid}));
+ Object.assign(x,{date,items,total,method,accountId:account.id,cogs});
+ if(oldLedger[0])Object.assign(oldLedger[0],{date,amount:total,accountId:account.id});
+ else db.ledger.push({id:id(),date,accountId:account.id,direction:'in',amount:total,source:'Penjualan',reference:rid});
+ db.audit.push({time:new Date().toLocaleString('id-ID'),page:'riwayat',action:'Mengubah detail penjualan '+rid});
+ save();page('riwayat');alert('Detail menu, jumlah, total, stok bahan, dan kas/rekening berhasil diperbarui.');
+}
 function deleteSale(rid){const x=db.sales.find(z=>z.id===rid);if(!x)return;if(x.refunded||db.refunds.some(z=>z.saleId===rid))return alert('Transaksi yang sudah direfund tidak bisa dihapus.');if(!confirm('Hapus penjualan ini dan kembalikan stok bahan sesuai catatan pemakaian?'))return;db.movements.filter(m=>m.type==='Keluar'&&m.reason==='Pemakaian produksi dari penjualan'&&String(m.memo||'').includes(rid)).forEach(m=>{const it=db.ingredients.find(z=>z.id===m.ingredientId);if(it)it.qty=+(it.qty+m.qty).toFixed(3)});db.movements=db.movements.filter(m=>!(m.type==='Keluar'&&m.reason==='Pemakaian produksi dari penjualan'&&String(m.memo||'').includes(rid)));db.ledger=db.ledger.filter(z=>!(z.reference===rid&&z.source==='Penjualan'));db.sales=db.sales.filter(z=>z.id!==rid);save();page('riwayat')}
 
 function pembelian(){app.innerHTML=note('Stok masuk menambah persediaan. Pilih pembayar dan sumber uang. Uang pribadi akan dicatat sebagai utang penggantian; setoran modal dan pinjaman dipisahkan.') ;form('Catat stok masuk',[field('Tanggal','date','date','value="'+today()+'" required'),sel('Bahan','ingredientId',opts(db.ingredients)),field('Jumlah masuk','qty','number','min="0.001" step="0.001" required'),field('Total harga (Rp)','total','number','min="0" required'),field('Supplier','supplier'),sel('Dibayar oleh','payerId',opts(db.people)),sel('Sumber dana','fundType','<option value="business">Uang usaha</option><option value="personal_due">Uang pribadi — perlu diganti</option><option value="capital">Setoran modal</option><option value="loan">Pinjaman</option>'),sel('Akun kas/rekening','accountId',opts(db.accounts)),sel('Metode','method',['Tunai','Transfer','QRIS','Belum dibayar / Utang'].map(x=>'<option>'+x+'</option>').join('')),field('Catatan','memo')],d=>{const it=db.ingredients.find(x=>x.id===d.get('ingredientId'));if(!it)throw Error('Buat bahan baku dahulu.');const p=db.people.find(x=>x.id===d.get('payerId')),ft=d.get('fundType'),amt=+d.get('total'),date=d.get('date'),qty=+d.get('qty');if(!(qty>0)||!(amt>=0))throw Error('Jumlah stok harus lebih dari nol dan total harga tidak boleh negatif.');it.qty=+(it.qty+qty).toFixed(3);const r={id:id(),date,itemName:it.name,ingredientId:it.id,qty,unit:it.unit,total:amt,payerName:p?.name||'-',supplier:d.get('supplier'),fundType:ft,accountId:d.get('accountId'),method:d.get('method'),memo:d.get('memo')};db.purchases.push(r);const unpaid=d.get('method')==='Belum dibayar / Utang';if(unpaid){db.payables.push({id:id(),purchaseId:r.id,date,supplier:r.supplier||'Supplier belum diisi',itemName:it.name,qty:r.qty,unit:it.unit,total:amt,paidAmount:0,remaining:amt,status:'Belum dibayar',memo:r.memo||''})}else if(ft==='business'){db.ledger.push({id:id(),date,accountId:r.accountId,direction:'out',amount:amt,source:'Pembelian stok',reference:r.id})}db.movements.push({id:id(),purchaseId:r.id,date,itemName:it.name,ingredientId:it.id,qty:r.qty,unit:it.unit,type:'Masuk',memo:'Pembelian'});if(ft!=='business'&&!unpaid)db.funding.push({id:id(),date,type:ft==='personal_due'?'Utang penggantian':ft==='capital'?'Modal':'Pinjaman',personName:p?.name||'-',amount:amt,paidAmount:0,status:ft==='personal_due'?'Belum dibayar':'Tercatat',memo:'Pembelian stok '+it.name,purchaseId:r.id});});app.innerHTML+='<h2>Riwayat stok masuk</h2>'+tbl(['Tanggal','Bahan','Jumlah','Total','Dibayar oleh','Sumber','Aksi'],db.purchases.slice().reverse().map(x=>{const debt=db.payables.find(p=>p.purchaseId===x.id);return '<tr><td>'+x.date+'</td><td>'+esc(x.itemName)+'</td><td>'+x.qty+' '+esc(x.unit)+'</td><td>'+money(x.total)+'</td><td>'+esc(x.payerName)+'</td><td>'+esc(debt?'Utang supplier — '+(debt.status||'Belum dibayar'):x.fundType)+'</td><td><button class="btn" onclick="editPurchase(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deletePurchase(\''+x.id+'\')">Hapus</button></td></tr>'}))}
