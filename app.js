@@ -1,7 +1,7 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],audit:[],settings:{apiUrl:'',apiKey:''}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard';
-let appReady=false,syncTimer=null,syncBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
+let appReady=false,syncTimer=null,cloudBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
 const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv';
 let cloud=null,cloudUser=null,cloudMember=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null;
 
