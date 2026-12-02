@@ -727,19 +727,25 @@ async function logoutPaoyin(){
 function showAuthGate(message=''){
  document.body.classList.add('auth-locked');
  let gate=document.querySelector('#auth-gate');
- if(!gate){document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1 id="auth-title">Masuk ke PAOYIN</h1><p>Gunakan akun PAOYIN yang sama di laptop dan HP.</p><form id="auth-form"><label>Email</label><input class="field" name="email" type="email" autocomplete="email" required><label>Kata sandi</label><input class="field" name="password" type="password" minlength="8" autocomplete="current-password" required><button class="btn dark" id="auth-submit">Masuk</button></form><p id="auth-message" class="muted"></p><button class="btn" id="auth-toggle" type="button">Belum punya akun? Buat akun pemilik</button></section></div>');gate=document.querySelector('#auth-gate')}
+ if(!gate){
+  document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1>Masuk ke PAOYIN</h1><p>Gunakan akun Google pemilik yang sama di laptop dan HP.</p><button class="btn dark" id="google-login" type="button">Masuk dengan Google</button><p id="auth-message" class="muted"></p></section></div>');
+  gate=document.querySelector('#auth-gate');
+ }
  if(message)gate.querySelector('#auth-message').textContent=message;
- let signup=false;
- gate.querySelector('#auth-toggle').onclick=()=>{signup=!signup;gate.querySelector('#auth-title').textContent=signup?'Buat akun PAOYIN':'Masuk ke PAOYIN';gate.querySelector('#auth-submit').textContent=signup?'Buat akun':'Masuk';gate.querySelector('#auth-toggle').textContent=signup?'Sudah punya akun? Masuk':'Belum punya akun? Buat akun pemilik';gate.querySelector('[name=password]').autocomplete=signup?'new-password':'current-password'};
- gate.querySelector('#auth-form').onsubmit=async e=>{
-  e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get('email')).trim(),password=String(f.get('password'));
-  gate.querySelector('#auth-submit').disabled=true;gate.querySelector('#auth-message').textContent='Memproses…';
+ gate.querySelector('#google-login').onclick=async()=>{
+  const button=gate.querySelector('#google-login');
+  button.disabled=true;button.textContent='Menghubungkan ke Google…';
+  gate.querySelector('#auth-message').textContent='';
   try{
-   if(signup){const {data,error}=await cloud.auth.signUp({email,password,options:{emailRedirectTo:location.href}});if(error)throw error;if(!data.session){gate.querySelector('#auth-message').textContent='Akun dibuat. Periksa email untuk konfirmasi, lalu kembali dan masuk.';return}}
-   else{const {error}=await cloud.auth.signInWithPassword({email,password});if(error)throw error}
-   const session=await cloud.auth.getSession();if(session.data.session){await bootstrapCloudState();document.body.classList.remove('auth-locked');gate.remove()}
-  }catch(err){gate.querySelector('#auth-message').textContent=err.message}
-  finally{gate.querySelector('#auth-submit').disabled=false}
+   const {error}=await cloud.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo:location.origin+location.pathname,queryParams:{access_type:'offline',prompt:'select_account'}}
+   });
+   if(error)throw error;
+  }catch(err){
+   gate.querySelector('#auth-message').textContent='Login Google belum aktif: '+err.message+'. Admin perlu mengaktifkan provider Google di Supabase.';
+   button.disabled=false;button.textContent='Masuk dengan Google';
+  }
  };
 }
 async function initPaoyinCloud(){
