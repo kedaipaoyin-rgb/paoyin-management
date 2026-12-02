@@ -1,0 +1,76 @@
+const SUPABASE_URL="https://kamosaplgisyujtjqmgy.supabase.co";
+const SUPABASE_KEY="sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s);
+const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let products=[],cart=[],category="Semua";
+function renderCategories(){
+ const cats=["Semua",...new Set(products.map(p=>p.category||"Lainnya"))];
+ $("#categories").innerHTML=cats.map(c=>'<button class="category '+(c===category?"active":"")+'" data-category="'+escapeHtml(c)+'">'+(c==="Semua"?"Semua menu":escapeHtml(c))+"</button>").join("");
+}
+function renderProducts(){
+ const visible=category==="Semua"?products:products.filter(p=>(p.category||"Lainnya")===category);
+ $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+'"><div class="mini-cup">P.</div><span class="art-category">'+escapeHtml(p.category||"PAOYIN")+'</span></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3><div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'">+</button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
+}
+function renderCart(){
+ $("#cart-count").textContent=cart.reduce((n,x)=>n+x.quantity,0);
+ $("#cart-total").textContent=money(cart.reduce((n,x)=>n+x.price*x.quantity,0));
+ $("#checkout-total").textContent=$("#cart-total").textContent;
+ $("#checkout-open").disabled=!cart.length;
+ $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.price)+' / item</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.id)+'" aria-label="Kurangi">−</button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.id)+'" aria-label="Tambah">+</button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
+}
+function openCart(){ $("#cart-panel").classList.add("open");$("#scrim").classList.add("open"); }
+function closeCart(){ $("#cart-panel").classList.remove("open");$("#scrim").classList.remove("open"); }
+async function loadMenu(){
+ try{
+  const {data,error}=await client.rpc("paoyin_public_menu");
+  if(error)throw error;
+  products=Array.isArray(data)?data:[];
+  if(!products.length){$("#menu-grid").innerHTML='<div class="empty-menu">Menu PAOYIN belum tersedia. Silakan kembali lagi nanti.</div>';return}
+  renderCategories();renderProducts();
+ }catch(e){$("#menu-grid").innerHTML='<div class="empty-menu">Menu belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';console.error(e)}
+}
+document.addEventListener("click",e=>{
+ const cat=e.target.closest("[data-category]");
+ if(cat){category=cat.dataset.category;renderCategories();renderProducts();return}
+ const add=e.target.closest("[data-add]");
+ if(add){const p=products.find(x=>x.id===add.dataset.add);if(!p)return;const item=cart.find(x=>x.id===p.id);if(item)item.quantity=Math.min(20,item.quantity+1);else cart.push({...p,quantity:1});renderCart();openCart();return}
+ const plus=e.target.closest("[data-plus]");if(plus){const x=cart.find(z=>z.id===plus.dataset.plus);if(x)x.quantity=Math.min(20,x.quantity+1);renderCart();return}
+ const minus=e.target.closest("[data-minus]");if(minus){const x=cart.find(z=>z.id===minus.dataset.minus);if(x)x.quantity--;cart=cart.filter(z=>z.quantity>0);renderCart();return}
+});
+$("#header-cart").addEventListener("click",openCart);
+$("#close-cart").addEventListener("click",closeCart);
+$("#scrim").addEventListener("click",closeCart);
+$("#checkout-open").addEventListener("click",()=>{closeCart();$("#checkout-dialog").showModal()});
+$("#checkout-close").addEventListener("click",()=>$("#checkout-dialog").close());
+$("#success-close").addEventListener("click",()=>$("#success-dialog").close());
+document.querySelectorAll('input[name="fulfillment"]').forEach(el=>el.addEventListener("change",()=>{
+ const delivery=document.querySelector('input[name="fulfillment"]:checked').value==="delivery";
+ $("#address-label").hidden=!delivery;
+ $("#address-label textarea").required=delivery;
+}));
+$("#checkout-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,button=$("#submit-order"),error=$("#form-error");
+ error.textContent="";
+ if(!cart.length){error.textContent="Keranjang masih kosong.";return}
+ const data=new FormData(form),fulfillment=data.get("fulfillment");
+ const items=cart.map(x=>({product_id:x.id,quantity:x.quantity,options:{}}));
+ button.disabled=true;button.textContent="Mengirim pesanan…";
+ try{
+  const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
+   p_customer_name:data.get("customer_name"),p_customer_phone:data.get("customer_phone"),
+   p_fulfillment:fulfillment,p_delivery_address:data.get("delivery_address")||"",
+   p_customer_notes:data.get("customer_notes")||"",p_items:items
+  });
+  if(rpcError)throw rpcError;
+  $("#checkout-dialog").close();
+  $("#success-code").textContent=result.order_code;
+  $("#success-total").textContent=money(result.total);
+  $("#success-dialog").showModal();
+  cart=[];renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
+ }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
+ finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
+});
+renderCart();loadMenu();
