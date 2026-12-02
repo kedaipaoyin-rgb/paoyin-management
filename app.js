@@ -2,7 +2,10 @@ const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-
 const empty=()=>({products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],audit:[],settings:{apiUrl:'',apiKey:''}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard';
 let appReady=false,syncTimer=null,syncBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady)scheduleAutoSync()}, app=$('#app');
+const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv';
+let cloud=null,cloudUser=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null;
+
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady){cloudDirty=true;scheduleAutoSync()}}, app=$('#app');
 const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pengaturan:'Pengaturan & Sinkronisasi'};
 function page(p){closeMobileNav();current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,retur,shift,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));const mobileToggle=document.querySelector('#mobile-menu-toggle'),mobileBackdrop=document.querySelector('#mobile-nav-backdrop');function closeMobileNav(){document.body.classList.remove('mobile-nav-open');mobileToggle?.setAttribute('aria-expanded','false')}mobileToggle?.addEventListener('click',()=>{const open=!document.body.classList.contains('mobile-nav-open');document.body.classList.toggle('mobile-nav-open',open);mobileToggle.setAttribute('aria-expanded',String(open))});mobileBackdrop?.addEventListener('click',closeMobileNav);$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -641,22 +644,112 @@ function exportCSV(collection){
 }
 
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
-function pengaturan(){app.innerHTML=note('URL dan kunci akses disimpan di perangkat. Website publik tidak dapat menyimpan kunci rahasia dengan sempurna; gunakan pilot terbatas dan jangan bagikan kunci.') ;form('Koneksi Google Sheets',[field('URL Apps Script /exec','apiUrl','url','value="'+esc(db.settings.apiUrl)+'"'),field('Kunci akses','apiKey','password','value="'+esc(db.settings.apiKey)+'"'),'<button type="button" class="btn" onclick="testConnection()">Tes koneksi</button><button type="button" class="btn dark" onclick="syncNow()">Kirim data ke Sheets</button><button type="button" class="btn" onclick="pullFromSheets()">Ambil data dari Sheets</button>'],d=>{db.settings.apiUrl=d.get('apiUrl').trim();db.settings.apiKey=d.get('apiKey').trim()});app.innerHTML+='<div class="panel">Koneksi: <b>'+(db.settings.apiUrl?'URL telah diisi':'Lokal di browser')+'</b><p class="muted" id="sync-status">'+esc(syncStatus)+'</p><p class="muted">Setiap perubahan akan otomatis dikirim ke Google Sheets setelah disimpan. Untuk mengambil perubahan dari perangkat lain, gunakan tombol Ambil data dari Sheets.</p></div>'}
+function pengaturan(){
+ const user=cloudUser?.email||'Tidak masuk';
+ app.innerHTML='<div class="panel"><h2>Akun PAOYIN</h2><p>Akun aktif: <b>'+esc(user)+'</b></p><p class="muted">Data tersimpan di database pusat dan otomatis tersedia di perangkat lain yang masuk menggunakan akun yang sama.</p><p class="muted" id="sync-status">'+esc(syncStatus)+'</p><div class="actions"><button class="btn dark" type="button" onclick="syncCloudNow()">Sinkronkan sekarang</button><button class="btn" type="button" onclick="pullFromCloud()">Ambil data terbaru</button><button class="btn" type="button" onclick="backup()">Unduh cadangan JSON</button><button class="btn" type="button" onclick="logoutPaoyin()">Keluar akun</button></div></div><div class="panel"><h2>Perangkat</h2><p>Setiap laptop atau HP cukup masuk dengan email dan kata sandi PAOYIN yang sama. Perubahan akan disinkronkan otomatis; koneksi internet diperlukan.</p><p class="muted">Jika dua perangkat mengubah data pada saat bersamaan, aplikasi akan menahan penimpaan dan meminta pemuatan data terbaru agar transaksi tidak hilang.</p></div>';
+}
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
-function setSyncStatus(message){syncStatus=message;const el=$('#sync-status');if(el)el.textContent=message}
+function setSyncStatus(message){syncStatus=message;const el=$('#sync-status'),pill=$('#sync-status-pill');if(el)el.textContent=message;if(pill)pill.textContent=message}
+function cloudPayload(){const p=JSON.parse(JSON.stringify(db));delete p.settings;return p}
+function applyCloudPayload(payload){
+ if(!payload||typeof payload!=='object')throw Error('Data cloud tidak valid.');
+ const fresh=empty();
+ for(const k of Object.keys(fresh)){if(k==='settings')continue;if(payload[k]!==undefined)fresh[k]=payload[k];if(Array.isArray(empty()[k])&&!Array.isArray(fresh[k]))throw Error('Format data '+k+' tidak valid.')}
+ fresh.settings=db.settings;db=fresh;localStorage.setItem(KEY,JSON.stringify(db));
+}
+async function fetchCloudRow(){
+ const {data,error}=await cloud.from('paoyin_state').select('payload,version,updated_at,owner_id').eq('id','paoyin_main').maybeSingle();
+ if(error)throw error;return data;
+}
+async function bootstrapCloudState(){
+ const {data:{user},error:userError}=await cloud.auth.getUser();if(userError)throw userError;
+ cloudUser=user;if(!user)throw Error('Sesi login tidak ditemukan.');
+ const local=cloudPayload();
+ let row=await fetchCloudRow();
+ if(!row){
+  const {data,error}=await cloud.from('paoyin_state').insert({id:'paoyin_main',owner_id:user.id,payload:local,version:1}).select('payload,version,updated_at,owner_id').single();
+  if(error){row=await fetchCloudRow();if(!row)throw error}else row=data;
+ }
+ if(row.owner_id!==user.id)throw Error('Database PAOYIN sudah terhubung ke akun pemilik lain. Hubungi pemilik akun.');
+ const localHasData=Object.keys(local).some(k=>Array.isArray(local[k])&&local[k].length>(k==='people'?1:k==='accounts'?2:0));
+ if(localHasData&&JSON.stringify(local)!==JSON.stringify(row.payload))localStorage.setItem(KEY+'_before_cloud_restore',JSON.stringify({savedAt:new Date().toISOString(),data:db}));
+ applyCloudPayload(row.payload);cloudVersion=Number(row.version)||1;cloudDirty=false;cloudReady=true;
+ page(current);setSyncStatus('Tersinkron · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
+ subscribeCloud();startCloudPolling();
+}
+function subscribeCloud(){
+ if(cloudChannel)cloud.removeChannel(cloudChannel);
+ cloudChannel=cloud.channel('paoyin-state-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'paoyin_state',filter:'id=eq.paoyin_main'},payload=>{
+  const row=payload.new;if(!row||row.owner_id!==cloudUser?.id||Number(row.version)<=cloudVersion)return;
+  if(cloudDirty){setSyncStatus('Ada perubahan dari perangkat lain. Sinkronisasi ditahan agar data lokal tidak tertimpa. Pilih Ambil data terbaru setelah mencadangkan perubahan.');return}
+  applyCloudPayload(row.payload);cloudVersion=Number(row.version);page(current);setSyncStatus('Data diperbarui dari perangkat lain · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
+ }).subscribe();
+}
+function startCloudPolling(){
+ clearInterval(cloudPoll);cloudPoll=setInterval(refreshCloudIfChanged,15000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCloudIfChanged()});
+}
+async function refreshCloudIfChanged(){
+ if(!cloudReady||!cloudUser||document.hidden||cloudBusy)return;
+ try{const row=await fetchCloudRow();if(!row||Number(row.version)<=cloudVersion)return;
+  if(cloudDirty){setSyncStatus('Ada perubahan dari perangkat lain. Simpan cadangan lalu pilih Ambil data terbaru.');return}
+  applyCloudPayload(row.payload);cloudVersion=Number(row.version);page(current);setSyncStatus('Tersinkron dari perangkat lain · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
+ }catch(e){setSyncStatus('Gagal memeriksa sinkronisasi: '+e.message)}
+}
 function scheduleAutoSync(){
- if(!db.settings.apiUrl||!db.settings.apiKey){setSyncStatus('Belum tersinkron — isi URL dan kunci akses Google Sheets');return}
- setSyncStatus('Perubahan tersimpan di browser · menunggu kirim ke Sheets…');
- clearTimeout(syncTimer);
- syncTimer=setTimeout(async()=>{
-  if(syncBusy){syncAgain=true;return}
-  syncBusy=true;syncAgain=false;setSyncStatus('Sedang mengirim data ke Google Sheets…');
+ if(!cloudReady||!cloudUser){setSyncStatus('Menunggu koneksi akun PAOYIN');return}
+ setSyncStatus('Perubahan tersimpan di perangkat · mengirim ke cloud…');clearTimeout(syncTimer);
+ syncTimer=setTimeout(syncCloudNow,900);
+}
+async function syncCloudNow(){
+ if(!cloudReady||!cloudUser)return;
+ if(cloudBusy){syncAgain=true;return}
+ cloudBusy=true;syncAgain=false;
+ try{
+  const payload=cloudPayload(),nextVersion=cloudVersion+1;
+  const {data,error}=await cloud.from('paoyin_state').update({payload,version:nextVersion,updated_at:new Date().toISOString()}).eq('id','paoyin_main').eq('owner_id',cloudUser.id).eq('version',cloudVersion).select('version,updated_at').maybeSingle();
+  if(error)throw error;
+  if(!data){setSyncStatus('Konflik perubahan: ada perangkat lain yang lebih dulu menyimpan. Cadangkan data lokal lalu ambil data terbaru.');return}
+  cloudVersion=Number(data.version);cloudDirty=false;setSyncStatus('Tersinkron otomatis · '+new Date(data.updated_at).toLocaleTimeString('id-ID'));
+ }catch(e){setSyncStatus('Gagal sinkron: '+e.message+' · data lokal tetap tersimpan')}
+ finally{cloudBusy=false;if(syncAgain){syncAgain=false;scheduleAutoSync()}}
+}
+async function pullFromCloud(){
+ if(!cloudReady)return;
+ if(cloudDirty&&!confirm('Ada perubahan lokal yang belum tersinkron. Unduh cadangan lokal sebelum menggantinya?'))return;
+ if(cloudDirty)backup();
+ try{const row=await fetchCloudRow();if(!row)throw Error('Data cloud belum tersedia.');applyCloudPayload(row.payload);cloudVersion=Number(row.version);cloudDirty=false;page(current);setSyncStatus('Data terbaru berhasil dimuat dari cloud.')}catch(e){alert('Gagal mengambil data: '+e.message)}
+}
+async function logoutPaoyin(){
+ if(cloudDirty&&!confirm('Ada perubahan lokal yang belum tersinkron. Keluar tetap dilakukan?'))return;
+ await cloud.auth.signOut();location.reload();
+}
+function showAuthGate(message=''){
+ document.body.classList.add('auth-locked');
+ let gate=document.querySelector('#auth-gate');
+ if(!gate){document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1 id="auth-title">Masuk ke PAOYIN</h1><p>Gunakan akun PAOYIN yang sama di laptop dan HP.</p><form id="auth-form"><label>Email</label><input class="field" name="email" type="email" autocomplete="email" required><label>Kata sandi</label><input class="field" name="password" type="password" minlength="8" autocomplete="current-password" required><button class="btn dark" id="auth-submit">Masuk</button></form><p id="auth-message" class="muted"></p><button class="btn" id="auth-toggle" type="button">Belum punya akun? Buat akun pemilik</button></section></div>');gate=document.querySelector('#auth-gate')}
+ if(message)gate.querySelector('#auth-message').textContent=message;
+ let signup=false;
+ gate.querySelector('#auth-toggle').onclick=()=>{signup=!signup;gate.querySelector('#auth-title').textContent=signup?'Buat akun PAOYIN':'Masuk ke PAOYIN';gate.querySelector('#auth-submit').textContent=signup?'Buat akun':'Masuk';gate.querySelector('#auth-toggle').textContent=signup?'Sudah punya akun? Masuk':'Belum punya akun? Buat akun pemilik';gate.querySelector('[name=password]').autocomplete=signup?'new-password':'current-password'};
+ gate.querySelector('#auth-form').onsubmit=async e=>{
+  e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get('email')).trim(),password=String(f.get('password'));
+  gate.querySelector('#auth-submit').disabled=true;gate.querySelector('#auth-message').textContent='Memproses…';
   try{
-   const result=await callApi('saveAll',db);
-   setSyncStatus('Tersinkron ke Google Sheets · '+new Date().toLocaleTimeString('id-ID'));
-  }catch(err){setSyncStatus('Gagal sinkron: '+err.message+' · data tetap aman di browser')}
-  finally{syncBusy=false;if(syncAgain)scheduleAutoSync()}
- },1200);
+   if(signup){const {data,error}=await cloud.auth.signUp({email,password,options:{emailRedirectTo:location.href}});if(error)throw error;if(!data.session){gate.querySelector('#auth-message').textContent='Akun dibuat. Periksa email untuk konfirmasi, lalu kembali dan masuk.';return}}
+   else{const {error}=await cloud.auth.signInWithPassword({email,password});if(error)throw error}
+   const session=await cloud.auth.getSession();if(session.data.session){await bootstrapCloudState();document.body.classList.remove('auth-locked');gate.remove()}
+  }catch(err){gate.querySelector('#auth-message').textContent=err.message}
+  finally{gate.querySelector('#auth-submit').disabled=false}
+ };
+}
+async function initPaoyinCloud(){
+ try{
+  if(!window.supabase?.createClient)throw Error('Library koneksi belum termuat. Periksa internet lalu muat ulang.');
+  cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
+  const {data:{session},error}=await cloud.auth.getSession();if(error)throw error;
+  if(!session){showAuthGate();return}
+  await bootstrapCloudState();
+ }catch(e){showAuthGate('Koneksi cloud belum siap: '+e.message)}
 }
 function readSheetSettings(){const f=$('#entry');if(f){db.settings.apiUrl=(f.elements.apiUrl?.value||'').trim();db.settings.apiKey=(f.elements.apiKey?.value||'').trim();save()}}
 async function testConnection(){try{readSheetSettings();await callApi('ping',{});alert('Koneksi berhasil')}catch(e){alert(e.message)}}
@@ -699,7 +792,7 @@ async function pullFromSheets(){
   page('dashboard');
  }catch(e){alert(e.message)}
 }
-save();page('dashboard');appReady=true;
+save();page('dashboard');appReady=true;initPaoyinCloud();
 // Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
 Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift});
 
