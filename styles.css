@@ -132,3 +132,11 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
   .avatar{width:32px;height:32px;flex:0 0 32px}
 }
 @media(min-width:701px){.mobile-menu-toggle,.mobile-nav-backdrop{display:none!important}}
+
+/* PAOYIN cloud account and synchronization */
+#auth-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f4f4f2}
+.auth-card{width:min(100%,430px);padding:30px;background:#fff;border:1px solid #e6e6e3;border-radius:18px;box-shadow:0 18px 60px #00000012}
+.auth-brand{font-size:25px;font-weight:900;letter-spacing:2px}.auth-brand small{display:block;font-size:11px;letter-spacing:4px;color:#777}
+.auth-card h1{font-size:24px;margin:28px 0 8px}.auth-card p{color:#666;line-height:1.5}.auth-card label{display:block;margin:16px 0 6px}.auth-card .field{width:100%;box-sizing:border-box}.auth-card #auth-submit{width:100%;margin-top:22px}.auth-card #auth-toggle{width:100%;margin-top:10px}
+.sync-pill{font-size:11px;color:#555;background:#f3f3f1;border-radius:20px;padding:6px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.sync-pill{max-width:130px;font-size:10px}.auth-card{padding:24px}}
