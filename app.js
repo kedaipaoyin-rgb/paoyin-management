@@ -724,7 +724,8 @@ function subscribeCloud(){
 }
 function startCloudPolling(){
  clearInterval(cloudPoll);cloudPoll=setInterval(refreshCloudIfChanged,15000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCloudIfChanged()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(cloudDirty)scheduleAutoSync();else refreshCloudIfChanged()}});
+ window.addEventListener('online',()=>{if(cloudReady){if(cloudDirty)scheduleAutoSync();else refreshCloudIfChanged()}});
 }
 async function refreshCloudIfChanged(){
  if(!cloudReady||!cloudUser||document.hidden||cloudBusy)return;
@@ -765,7 +766,7 @@ function showAuthGate(message=''){
  document.body.classList.add('auth-locked');
  let gate=document.querySelector('#auth-gate');
  if(!gate){
-  document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1>Masuk ke PAOYIN</h1><p>Gunakan akun Google pemilik yang sama di laptop dan HP.</p><button class="btn dark" id="google-login" type="button">Masuk dengan Google</button><p id="auth-message" class="muted"></p></section></div>');
+  document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1>Masuk ke PAOYIN</h1><p>Gunakan Gmail Google yang sudah didaftarkan oleh pemilik PAOYIN. Setiap perangkat dapat memakai akun masing-masing.</p><button class="btn dark" id="google-login" type="button">Masuk dengan Google</button><p id="auth-message" class="muted"></p></section></div>');
   gate=document.querySelector('#auth-gate');
  }
  if(message)gate.querySelector('#auth-message').textContent=message;
