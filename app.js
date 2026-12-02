@@ -653,7 +653,7 @@ async function loadPaoyinMembers(){
  const el=document.querySelector('#paoyin-members-list');if(!el)return;
  const {data,error}=await cloud.from('paoyin_members').select('email,role,active').order('email');
  if(error){el.textContent='Gagal memuat pengguna: '+error.message;return}
- el.innerHTML=tbl(['Gmail','Peran','Status','Aksi'],(data||[]).map(m=>'<tr><td>'+esc(m.email)+'</td><td>'+esc(m.role)+'</td><td>'+(m.active?'Aktif':'Nonaktif')+'</td><td>'+(m.role==='owner'?'-':'<button class="btn" onclick="changePaoyinMember(\\''+esc(m.email)+'\\',\\''+m.role+'\\',\\''+(m.active?'true':'false')+'\\')">Ubah</button> <button class="btn" onclick="removePaoyinMember(\\''+esc(m.email)+'\\')">Hapus</button>')+'</td></tr>'));
+ el.innerHTML=tbl(['Gmail','Peran','Status','Aksi'],(data||[]).map(m=>`<tr><td>${esc(m.email)}</td><td>${esc(m.role)}</td><td>${m.active?'Aktif':'Nonaktif'}</td><td>${m.role==='owner'?'-':`<button class="btn" onclick="changePaoyinMember('${esc(m.email)}','${m.role}')">Ubah</button> <button class="btn" onclick="removePaoyinMember('${esc(m.email)}')">Hapus</button>`}</td></tr>`));
 }
 async function addPaoyinMember(){
  if(cloudMember?.role!=='owner')return alert('Hanya pemilik yang dapat mengatur akses.');
