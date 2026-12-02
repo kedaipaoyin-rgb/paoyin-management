@@ -744,7 +744,7 @@ function showAuthGate(message=''){
   try{
    const {error}=await cloud.auth.signInWithOAuth({
     provider:'google',
-    options:{redirectTo:location.origin+location.pathname,queryParams:{access_type:'offline',prompt:'select_account'}}
+    options:{redirectTo:'https://kedaipaoyin-rgb.github.io/paoyin-management/',queryParams:{access_type:'offline',prompt:'select_account'}}
    });
    if(error)throw error;
   }catch(err){
