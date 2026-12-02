@@ -658,7 +658,7 @@ async function loadPaoyinMembers(){
 async function addPaoyinMember(){
  if(cloudMember?.role!=='owner')return alert('Hanya pemilik yang dapat mengatur akses.');
  const email=prompt('Masukkan alamat Gmail pengguna:');if(email===null)return;
- const normalized=email.trim().toLowerCase();if(!/^[^\\s@]+@gmail\\.com$/.test(normalized))return alert('Masukkan alamat Gmail yang valid.');
+ const normalized=email.trim().toLowerCase();if(!/^[^\s@]+@gmail\.com$/.test(normalized))return alert('Masukkan alamat Gmail yang valid.');
  const role=prompt('Peran: manager, cashier, barista, atau viewer','cashier');if(role===null)return;
  if(!['manager','cashier','barista','viewer'].includes(role))return alert('Peran tidak valid.');
  const {error}=await cloud.from('paoyin_members').upsert({email:normalized,role,active:true});
