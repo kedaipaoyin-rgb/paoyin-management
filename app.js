@@ -664,6 +664,11 @@ async function fetchCloudRow(){
 async function bootstrapCloudState(){
  const {data:{user},error:userError}=await cloud.auth.getUser();if(userError)throw userError;
  cloudUser=user;if(!user)throw Error('Sesi login tidak ditemukan.');
+ const ownerEmail='kedaipaoyin@gmail.com';
+ if((user.email||'').toLowerCase()!==ownerEmail){
+  await cloud.auth.signOut();cloudUser=null;
+  throw Error('Akun '+(user.email||'Google ini')+' tidak memiliki izin. Gunakan akun Google pemilik '+ownerEmail+'.');
+ }
  const local=cloudPayload();
  let row=await fetchCloudRow();
  if(!row){
