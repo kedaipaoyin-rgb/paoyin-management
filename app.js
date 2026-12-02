@@ -717,7 +717,7 @@ async function bootstrapCloudState(){
 function subscribeCloud(){
  if(cloudChannel)cloud.removeChannel(cloudChannel);
  cloudChannel=cloud.channel('paoyin-state-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'paoyin_state',filter:'id=eq.paoyin_main'},payload=>{
-  const row=payload.new;if(!row||row.owner_id!==cloudUser?.id||Number(row.version)<=cloudVersion)return;
+  const row=payload.new;if(!row||Number(row.version)<=cloudVersion)return;
   if(cloudDirty){setSyncStatus('Ada perubahan dari perangkat lain. Sinkronisasi ditahan agar data lokal tidak tertimpa. Pilih Ambil data terbaru setelah mencadangkan perubahan.');return}
   applyCloudPayload(row.payload);cloudVersion=Number(row.version);page(current);setSyncStatus('Data diperbarui dari perangkat lain · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
  }).subscribe();
@@ -744,7 +744,7 @@ async function syncCloudNow(){
  cloudBusy=true;syncAgain=false;
  try{
   const payload=cloudPayload(),nextVersion=cloudVersion+1;
-  const {data,error}=await cloud.from('paoyin_state').update({payload,version:nextVersion,updated_at:new Date().toISOString()}).eq('id','paoyin_main').eq('owner_id',cloudUser.id).eq('version',cloudVersion).select('version,updated_at').maybeSingle();
+  const {data,error}=await cloud.from('paoyin_state').update({payload,version:nextVersion,updated_at:new Date().toISOString()}).eq('id','paoyin_main').eq('version',cloudVersion).select('version,updated_at').maybeSingle();
   if(error)throw error;
   if(!data){setSyncStatus('Konflik perubahan: ada perangkat lain yang lebih dulu menyimpan. Cadangkan data lokal lalu ambil data terbaru.');return}
   cloudVersion=Number(data.version);cloudDirty=false;setSyncStatus('Tersinkron otomatis · '+new Date(data.updated_at).toLocaleTimeString('id-ID'));
