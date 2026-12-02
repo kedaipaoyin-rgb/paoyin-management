@@ -6,8 +6,8 @@ const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publish
 let cloud=null,cloudUser=null,cloudMember=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null;
 
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady){cloudDirty=true;scheduleAutoSync()}}, app=$('#app');
-const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pengaturan:'Pengaturan & Sinkronisasi'};
-function page(p){closeMobileNav();current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,retur,shift,pengaturan}[p]||dashboard)()}
+const labels={dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',stokopname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pesanan:'Pesanan Online',pengaturan:'Pengaturan & Sinkronisasi'};
+function page(p){closeMobileNav();current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';({dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,stokopname,tutupkasir,retur,shift,pesanan,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));const mobileToggle=document.querySelector('#mobile-menu-toggle'),mobileBackdrop=document.querySelector('#mobile-nav-backdrop');function closeMobileNav(){document.body.classList.remove('mobile-nav-open');mobileToggle?.setAttribute('aria-expanded','false')}mobileToggle?.addEventListener('click',()=>{const open=!document.body.classList.contains('mobile-nav-open');document.body.classList.toggle('mobile-nav-open',open);mobileToggle.setAttribute('aria-expanded',String(open))});mobileBackdrop?.addEventListener('click',closeMobileNav);$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function note(s){return '<div class="notice">'+s+'</div>'}function opts(a){return a.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 function field(l,n,t='text',extra=''){return '<label>'+l+'</label><input class="field" name="'+n+'" type="'+t+'" '+extra+'>'}
@@ -649,6 +649,33 @@ function pengaturan(){
  app.innerHTML='<div class="panel"><h2>Akun PAOYIN</h2><p>Akun aktif: <b>'+esc(user)+'</b></p><p class="muted">Peran: <b>'+esc(cloudMember?.role||'-')+'</b>. Data tersimpan di database pusat dan tersedia di perangkat lain untuk akun yang sudah diizinkan.</p><p class="muted" id="sync-status">'+esc(syncStatus)+'</p><div class="actions"><button class="btn dark" type="button" onclick="syncCloudNow()">Sinkronkan sekarang</button><button class="btn" type="button" onclick="pullFromCloud()">Ambil data terbaru</button><button class="btn" type="button" onclick="backup()">Unduh cadangan JSON</button><button class="btn" type="button" onclick="logoutPaoyin()">Keluar akun</button></div></div><div class="panel"><h2>Perangkat</h2><p>Setiap laptop atau HP masuk dengan Gmail masing-masing yang sudah didaftarkan. Perubahan akan disinkronkan otomatis; koneksi internet diperlukan.</p><p class="muted">Jika dua perangkat mengubah data pada saat bersamaan, aplikasi akan menahan penimpaan dan meminta pemuatan data terbaru agar transaksi tidak hilang.</p></div>'+(cloudMember?.role==='owner'?'<div class="panel"><h2>Akses pengguna</h2><p>Tambahkan alamat Gmail yang boleh masuk ke PAOYIN. Akun yang belum terdaftar akan ditolak.</p><button class="btn dark" type="button" onclick="addPaoyinMember()">Tambah Gmail</button><div id="paoyin-members-list">Memuat daftar pengguna…</div></div>':'');
  if(cloudMember?.role==='owner')loadPaoyinMembers();
 }
+
+async function pesanan(){
+ app.innerHTML=note('Pesanan dari website pelanggan akan muncul di sini. Perubahan status akan langsung tersimpan di database bersama.');
+ if(!cloudReady){app.innerHTML+=note('Menunggu koneksi PAOYIN MANAGEMENT.');return}
+ app.innerHTML+='<div class="section-head"><h2>Pesanan pelanggan</h2><button class="btn" type="button" onclick="pesanan()">Muat ulang</button></div><div id="online-orders-content">Memuat pesanan…</div>';
+ const target=document.querySelector('#online-orders-content');
+ const {data,error}=await cloud.from('paoyin_online_orders').select('*').order('created_at',{ascending:false}).limit(100);
+ if(error){target.innerHTML=note('Gagal memuat pesanan: '+esc(error.message));return}
+ const statuses=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Dalam perjalanan','Selesai','Dibatalkan'];
+ target.innerHTML=tbl(['Kode / Waktu','Pelanggan','Jenis pesanan','Menu','Total','Status'],(data||[]).map(o=>{
+  const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+'</b> × '+Number(i.quantity||0)+'<div class="muted">'+esc(Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(' · '))+'</div></div>').join('');
+  const when=new Date(o.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
+  const fulfillment=o.fulfillment==='delivery'?'Pesan antar':'Ambil di kedai';
+  const detail=o.fulfillment==='delivery'?'<div class="muted">'+esc(o.delivery_address||'')+'</div>':'';
+  const options=statuses.map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+s+'</option>').join('');
+  return '<tr><td><b>'+esc(o.order_code)+'</b><div class="muted">'+esc(when)+'</div></td><td><b>'+esc(o.customer_name)+'</b><div>'+esc(o.customer_phone)+'</div><div class="muted">'+esc(o.customer_notes||'')+'</div></td><td>'+fulfillment+detail+'</td><td>'+items+'</td><td><b>'+money(o.total)+'</b></td><td><select class="field" style="min-width:145px" onchange="updateOnlineOrderStatus(\''+o.id+'\',this.value)">'+options+'</select></td></tr>';
+ }).reverse());
+ if(!(data||[]).length)target.innerHTML=note('Belum ada pesanan pelanggan.');
+}
+async function updateOnlineOrderStatus(orderId,status){
+ const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Dalam perjalanan','Selesai','Dibatalkan'];
+ if(!allowed.includes(status))return alert('Status pesanan tidak valid.');
+ const {error}=await cloud.from('paoyin_online_orders').update({status,updated_at:new Date().toISOString()}).eq('id',orderId);
+ if(error){alert('Gagal memperbarui status: '+error.message);return}
+ pesanan();
+}
+
 async function loadPaoyinMembers(){
  const el=document.querySelector('#paoyin-members-list');if(!el)return;
  const {data,error}=await cloud.from('paoyin_members').select('email,role,active').order('email');
