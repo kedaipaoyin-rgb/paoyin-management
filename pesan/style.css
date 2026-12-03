@@ -396,5 +396,17 @@
   visibility:visible!important;
   transition:opacity .28s ease,visibility 0s!important;
  }
- .paoyin-scene .scene-ojol{translate:28% 0!important;transition:translate 1.15s cubic-bezier(.16,.72,.22,1)!important}\n .paoyin-scene.reveal-ojol .scene-ojol{translate:0 0!important;transition:translate 1.15s cubic-bezier(.16,.72,.22,1)!important}
+ .paoyin-scene .scene-ojol{
+  translate:115% 0!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  transition:translate 1.05s cubic-bezier(.16,.72,.22,1),opacity .25s ease,visibility 0s linear 1.05s!important;
+  will-change:translate;
+ }
+ .paoyin-scene.reveal-ojol .scene-ojol{
+  translate:0 0!important;
+  opacity:1!important;
+  visibility:visible!important;
+  transition:translate 1.05s cubic-bezier(.16,.72,.22,1),opacity .25s ease,visibility 0s!important;
+ }
 }
