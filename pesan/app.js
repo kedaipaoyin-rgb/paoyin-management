@@ -127,11 +127,12 @@ if(scene){
  const reveal=(zone,classes)=>{
   if(!zone)return;
   const show=()=>classes.forEach(name=>scene.classList.add(name));
-  const hide=()=>classes.forEach(name=>scene.classList.remove(name));
+  const hide=event=>{if(event?.pointerType==="touch")return;classes.forEach(name=>scene.classList.remove(name));};
   zone.addEventListener("pointerenter",show);
   zone.addEventListener("pointerleave",hide);
   zone.addEventListener("focus",show);
   zone.addEventListener("blur",hide);
+  zone.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")show();});
  };
  reveal(welcomeZone,["reveal-welcome"]);
  // Saat area tulisan MENU disentuh/diarahkan, papan menu, papan order online,
