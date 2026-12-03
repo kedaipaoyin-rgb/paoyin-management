@@ -50,6 +50,7 @@ function renderCart(){
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0);
  const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0));}
  const total=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ const menuCartCount=$("#menu-cart-count");if(menuCartCount)menuCartCount.textContent=String(itemCount);
  $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=!cart.length;
  $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
  if(products.length)saveCart();
@@ -168,7 +169,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
 function selectFulfillmentAndOpenMenu(value){preferredFulfillment=value;const choice=document.querySelector('input[name="fulfillment"][value="'+value+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#online-entry-dialog")?.close();openMenuDialog()}
 function openMenuDialog(){const d=$("#menu-dialog");if(d&&!d.open)d.showModal()}
 $("#open-menu")?.addEventListener("click",openMenuDialog);$("#hero-menu-open")?.addEventListener("click",openMenuDialog);$("#featured-open-menu")?.addEventListener("click",openMenuDialog);
-$("#menu-dialog-close")?.addEventListener("click",()=>$("#menu-dialog").close());$("#online-entry-close")?.addEventListener("click",()=>$("#online-entry-dialog").close());
+$("#menu-dialog-close")?.addEventListener("click",()=>$("#menu-dialog").close());$("#menu-cart-open")?.addEventListener("click",openCart);$("#online-entry-close")?.addEventListener("click",()=>$("#online-entry-dialog").close());
 document.querySelectorAll("[data-online-fulfillment]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.onlineFulfillment)));
 document.querySelectorAll("[data-fulfillment-start]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.fulfillmentStart)));
 
