@@ -6,13 +6,15 @@ const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",ma
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],cart=[],category="Semua",preferredFulfillment="pickup";
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
-function saveCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart.map(({id,name,price,quantity,category,description})=>({id,name,price,quantity,category,description}))))}catch(e){console.warn("Keranjang belum dapat disimpan",e)}}
+function selectedUnitPrice(product,selected){
+ let price=Number(product.price)||0;
+ (product.variations||[]).forEach(group=>{const choice=(group.options||[]).find(o=>o.name===selected?.[group.name]);if(choice)price+=Number(choice.price)||0});
+ return price;
+}
+function saveCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart.map(x=>({id:x.id,quantity:x.quantity,options:x.options||{}}))))}catch(e){console.warn("Keranjang belum dapat disimpan",e)}}
 function restoreCart(){
- try{
-  const saved=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"[]");
-  if(!Array.isArray(saved))return;
-  cart=saved.map(item=>{const p=products.find(x=>x.id===item.id);return p?{...p,quantity:Math.max(1,Math.min(20,Number(item.quantity)||1))}:null}).filter(Boolean);
-  renderCart();
+ try{const saved=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"[]");if(!Array.isArray(saved))return;
+ cart=saved.map(item=>{const p=products.find(x=>x.id===item.id);if(!p)return null;const options=item.options||{};return {...p,options,unitPrice:selectedUnitPrice(p,options),lineKey:p.id+JSON.stringify(options),quantity:Math.max(1,Math.min(20,Number(item.quantity)||1))}}).filter(Boolean);renderCart();
  }catch(e){cart=[];console.warn("Keranjang tersimpan tidak dapat dibaca",e)}
 }
 function renderCategories(){
@@ -25,11 +27,23 @@ function renderProducts(){
 }
 function renderCart(){
  $("#cart-count").textContent=cart.reduce((n,x)=>n+x.quantity,0);
- $("#cart-total").textContent=money(cart.reduce((n,x)=>n+x.price*x.quantity,0));
- $("#checkout-total").textContent=$("#cart-total").textContent;
- $("#checkout-open").disabled=!cart.length;
- $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.price)+' / item</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
+ const total=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=!cart.length;
+ $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
  if(products.length)saveCart();
+}
+function addConfiguredProduct(product,options={}){
+ const unitPrice=selectedUnitPrice(product,options),lineKey=product.id+JSON.stringify(options),existing=cart.find(x=>(x.lineKey||x.id)===lineKey);
+ if(existing)existing.quantity=Math.min(20,existing.quantity+1);else cart.push({...product,options,unitPrice,lineKey,quantity:1});
+ renderCart();openCart();
+}
+function openProductOptions(product){
+ const groups=product.variations||[];if(!groups.length){addConfiguredProduct(product,{});return}
+ $("#product-options-title").textContent=product.name;$("#product-options-base").textContent="Harga dasar "+money(product.price);
+ $("#product-options-fields").innerHTML=groups.map((g,i)=>'<label class="variation-field">'+escapeHtml(g.name)+'<select name="variation_'+i+'" required>'+(g.options||[]).map((o,j)=>'<option value="'+escapeHtml(o.name)+'" '+(j===0?'selected':'')+'>'+escapeHtml(o.name)+(Number(o.price)>0?' (+'+money(o.price)+')':'')+'</option>').join("")+'</select></label>').join("");
+ const dialog=$("#product-options-dialog"),form=$("#product-options-form");form.dataset.productId=product.id;
+ const update=()=>{const values=new FormData(form),selected={};groups.forEach((g,i)=>selected[g.name]=values.get("variation_"+i));$("#product-options-total").textContent=money(selectedUnitPrice(product,selected))};
+ form.onchange=update;update();dialog.showModal();
 }
 function openCart(){ $("#cart-panel").classList.add("open");$("#scrim").classList.add("open"); }
 function closeCart(){ $("#cart-panel").classList.remove("open");$("#scrim").classList.remove("open"); }
@@ -47,10 +61,12 @@ document.addEventListener("click",e=>{
  const cat=e.target.closest("[data-category]");
  if(cat){category=cat.dataset.category;renderCategories();renderProducts();return}
  const add=e.target.closest("[data-add]");
- if(add){const p=products.find(x=>x.id===add.dataset.add);if(!p)return;const item=cart.find(x=>x.id===p.id);if(item)item.quantity=Math.min(20,item.quantity+1);else cart.push({...p,quantity:1});renderCart();openCart();return}
- const plus=e.target.closest("[data-plus]");if(plus){const x=cart.find(z=>z.id===plus.dataset.plus);if(x)x.quantity=Math.min(20,x.quantity+1);renderCart();return}
- const minus=e.target.closest("[data-minus]");if(minus){const x=cart.find(z=>z.id===minus.dataset.minus);if(x)x.quantity--;cart=cart.filter(z=>z.quantity>0);renderCart();return}
+ if(add){const p=products.find(x=>x.id===add.dataset.add);if(!p)return;openProductOptions(p);return}
+ const plus=e.target.closest("[data-plus]");if(plus){const x=cart.find(z=>(z.lineKey||z.id)===plus.dataset.plus);if(x)x.quantity=Math.min(20,x.quantity+1);renderCart();return}
+ const minus=e.target.closest("[data-minus]");if(minus){const x=cart.find(z=>(z.lineKey||z.id)===minus.dataset.minus);if(x)x.quantity--;cart=cart.filter(z=>z.quantity>0);renderCart();return}
 });
+$("#product-options-close").addEventListener("click",()=>$("#product-options-dialog").close());
+$("#product-options-form").addEventListener("submit",e=>{e.preventDefault();const product=products.find(x=>x.id===e.currentTarget.dataset.productId);if(!product)return;const data=new FormData(e.currentTarget),options={};(product.variations||[]).forEach((g,i)=>options[g.name]=data.get("variation_"+i));$("#product-options-dialog").close();addConfiguredProduct(product,options)});
 $("#header-cart").addEventListener("click",openCart);
 $("#close-cart").addEventListener("click",closeCart);
 $("#scrim").addEventListener("click",closeCart);
@@ -70,7 +86,7 @@ $("#checkout-form").addEventListener("submit",async e=>{
  error.textContent="";
  if(!cart.length){error.textContent="Keranjang masih kosong.";return}
  const data=new FormData(form),fulfillment=data.get("fulfillment");
- const items=cart.map(x=>({product_id:x.id,quantity:x.quantity,options:{}}));
+ const items=cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}}));
  button.disabled=true;button.textContent="Mengirim pesanan…";
  try{
   const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
