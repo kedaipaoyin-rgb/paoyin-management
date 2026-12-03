@@ -668,3 +668,5 @@
 @media(prefers-reduced-motion:reduce){
   .menu-card,.menu-art::before,.menu-art .mini-cup,.add-button,.category{transition:none!important}
 }
+
+#success-payment{width:100%;margin:14px 0;text-align:left}.payment-instruction{background:#f5f1e7;border:1px solid #e5dfd0;border-radius:14px;padding:16px}.payment-instruction p{margin:8px 0}.payment-instruction strong{font-size:1.2rem;letter-spacing:.06em}.payment-instruction small{display:block;margin-top:8px;color:#6e6a60}.menu-art .mini-cup[hidden]{display:none!important}
