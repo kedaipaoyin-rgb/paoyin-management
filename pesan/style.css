@@ -311,3 +311,23 @@
  .hero-art.paoyin-scene{aspect-ratio:1921/1080!important}
  .paoyin-scene .scene-layer{object-fit:fill!important;object-position:center!important}
 }
+
+/* PAOYIN mobile panorama: one wide illustrated stage inside a portrait viewport */
+.paoyin-scene .scene-stage{position:absolute;inset:0;width:100%;height:100%;transform:translateX(0);will-change:transform}
+@keyframes paoyin-panorama{0%,12%{transform:translateX(0)}42%,66%{transform:translateX(var(--pan-end,0px))}90%,100%{transform:translateX(0)}}
+@keyframes paoyin-barista-mobile{0%,100%{translate:-7px 0}50%{translate:9px -3px}}
+@media(max-width:700px){
+ .hero{width:100%;padding:0;min-height:0;background:#211d18}
+ .hero-art.paoyin-scene{position:relative;width:100%;height:clamp(520px,78svh,760px);min-height:520px;aspect-ratio:auto;overflow:hidden;margin:0;border-radius:0}
+ .paoyin-scene .scene-stage{inset:auto;left:0;top:0;right:auto;bottom:auto;height:100%;width:177.87svh;max-width:none;aspect-ratio:1921/1080;animation:paoyin-panorama 14s ease-in-out infinite}
+ .paoyin-scene .scene-photo{background-size:100% 100%;background-position:left top}
+ .paoyin-scene .scene-layer{inset:0;width:100%;height:100%;object-fit:fill!important;object-position:left top}
+ .paoyin-scene .scene-barista{animation:paoyin-barista-mobile 3.4s ease-in-out infinite!important;transform:none!important;transition:none!important;will-change:translate}
+ .paoyin-scene .scene-welcome,.paoyin-scene .scene-menu,.paoyin-scene .scene-order{animation:sign-float 4.5s ease-in-out infinite!important}
+ .paoyin-scene .scene-ojol{translate:110% 0!important;opacity:0;visibility:hidden;transition:translate .9s cubic-bezier(.18,.72,.25,1),opacity .3s ease,visibility 0s linear .9s!important}
+ .paoyin-scene.reveal-ojol .scene-ojol{translate:0 0!important;opacity:1!important;visibility:visible!important;transition:translate .9s cubic-bezier(.18,.72,.25,1),opacity .3s ease,visibility 0s!important}
+ .paoyin-scene .scene-speech{max-width:70%;font-size:10px}
+ .paoyin-scene .scene-hint{display:none}
+ .paoyin-scene .scene-hotspot{touch-action:pan-y}
+}
+@media(prefers-reduced-motion:reduce){.paoyin-scene .scene-stage{animation:none!important;transform:none!important}.paoyin-scene .scene-barista{animation:none!important}}
