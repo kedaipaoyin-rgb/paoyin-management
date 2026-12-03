@@ -631,7 +631,7 @@ function canOpenPage(p){return !cloudMember||rolePages().includes(p)}
 function applyRoleNavigation(){const allowed=new Set(rolePages());document.querySelectorAll('.nav[data-page]').forEach(b=>{b.hidden=!allowed.has(b.dataset.page)});document.querySelectorAll('.nav-group').forEach(g=>{const visible=[...g.querySelectorAll('.nav[data-page]')].some(b=>!b.hidden)||[...g.querySelectorAll('a.nav')].length>0;g.hidden=!visible});}
 const siteContentDefaults={"heroEyebrow":"A LITTLE PAUSE, A BETTER DAY","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN COFFEE SHOP","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","introEyebrow":"HELLO, GOOD PEOPLE","introText":"Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN COFFEE SHOP","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 function studiokonten(){
- if(!['owner','manager'].includes(cloudMember?.role||'owner')){app.innerHTML=note('Akun ini tidak memiliki akses ke Studio Konten.');return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML=note('Akun ini tidak memiliki akses ke Studio Konten.');return}
  app.innerHTML=note('Buat konten PAOYIN untuk dibagikan. Karakter barista PAOYIN dan identitas visual PAOYIN selalu ikut di setiap desain.')+
  '<div class="studio-layout"><section class="panel studio-editor"><h2>Isi Konten</h2><label>Jenis desain</label><select class="field" id="studio-type"><option value="quote">Kata-kata / Motivasi</option><option value="promo">Promosi Menu</option><option value="info">Pengumuman</option></select><label>Judul</label><input class="field" id="studio-title" maxlength="70" value="Selamat menikmati harimu!"><label>Isi tulisan</label><textarea class="field" id="studio-body" rows="5" maxlength="240">Luangkan waktu sejenak, nikmati kopi favoritmu, dan biarkan hari terasa lebih baik.</textarea><label>Teks kecil bawah (opsional)</label><input class="field" id="studio-footer" maxlength="70" value="A LITTLE PAUSE, A BETTER DAY"><div class="studio-actions"><button class="btn dark" type="button" id="studio-refresh">Perbarui Desain</button><button class="btn" type="button" id="studio-download">Download JPG</button><button class="btn" type="button" id="studio-share">Bagikan ke WhatsApp</button></div><p class="muted" id="studio-status">Preview otomatis diperbarui saat tulisan diubah.</p></section><section class="panel studio-preview-panel"><div class="studio-preview-head"><h2>Preview JPG</h2><span class="muted">1080 × 1350 px</span></div><canvas id="studio-canvas" width="1080" height="1350" aria-label="Preview desain konten PAOYIN"></canvas></section></div>';
  const canvas=document.querySelector('#studio-canvas'),ctx=canvas.getContext('2d'),type=document.querySelector('#studio-type'),title=document.querySelector('#studio-title'),body=document.querySelector('#studio-body'),foot=document.querySelector('#studio-footer'),status=document.querySelector('#studio-status');
@@ -640,19 +640,36 @@ function studiokonten(){
  let renderToken=0;
  const wrap=(text,maxWidth,font)=>{ctx.font=font;const words=String(text||'').split(/\s+/);const lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines};
  function draw(){
-  renderToken++;const kind=type.value;const bg=kind==='promo'?'#E9C94B':kind==='info'?'#D9E5D8':'#244638';const ink=kind==='promo'?'#203B30':'#F8F2E5';const accent=kind==='promo'?'#F8F2E5':'#E9C94B';
-  ctx.clearRect(0,0,1080,1350);ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
-  ctx.fillStyle=kind==='quote'?'#1B392D':kind==='info'?'#F5F1E7':'#F4D76D';ctx.beginPath();ctx.arc(1000,70,280,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=kind==='promo'?'#31513F':'#B6C6B5';ctx.lineWidth=3;ctx.strokeRect(48,48,984,1254);
-  ctx.fillStyle=ink;ctx.font='700 34px Arial';ctx.textAlign='left';ctx.fillText('PAOYIN',92,125);
-  ctx.font='500 19px Arial';ctx.fillText(kind==='promo'?'COFFEE · GOOD MOOD':kind==='info'?'PAOYIN COFFEE SHOP':'A LITTLE PAUSE, A BETTER DAY',92,162);
-  ctx.fillStyle=accent;ctx.fillRect(92,220,105,8);
-  const heading=wrap(title.value||'PAOYIN',820,'700 66px Arial');ctx.fillStyle=ink;ctx.font='700 66px Arial';let y=350;heading.slice(0,2).forEach(line=>{ctx.fillText(line,92,y);y+=82});
-  const lines=wrap(body.value||' ',790,'400 43px Arial');ctx.font='400 43px Arial';ctx.fillStyle=ink;y+=38;lines.slice(0,6).forEach(line=>{ctx.fillText(line,92,y);y+=62});
-  ctx.fillStyle=accent;ctx.font='700 22px Arial';ctx.fillText((foot.value||'PAOYIN COFFEE SHOP').toUpperCase(),92,1160);
-  ctx.fillStyle=ink;ctx.font='600 18px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',92,1200);
-  if(logo.complete&&logo.naturalWidth){ctx.globalAlpha=.95;ctx.drawImage(logo,875,1110,92,92);ctx.globalAlpha=1}
-  if(barista.complete&&barista.naturalWidth){const h=430,w=h*(barista.naturalWidth/barista.naturalHeight);ctx.drawImage(barista,1080-w-76,760,w,h)}
+  const kind=type.value;
+  const palettes={
+   quote:{bg:'#203D32',ink:'#F7F1E5',accent:'#E8C95F',soft:'#2D5142'},
+   promo:{bg:'#F2E7C8',ink:'#203D32',accent:'#C59A36',soft:'#E5D5A8'},
+   info:{bg:'#E5ECE1',ink:'#203D32',accent:'#A77D2F',soft:'#D2DFD1'}
+  };
+  const p=palettes[kind]||palettes.quote;
+  ctx.clearRect(0,0,1080,1350);
+  ctx.fillStyle=p.bg;ctx.fillRect(0,0,1080,1350);
+  ctx.fillStyle=p.soft;ctx.beginPath();ctx.arc(1030,35,245,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=p.accent;ctx.lineWidth=4;ctx.strokeRect(48,48,984,1254);
+  ctx.fillStyle=p.ink;ctx.textAlign='left';
+  ctx.font='800 38px Arial';ctx.fillText('PAOYIN',92,125);
+  ctx.font='600 19px Arial';ctx.fillText(kind==='promo'?'COFFEE · GOOD MOOD':kind==='info'?'PAOYIN COFFEE SHOP':'A LITTLE PAUSE, A BETTER DAY',92,164);
+  ctx.fillStyle=p.accent;ctx.fillRect(92,218,112,9);
+  const heading=wrap(title.value||'PAOYIN',850,'700 65px Arial');
+  ctx.fillStyle=p.ink;ctx.font='700 65px Arial';let y=350;
+  heading.slice(0,2).forEach(line=>{ctx.fillText(line,92,y);y+=82});
+  const lines=wrap(body.value||' ',850,'400 42px Arial');
+  ctx.font='400 42px Arial';y+=36;
+  lines.slice(0,5).forEach(line=>{ctx.fillText(line,92,y);y+=62});
+  if(barista.complete&&barista.naturalWidth){
+   const maxH=600,maxW=500,ratio=barista.naturalWidth/barista.naturalHeight;
+   let h=maxH,w=h*ratio;if(w>maxW){w=maxW;h=w/ratio}
+   ctx.drawImage(barista,72,1350-h-66,w,h);
+  }
+  ctx.fillStyle=p.ink;ctx.font='700 23px Arial';
+  const footer=(foot.value||'PAOYIN COFFEE SHOP').toUpperCase();
+  ctx.fillText(footer,Math.max(480,Math.min(570,1080-ctx.measureText(footer).width-100)),1168);
+  ctx.font='600 18px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',Math.max(480,570),1208);
  }
  [type,title,body,foot].forEach(el=>el.addEventListener('input',draw));
  barista.onload=draw;logo.onload=draw;draw();
@@ -664,7 +681,7 @@ function studiokonten(){
 }
 
 async function kontenwebsite(){
- if(cloudMember?.role!=='owner'){app.innerHTML=note('Hanya pemilik PAOYIN yang dapat mengubah konten website.');return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML=note('Fitur ini hanya tersedia untuk pemilik dan manager PAOYIN.');return}
  app.innerHTML=note('Ubah tulisan di bawah ini. Perubahan akan tampil di website pemesanan setelah berhasil disimpan.')+
  '<form id="site-content-form"><div class="panel"><h2>Pembuka Website</h2><div class="entry-form"><label>Tulisan kecil pembuka</label><input class="field" name="heroEyebrow" maxlength="140" value="A LITTLE PAUSE, A BETTER DAY"><label>Judul baris pertama</label><input class="field" name="heroTitleFirst" maxlength="140" value="Temukan jeda"><label>Judul baris kedua</label><input class="field" name="heroTitleSecond" maxlength="140" value="favoritmu."><label>Deskripsi pembuka</label><textarea class="field" name="heroDescription" rows="3" maxlength="500">Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.</textarea><label>Tulisan tombol menu</label><input class="field" name="heroButton" maxlength="140" value="JELAJAHI MENU"><label>Teks bawah kiri</label><input class="field" name="heroFootLeft" maxlength="140" value="PAOYIN COFFEE SHOP"><label>Teks bawah kanan</label><input class="field" name="heroFootRight" maxlength="140" value="MADE TO BRIGHTEN YOUR DAY"><label>Sapaan karakter</label><textarea class="field" name="sceneWelcome" rows="3" maxlength="500">Hai! Selamat datang di PAOYIN 👋</textarea></div></div><div class="panel"><h2>Cerita PAOYIN</h2><div class="entry-form"><label>Judul kecil cerita</label><input class="field" name="introEyebrow" maxlength="140" value="HELLO, GOOD PEOPLE"><label>Cerita / kata-kata PAOYIN</label><textarea class="field" name="introText" rows="3" maxlength="500">Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.</textarea></div></div><div class="panel"><h2>Bagian Menu</h2><div class="entry-form"><label>Judul kecil menu</label><input class="field" name="menuEyebrow" maxlength="140" value="MADE FRESH FOR YOU"><label>Judul menu baris pertama</label><input class="field" name="menuTitleFirst" maxlength="140" value="Menu"><label>Judul menu baris kedua</label><input class="field" name="menuTitleSecond" maxlength="140" value="PAOYIN."><label>Deskripsi menu</label><textarea class="field" name="menuDescription" rows="3" maxlength="500">Pilih yang paling kamu suka. Siapkan, lalu nikmati.</textarea></div></div><div class="panel"><h2>Bagian Pemesanan</h2><div class="entry-form"><label>Judul kecil pemesanan</label><input class="field" name="orderEyebrow" maxlength="140" value="YOUR ORDER, YOUR WAY"><label>Judul pemesanan baris pertama</label><input class="field" name="orderTitleFirst" maxlength="140" value="Nikmati dengan"><label>Judul pemesanan baris kedua</label><input class="field" name="orderTitleSecond" maxlength="140" value="caramu sendiri."><label>Judul ambil di kedai</label><input class="field" name="pickupTitle" maxlength="140" value="Ambil di kedai"><label>Deskripsi ambil di kedai</label><textarea class="field" name="pickupDescription" rows="3" maxlength="500">Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.</textarea><label>Tulisan tombol ambil</label><input class="field" name="pickupButton" maxlength="140" value="Pilih menu untuk diambil"><label>Judul pesan antar</label><input class="field" name="deliveryTitle" maxlength="140" value="Pesan antar"><label>Deskripsi pesan antar</label><textarea class="field" name="deliveryDescription" rows="3" maxlength="500">Duduk santai, kami siapkan pesanan untuk diantar.</textarea><label>Tulisan tombol antar</label><input class="field" name="deliveryButton" maxlength="140" value="Pilih menu untuk diantar"></div></div><div class="panel"><h2>Footer</h2><div class="entry-form"><label>Teks hak cipta</label><input class="field" name="footerCopyright" maxlength="140" value="© PAOYIN COFFEE SHOP"><label>Tautan kembali ke atas</label><input class="field" name="footerBackTop" maxlength="140" value="KEMBALI KE ATAS ↑"></div></div><div class="actions"><button class="btn dark" type="submit">Simpan Perubahan</button><button class="btn" type="button" id="reset-site-content">Kembalikan teks awal</button></div><p class="muted" id="site-content-status">Memuat konten website…</p></form>';
  const form=document.querySelector('#site-content-form'),status=document.querySelector('#site-content-status');
