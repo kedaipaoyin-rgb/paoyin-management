@@ -658,7 +658,7 @@ async function updateOnlineOrderStatus(orderId,status){
  const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Dalam perjalanan','Selesai','Dibatalkan'];
  if(!allowed.includes(status))return alert('Status pesanan tidak valid.');
  const {error}=await cloud.from('paoyin_online_orders').update({status,updated_at:new Date().toISOString()}).eq('id',orderId);
- if(error){alert('Gagal memperbarui status: '+error.message);return}pesanan();
+ if(error){alert('Gagal memperbarui status: '+error.message);return}cloudMember?.role==='barista'?barista():pesanan();
 }
 async function updateOnlinePaymentStatus(orderId,payment_status){
  if(!['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].includes(payment_status))return;
