@@ -1355,3 +1355,34 @@ footer span{color:#FCDE0C!important}
 /* Featured PAOYIN cards blend into the yellow recommendation section */
 .featured-section .featured-grid .menu-card,.featured-section .featured-grid .menu-info{background:transparent!important;border:0!important;box-shadow:none!important}
 .featured-section .featured-grid .menu-card:hover{box-shadow:none!important;transform:translateY(-3px)}
+
+
+/* Keep the cart dock fully visible as a footer inside the menu dialog */
+.menu-dialog{
+  display:flex!important;
+  flex-direction:column!important;
+  height:min(90dvh,900px)!important;
+  max-height:90dvh!important;
+  overflow:hidden!important;
+}
+.menu-dialog>.menu-section{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+.menu-dialog>.cart-dock{
+  position:relative!important;
+  inset:auto!important;
+  left:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  flex:0 0 auto!important;
+  width:min(620px,100%)!important;
+  margin:12px auto 0!important;
+  z-index:2!important;
+}
+@media(max-width:700px){
+  .menu-dialog{height:90dvh!important}
+  .menu-dialog>.cart-dock{width:100%!important;min-height:58px!important;margin-top:10px!important}
+}
