@@ -1238,3 +1238,8 @@ footer span{color:#FCDE0C!important}
 .operating-status.is-closed strong{color:#c0392b}
 #payment-hours-note{padding:12px 14px;margin:12px 0;border-radius:10px;background:#fff4d8;color:#72500a;font-size:13px;line-height:1.5;font-weight:700}
 @media(max-width:600px){.operating-status{margin:0 0 20px;padding:11px 13px}.operating-status p{font-size:12px}}
+
+
+/* Three distinct illustrated order destinations */
+.order-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.order-options{grid-template-columns:repeat(2,minmax(0,1fr))}.order-options article:last-child{grid-column:1/-1}}
