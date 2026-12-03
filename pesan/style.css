@@ -1394,3 +1394,42 @@ footer span{color:#FCDE0C!important}
 /* A closed native dialog must stay hidden even with the flex layout above */
 .menu-dialog:not([open]){display:none!important}
 .menu-dialog[open]{display:flex!important}
+
+/* PAOYIN modal finish: soft rounded corners across every popup */
+#menu-dialog,
+#online-entry-dialog,
+#review-dialog,
+#account-dialog,
+#product-options-dialog,
+#checkout-dialog,
+#payment-dialog,
+#success-dialog{
+  border-radius:24px!important;
+}
+#menu-dialog,
+#online-entry-dialog,
+#review-dialog,
+#account-dialog,
+#product-options-dialog,
+#checkout-dialog,
+#payment-dialog,
+#success-dialog{
+  overflow:auto;
+}
+#cart-panel.cart-panel,
+#cart-panel.cart-panel.open{
+  border-radius:24px 24px 0 0!important;
+}
+@media(max-width:700px){
+  #menu-dialog,
+  #online-entry-dialog,
+  #review-dialog,
+  #account-dialog,
+  #product-options-dialog,
+  #checkout-dialog,
+  #payment-dialog,
+  #success-dialog{border-radius:22px!important}
+  #cart-panel.cart-panel,
+  #cart-panel.cart-panel.open{border-radius:22px 22px 0 0!important}
+}
+
