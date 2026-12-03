@@ -80,8 +80,21 @@ $("#checkout-form").addEventListener("submit",async e=>{
  finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
 });
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
-renderCart();loadMenu();loadPublicPaymentInfo();
+renderCart();loadMenu();loadPublicPaymentInfo();loadSiteContent();
 
+const siteContentDefaults={"heroEyebrow":"A LITTLE PAUSE, A BETTER DAY","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN COFFEE SHOP","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","introEyebrow":"HELLO, GOOD PEOPLE","introText":"Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN COFFEE SHOP","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
+async function loadSiteContent(){
+ try{
+  const {data,error}=await client.from("paoyin_site_content").select("content").eq("id","main").maybeSingle();
+  if(error)throw error;
+  const content={...siteContentDefaults,...(data?.content||{})};
+  document.querySelectorAll("[data-site-content]").forEach(el=>{
+   const key=el.dataset.siteContent;
+   if(Object.prototype.hasOwnProperty.call(content,key))el.textContent=String(content[key]??"");
+  });
+  if(content.sceneWelcome)sceneMessages.welcome=content.sceneWelcome;
+ }catch(error){console.warn("Konten website memakai teks bawaan.",error)}
+}
 const sceneMessages={
  welcome:"Hai! Selamat datang di PAOYIN. Senang kamu mampir! 👋",
  barista:"Halo! Aku barista PAOYIN. Yuk, pilih minuman favoritmu! ☕",
