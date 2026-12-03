@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=paoyin-interactive-20261203">
 </head>
 <body>
 <header class="site-header">
@@ -27,11 +27,22 @@
    <a class="primary-link" href="#menu">JELAJAHI MENU <span>↗</span></a>
    <div class="hero-foot"><span>PAOYIN COFFEE SHOP</span><span>MADE TO BRIGHTEN YOUR DAY</span></div>
   </div>
-  <div class="hero-art" aria-label="Ilustrasi minuman kopi PAOYIN">
-   <div class="sun-disc"></div><div class="hero-orbit"></div>
-   <div class="hero-cup"><div class="cup-lid"></div><div class="cup-label">PAOYIN<br><small>GOOD MOOD</small></div><div class="cup-shadow"></div></div>
-   <div class="art-note note-one">BREW<br>YOUR DAY</div><div class="art-note note-two">FRESH<br>EVERYDAY</div>
-   <div class="hero-sticker">A SIP<br>OF JOY ✳</div>
+  <div class="hero-art paoyin-scene" aria-label="Ilustrasi interaktif kedai kopi PAOYIN">
+   <div class="scene-sun"></div><div class="scene-caption">PAOYIN LITTLE COFFEE WORLD <span>✳</span></div>
+   <div class="scene-cloud cloud-a"></div><div class="scene-cloud cloud-b"></div>
+   <div class="scene-floor"></div>
+   <div class="scene-wall-sign">GOOD COFFEE<br><b>GOOD MOOD</b></div>
+   <div class="scene-shelf"><span>PAOYIN</span><span>✳</span><span>☕</span></div>
+   <button class="scene-object coffee-machine" type="button" data-scene="machine" aria-label="Klik mesin kopi"><span class="machine-top"></span><span class="machine-screen">BREW</span><span class="machine-cup">☕</span></button>
+   <button class="scene-object plant-pot" type="button" data-scene="plant" aria-label="Klik tanaman"><span class="plant-leaves">✿</span><span class="pot"></span></button>
+   <button class="scene-object hero-character" type="button" data-scene="barista" aria-label="Klik barista PAOYIN">
+    <span class="character-shadow"></span><span class="character-head"><i class="hair"></i><i class="eye eye-left"></i><i class="eye eye-right"></i><i class="smile"></i></span>
+    <span class="character-body"><i class="apron">P.</i></span><span class="character-arm arm-left"></span><span class="character-arm arm-right"></span><span class="character-legs"></span>
+   </button>
+   <button class="scene-object hero-fish" type="button" data-scene="fish" aria-label="Klik ikan kecil"><span class="fish-tail"></span><span class="fish-body">•</span></button>
+   <button class="scene-object floating-cup" type="button" data-scene="cup" aria-label="Klik gelas PAOYIN"><span>PAOYIN</span><i>☕</i></button>
+   <div class="scene-speech" id="scene-speech" aria-live="polite">Hai! Selamat datang di PAOYIN 👋</div>
+   <div class="scene-hint">COBA KLIK KARAKTER & BENDA DI SINI ↗</div>
   </div>
  </section>
  <section class="intro" id="cerita"><span class="eyebrow">HELLO, GOOD PEOPLE</span><p>Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.</p></section>
@@ -64,5 +75,5 @@
 </dialog>
 <dialog id="success-dialog" class="success-dialog"><div class="success-mark">✓</div><span class="eyebrow">ORDER RECEIVED</span><h2>Terima kasih!</h2><p>Pesananmu sudah masuk ke PAOYIN. Simpan kode pesanan ini untuk konfirmasi dengan kedai.</p><div class="order-code" id="success-code"></div><b id="success-total"></b><button class="checkout-button" id="success-close" type="button">Kembali ke menu</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=paoyin-interactive-20261203"></script>
 </body></html>
