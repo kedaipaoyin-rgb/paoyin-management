@@ -167,9 +167,10 @@ $("#payment-confirm").addEventListener("click",async()=>{
  }finally{button.disabled=false;button.textContent="Konfirmasi Pesanan & WhatsApp →"}
 });
 function selectFulfillmentAndOpenMenu(value){preferredFulfillment=value;const choice=document.querySelector('input[name="fulfillment"][value="'+value+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#online-entry-dialog")?.close();openMenuDialog()}
-function openMenuDialog(){const d=$("#menu-dialog");if(d&&!d.open)d.showModal()}
+function openMenuDialog(){const d=$("#menu-dialog"),dock=$("#cart-dock");if(d&&dock&&!d.contains(dock))d.appendChild(dock);if(d&&!d.open)d.showModal()}
 $("#open-menu")?.addEventListener("click",openMenuDialog);$("#hero-menu-open")?.addEventListener("click",openMenuDialog);$("#featured-open-menu")?.addEventListener("click",openMenuDialog);
-$("#menu-dialog-close")?.addEventListener("click",()=>$("#menu-dialog").close());$("#menu-cart-open")?.addEventListener("click",openCart);$("#online-entry-close")?.addEventListener("click",()=>$("#online-entry-dialog").close());
+$("#menu-dialog-close")?.addEventListener("click",()=>$("#menu-dialog").close());
+$("#menu-dialog")?.addEventListener("close",()=>{const dock=$("#cart-dock");if(dock)document.body.appendChild(dock)});$("#menu-cart-open")?.addEventListener("click",openCart);$("#online-entry-close")?.addEventListener("click",()=>$("#online-entry-dialog").close());
 document.querySelectorAll("[data-online-fulfillment]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.onlineFulfillment)));
 document.querySelectorAll("[data-fulfillment-start]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.fulfillmentStart)));
 
