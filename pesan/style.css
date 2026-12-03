@@ -106,3 +106,10 @@
  .paoyin-scene .scene-layer{animation:none!important;transform:none!important;translate:none!important}
  .paoyin-scene .scene-welcome,.paoyin-scene .scene-menu,.paoyin-scene .scene-order{animation:none!important}
 }
+
+/* Final scene sizing and independent character motion */
+.paoyin-scene{min-height:0;height:auto;aspect-ratio:1640/895}
+.scene-barista{transform:none;translate:var(--pointer-x) var(--pointer-y)}
+@keyframes barista-idle{0%,100%{translate:var(--pointer-x) var(--pointer-y)}50%{translate:var(--pointer-x) calc(var(--pointer-y) - 3px)}}
+@keyframes barista-greet{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.4deg)}75%{transform:rotate(1.4deg)}}
+@media(max-width:700px){.paoyin-scene{min-height:0;height:auto;aspect-ratio:1640/895}}
