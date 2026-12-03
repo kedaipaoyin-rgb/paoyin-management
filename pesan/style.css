@@ -1099,3 +1099,26 @@ footer span{color:#FCDE0C!important}
 .tracking-updated,.tracking-footnote{font-size:11px;color:#85837c;line-height:1.5}
 .tracking-link{display:block;text-align:center;margin:12px 0}
 @media(max-width:480px){.tracking-card{padding:18px}.tracking-card h1{font-size:23px}}
+
+/* PAOYIN customer Google account and order history */
+.account-open{border:1px solid #191916;border-radius:30px;background:transparent;color:#191916;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer;margin-right:9px}
+.account-dialog{width:min(560px,calc(100% - 28px));max-height:85dvh;overflow:auto;border:0;border-radius:22px;padding:22px;background:#fffdf6;color:#191916;box-shadow:0 18px 60px #0003}
+.account-dialog::backdrop{background:#19191688}
+.account-dialog .dialog-head{display:flex;align-items:center;justify-content:space-between}
+.account-dialog h2{margin:5px 0 12px}
+.account-dialog h3{margin:22px 0 10px}
+.account-muted{color:#777;font-size:13px;line-height:1.5}
+.account-error{color:#a12d20;font-size:12px;line-height:1.4}
+.google-login{margin:16px 0;width:100%}
+#account-signed-in[hidden],#google-login[hidden]{display:none!important}
+.customer-order{border:1px solid #e7e0cf;border-radius:14px;padding:13px;margin:10px 0;background:#fff}
+.customer-order-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.customer-order-head span{font-size:11px;font-weight:700;color:#8b6f00;background:#fff4bd;padding:6px 9px;border-radius:20px}
+.customer-order>small{display:block;color:#777;margin:7px 0}
+.customer-order>strong{display:block;font-size:17px;margin-top:8px}
+.customer-order-payment{font-size:12px;color:#777;margin:5px 0}
+.customer-order-delivery{margin-top:10px;padding:10px;border-radius:10px;background:#fff8d8;font-size:12px}
+.customer-order-delivery p{margin:5px 0}
+.customer-order-delivery a{color:#191916;font-weight:700}
+.account-signout{border:1px solid #191916;border-radius:30px;background:transparent;padding:10px 16px;font:inherit;font-weight:700;margin-top:15px}
+@media(max-width:700px){.account-open{padding:8px 11px;font-size:11px;margin-right:5px}.account-dialog{padding:18px}.account-dialog h2{font-size:23px}}
