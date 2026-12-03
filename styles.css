@@ -169,3 +169,27 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 .studio-preview-head{width:100%}
 @media(max-width:900px){.studio-layout{grid-template-columns:1fr}#studio-canvas{max-width:min(100%,390px)}}
 @media(max-width:900px){.studio-layout{grid-template-columns:1fr}}
+
+
+/* Studio Konten — editor visual yang bisa diatur sendiri */
+.studio-layout{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(340px,1.1fr);gap:18px;align-items:start}
+.studio-editor{min-width:0}
+.studio-editor label{display:block;color:var(--text,#263b30);font-weight:650;margin:12px 0 6px}
+.studio-editor .field{color:#203d32;background:#fffdf7;border:1px solid #d6ddcf}
+.studio-editor .field:focus{outline:2px solid #b99a4a;outline-offset:1px}
+.studio-control-group{border-top:1px solid #e4e6dd;margin-top:20px;padding-top:14px}
+.studio-control-group h3{font-size:15px;margin:0 0 8px;color:var(--text,#263b30)}
+.studio-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.studio-color-grid label{font-size:12px}
+.studio-color-grid input{display:block;width:100%;height:42px;padding:3px;border:1px solid #d6ddcf;border-radius:8px;background:#fff}
+.studio-range{padding:0!important;accent-color:#315747}
+.studio-position-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.studio-position-grid label{font-size:12px}
+.studio-preview-panel{min-width:0;display:flex;flex-direction:column;align-items:center;position:sticky;top:14px}
+.studio-preview-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#studio-canvas{display:block;width:100%;height:auto;max-width:470px;aspect-ratio:9/16;object-fit:contain;background:#f2e7c8;border:1px solid #d9d1bd;border-radius:12px;box-shadow:0 14px 34px rgba(20,35,27,.18);touch-action:none}
+.studio-hint{max-width:470px;font-size:12px;margin-top:10px}
+.studio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.studio-actions .btn{white-space:normal}
+@media(max-width:900px){.studio-layout{grid-template-columns:1fr}.studio-preview-panel{position:static;grid-row:1}.studio-editor{grid-row:2}#studio-canvas{max-width:min(100%,390px)}}
+@media(max-width:480px){.studio-color-grid{gap:6px}.studio-position-grid{gap:2px 8px}.studio-preview-head{align-items:flex-start;flex-direction:column}}
