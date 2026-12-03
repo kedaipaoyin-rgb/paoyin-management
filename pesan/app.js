@@ -102,6 +102,7 @@ $("#checkout-form").addEventListener("submit",async e=>{
   if(rpcError)throw rpcError;
   $("#checkout-dialog").close();
   $("#success-code").textContent=result.order_code;
+  const trackingUrl=window.location.origin+window.location.pathname+"?track="+encodeURIComponent(result.tracking_token||"");
   $("#success-total").textContent=money(result.total);
   const pay=$("#success-payment");
   const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
@@ -112,13 +113,47 @@ $("#checkout-form").addEventListener("submit",async e=>{
   const waLink=wa?'<a class="checkout-button" style="display:block;text-align:center;margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(waMessage)+'">Kirim Bukti Transfer via WhatsApp</a>':'';
   const accountCards=accounts.map((a,i)=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div>').join("");
   pay.innerHTML=accounts.length?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p>'+accountCards+'<small>Jumlah transfer: <b>'+money(result.total)+'</b></small>'+waLink+'<p style="font-size:12px;color:#777;margin-top:10px">Setelah transfer, tekan tombol WhatsApp dan lampirkan bukti transfer sebelum mengirim pesan.</p></div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
+  pay.insertAdjacentHTML("afterbegin",'<a class="checkout-button tracking-link" target="_blank" rel="noopener" href="'+escapeHtml(trackingUrl)+'">Lacak pesanan</a>');
   $("#success-dialog").showModal();
   cart=[];saveCart();renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
  }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
  finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
 });
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
-renderCart();loadMenu();loadPublicPaymentInfo();loadSiteContent();
+
+function trackingSteps(order){
+ const delivery=order.fulfillment==="delivery";
+ return delivery?[
+  ["Baru","Pesanan diterima"],["Dikonfirmasi","Pesanan dikonfirmasi"],["Disiapkan","Sedang disiapkan"],
+  ["Siap diambil","Siap dijemput driver"],["Mencari driver","Sedang mencari driver"],
+  ["Driver ditemukan","Driver sudah ditemukan"],["Dalam perjalanan","Pesanan dalam perjalanan"],["Selesai","Pesanan selesai"]
+ ]:[
+  ["Baru","Pesanan diterima"],["Dikonfirmasi","Pesanan dikonfirmasi"],["Disiapkan","Sedang disiapkan"],
+  ["Siap diambil","Siap diambil di kedai"],["Selesai","Pesanan selesai"]
+ ];
+}
+function renderOrderTracking(order){
+ const host=$("#order-tracking-view");if(!host)return;
+ const steps=trackingSteps(order),current=steps.findIndex(s=>s[0]===order.status);
+ const payment=order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Bukti pembayaran menunggu verifikasi":"Menunggu pembayaran";
+ const timeline=steps.map((s,i)=>'<div class="tracking-step '+(i<current?"done":i===current?"current":"")+'"><span class="tracking-dot">'+(i<current?"✓":i+1)+'</span><div><b>'+escapeHtml(s[1])+'</b>'+(i===current?'<small>Sedang berlangsung</small>':"")+'</div></div>').join("");
+ const driver=order.fulfillment==="delivery"&&(order.driver_name||order.driver_service||order.driver_vehicle)?'<section class="tracking-driver"><b>Informasi pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.driver_vehicle?'<p>Nomor kendaraan: <b>'+escapeHtml(order.driver_vehicle)+'</b></p>':"")+(order.driver_phone?'<p>Telepon driver: <a href="tel:'+escapeHtml(order.driver_phone)+'">'+escapeHtml(order.driver_phone)+'</a></p>':"")+(order.delivery_eta?'<p>Estimasi tiba: <b>'+escapeHtml(order.delivery_eta)+'</b></p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+'</section>':"";
+ host.innerHTML='<div class="tracking-shell"><button class="tracking-back" type="button" onclick="document.getElementById(\'order-tracking-view\').remove()">← Kembali</button><div class="tracking-card"><span class="tracking-eyebrow">PAOYIN · LACAK PESANAN</span><h1>'+escapeHtml(order.status==="Selesai"?"Pesanan selesai!":order.status==="Dalam perjalanan"?"Pesanan sedang diantar":"Pesananmu sedang diproses")+'</h1><p class="tracking-code">Kode pesanan <b>'+escapeHtml(order.order_code)+'</b></p><span class="tracking-payment">'+escapeHtml(payment)+'</span><div class="tracking-timeline">'+timeline+'</div>'+driver+'<p class="tracking-updated">Diperbarui: '+new Date(order.updated_at||order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</p><p class="tracking-footnote">Status diperbarui oleh tim PAOYIN. Lokasi GPS driver tidak tersedia karena pemesanan ojek online dilakukan secara manual.</p></div></div>';
+}
+async function startOrderTracking(){
+ const token=new URLSearchParams(location.search).get("track");if(!token)return;
+ const host=document.createElement("section");host.id="order-tracking-view";document.body.appendChild(host);
+ const refresh=async()=>{
+  if(!host.isConnected)return;
+  const {data,error}=await client.rpc("paoyin_public_track_order",{p_tracking_token:token});
+  if(error||!data){host.innerHTML='<div class="tracking-shell"><div class="tracking-card"><h2>Pesanan tidak ditemukan</h2><p>Periksa kembali tautan pelacakan dari PAOYIN.</p></div></div>';return}
+  renderOrderTracking(data);
+  if(!["Selesai","Dibatalkan"].includes(data.status))window.setTimeout(refresh,10000);
+ };
+ refresh();
+}
+
+renderCart();loadMenu();loadPublicPaymentInfo();loadSiteContent();startOrderTracking();
 
 const siteContentDefaults={"introEyebrow":"CERITA PAOYIN","introText":"Di PAOYIN, kami percaya setiap jeda kecil bisa membuat hari terasa lebih baik. Kami menyajikan minuman yang menemani kerja, obrolan, dan momen favoritmu.","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN COFFEE SHOP","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN COFFEE SHOP","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 async function loadSiteContent(){
