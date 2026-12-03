@@ -106,19 +106,14 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
 }));
 if(scene){
  let latestPointerX=null, moveFrame=0;
- const barista=scene.querySelector(".scene-barista");
  const updateBarista=()=>{
   moveFrame=0;
-  if(latestPointerX===null||!barista)return;
+  if(latestPointerX===null)return;
   const rect=scene.getBoundingClientRect();
   if(!rect.width)return;
   const ratio=Math.max(0,Math.min(1,(latestPointerX-rect.left)/rect.width));
-  const baristaRect=barista.getBoundingClientRect();
-  const baseLeft=baristaRect.left-rect.left;
-  const baseRight=baseLeft+baristaRect.width;
-  const maxLeft=-baseLeft, maxRight=rect.width-baseRight;
-  const desired=(ratio-.5)*rect.width*.28;
-  const shift=Math.max(maxLeft,Math.min(maxRight,desired));
+  // Gambar barista memakai kanvas transparan selebar scene, jadi jangan hitung lebar elemen sebagai batas karakter.
+  const shift=(ratio-.5)*rect.width*.30;
   scene.style.setProperty("--pointer-x",shift.toFixed(1)+"px");
  };
  const trackPointer=event=>{
