@@ -1126,3 +1126,13 @@ footer span{color:#FCDE0C!important}
 .account-open{display:inline-flex;align-items:center;gap:7px}.account-status-dot{width:8px;height:8px;border-radius:50%;background:#218c4a;display:inline-block;box-shadow:0 0 0 3px #218c4a22}
 
 .customer-cancel-button{display:inline-flex;align-items:center;justify-content:center;margin:8px 0 2px;border:1px solid #a12d20;border-radius:30px;padding:9px 14px;background:#fff;color:#a12d20;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.customer-cancel-note{font-size:12px;line-height:1.45;color:#8b4d17;margin:8px 0}
+
+/* Header account shortcut replaces the old cart button */
+.account-open{display:inline-flex;align-items:center;gap:9px;border:0;border-radius:30px;background:transparent;color:#191916;padding:5px 0 5px 12px;font:700 12px "DM Sans",sans-serif;cursor:pointer;margin:0;white-space:nowrap}
+.account-open:hover{opacity:.78}
+.account-avatar-wrap{width:36px;height:36px;flex:0 0 36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#f0e8c8;border:1px solid #e6dcae}
+.account-avatar-wrap img{width:100%;height:100%;object-fit:cover}
+.account-avatar-fallback{width:21px;height:21px;fill:none;stroke:#191916;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.account-avatar-fallback[hidden],.account-avatar-wrap img[hidden]{display:none}
+@media(max-width:700px){.site-header{height:68px;padding:0 5%}.site-header nav{gap:13px}.site-header nav a{font-size:10px}.account-open{gap:6px;font-size:10px;padding-left:5px}.account-avatar-wrap{width:32px;height:32px;flex-basis:32px}}
+@media(max-width:390px){.site-header nav{gap:9px}.site-header nav a{font-size:9px}.wordmark{gap:6px;font-size:14px;letter-spacing:1.5px}.wordmark img{width:29px;height:29px}}
