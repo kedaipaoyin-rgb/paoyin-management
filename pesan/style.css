@@ -1345,3 +1345,8 @@ footer span{color:#FCDE0C!important}
 .menu-dialog .menu-card{border:0!important;outline:0!important;box-shadow:none!important}
 .menu-dialog .menu-art{background-position:50% 50%!important;background-size:cover!important;background-repeat:no-repeat!important;display:grid!important;place-items:center!important;border:0!important}
 .menu-dialog .menu-art:before{display:none!important}
+
+
+/* Larger product photos in the catalog popup */
+.menu-dialog .menu-art{height:210px!important;min-height:210px!important;background-size:cover!important;background-position:center center!important}
+@media(max-width:700px){.menu-dialog .menu-art{height:165px!important;min-height:165px!important}}
