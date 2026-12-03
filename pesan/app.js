@@ -135,9 +135,21 @@ if(scene){
  const reveal=(selector,classes)=>{
   const zone=scene.querySelector(selector);
   if(!zone)return;
-  const show=()=>classes.forEach(name=>scene.classList.add(name));
+  const revealClasses=["reveal-welcome","reveal-menu","reveal-order","reveal-ojol"];
+  const show=event=>{
+   classes.forEach(name=>scene.classList.add(name));
+   const isTouch=event?.pointerType==="touch"||window.matchMedia("(hover: none)").matches;
+   if(isTouch){
+    window.clearTimeout(scene._revealTimer);
+    scene._revealTimer=window.setTimeout(()=>scene.classList.remove(...revealClasses),3200);
+   }
+  };
   const hide=event=>{
-   if(event&&event.pointerType==="touch")return;
+   if(event&&event.pointerType==="touch"){
+    window.clearTimeout(scene._revealTimer);
+    scene._revealTimer=window.setTimeout(()=>scene.classList.remove(...revealClasses),3200);
+    return;
+   }
    classes.forEach(name=>scene.classList.remove(name));
   };
   zone.addEventListener("pointerenter",show);
