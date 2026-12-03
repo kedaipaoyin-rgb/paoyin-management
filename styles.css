@@ -197,3 +197,31 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 @media(max-width:480px){.studio-color-grid{gap:6px}.studio-position-grid{gap:2px 8px}.studio-preview-head{align-items:flex-start;flex-direction:column}}
 
 .studio-char-align-actions{display:flex;gap:8px;margin:8px 0 4px}.studio-char-align-actions .btn{flex:1;min-width:0}
+
+
+/* Studio Konten: tata letak lebih ringkas di ponsel */
+.studio-font-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.studio-font-grid>div{min-width:0}
+.studio-font-grid label{font-size:12px;margin:6px 0 4px!important}
+.studio-font-grid .field{width:100%;min-width:0;margin-bottom:2px!important;padding:9px 8px}
+@media(max-width:600px){
+ .studio-layout{gap:10px}
+ .studio-preview-panel{padding:12px!important}
+ #studio-canvas{max-width:250px!important;width:min(100%,250px)!important}
+ .studio-hint{font-size:11px;margin:6px 0 0}
+ .studio-editor{padding:14px!important}
+ .studio-editor>h2{font-size:18px;margin:0 0 8px}
+ .studio-editor label{font-size:13px;margin:8px 0 4px}
+ .studio-editor .field{margin-bottom:7px;padding:9px 10px}
+ .studio-control-group{margin-top:12px;padding-top:10px}
+ .studio-control-group h3{font-size:14px;margin-bottom:5px}
+ .studio-control-group>.muted{font-size:11px;margin:4px 0 7px}
+ .studio-color-grid{gap:6px}
+ .studio-color-grid input{height:34px}
+ .studio-position-grid{gap:2px 8px}
+ .studio-position-grid label{font-size:11px}
+ .studio-actions{gap:6px;margin-top:12px}
+ .studio-actions .btn{flex:1;min-width:0;padding:10px 8px;font-size:12px}
+ .studio-preview-head{flex-direction:row;align-items:center}
+ .studio-preview-head h2{font-size:15px}
+}
