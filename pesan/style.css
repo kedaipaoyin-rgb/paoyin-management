@@ -952,3 +952,11 @@ footer span{color:#FCDE0C!important}
 
 /* Short menu descriptions */
 .menu-description{margin:6px 0 12px;color:#5f5a4d;font-size:12px;line-height:1.45;min-height:0}
+
+
+/* Product variation selector */
+#product-options-fields{display:grid;gap:14px;margin:16px 0}
+.variation-field{display:grid;gap:7px;font-size:13px;font-weight:700;color:#191916}
+.variation-field select{width:100%;min-height:46px;padding:10px 12px;border:1px solid rgba(25,25,22,.2);border-radius:12px;background:#fff;color:#191916;font:inherit}
+#product-options-base{margin:5px 0 0;color:#777;font-size:12px}
+.menu-description{margin:6px 0 12px;color:#5f5a4d;font-size:12px;line-height:1.45}
