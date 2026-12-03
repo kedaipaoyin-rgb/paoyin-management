@@ -111,11 +111,16 @@ $("#checkout-form").addEventListener("submit",e=>{
 $("#payment-close").addEventListener("click",()=>$("#payment-dialog").close());
 $("#payment-confirm").addEventListener("click",async()=>{
  const button=$("#payment-confirm");
- if(!pendingCheckout)return;
+ if(!pendingCheckout||button.disabled)return;
  const order=pendingCheckout;
-  const waWindow=window.open("about:blank","_blank");
-  if(waWindow&&!waWindow.closed){waWindow.document.title="PAOYIN — Menyiapkan WhatsApp";waWindow.document.body.innerHTML='<main style="font-family:Arial,sans-serif;padding:32px;text-align:center;color:#191916"><h2>Pesanan sedang dikonfirmasi…</h2><p>Mohon tunggu, WhatsApp akan segera dibuka.</p></main>';}
+ const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
+ const estimatedTotal=order.cartSnapshot.reduce((sum,x)=>sum+Number(x.unitPrice??x.price??0)*Number(x.quantity||0),0);
+ const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan terbaru saya."].join("\n");
+ const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
+ // Open WhatsApp immediately within the tap gesture, before any asynchronous database request.
+ const waWindow=window.open(waUrl,"_blank");
  button.disabled=true;button.textContent="Menyimpan pesanan…";
+ $("#payment-error").textContent="";
  try{
   const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
    p_customer_name:order.customer_name,p_customer_phone:order.customer_phone,
@@ -123,18 +128,13 @@ $("#payment-confirm").addEventListener("click",async()=>{
    p_customer_notes:order.customer_notes,p_items:order.items
   });
   if(rpcError)throw rpcError;
-  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
-  const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\n");
-  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
-  if(waWindow&&!waWindow.closed){waWindow.location.href=waUrl;}else{window.location.assign(waUrl);}
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
   $("#success-dialog").showModal();loadCustomerOrders();
   cart=[];saveCart();renderCart();$("#checkout-form").reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
   pendingCheckout=null;
  }catch(err){
-  if(waWindow&&!waWindow.closed)waWindow.close();
-  $("#payment-error").textContent=err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.";
+  $("#payment-error").innerHTML=escapeHtml(err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.")+(waWindow?"":' <a href="'+waUrl+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-weight:700;color:#191916">Buka WhatsApp</a>');
  }finally{button.disabled=false;button.textContent="Konfirmasi Pesanan & WhatsApp →"}
 });
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
