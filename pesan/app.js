@@ -162,7 +162,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
   $("#payment-error").innerHTML=escapeHtml(err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.")+(waWindow?"":' <a href="'+waUrl+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-weight:700;color:#191916">Buka WhatsApp</a>');
  }finally{button.disabled=false;button.textContent="Konfirmasi Pesanan & WhatsApp →"}
 });
-document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
+document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;const choice=document.querySelector('input[name="fulfillment"][value="'+preferredFulfillment+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
 
 
 let currentSession=null,currentUser=null,customerOrdersTimer=null;
@@ -318,7 +318,8 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
   window.clearTimeout(scene._touchRevealTimer);
   scene._touchRevealTimer=window.setTimeout(()=>scene.classList.remove(...all),3000);
  }
- if(type==="welcome"||type==="menu")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
+ if(type==="welcome"){preferredFulfillment="dine_in";const choice=document.querySelector('input[name="fulfillment"][value="dine_in"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});}
+ if(type==="menu")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
  if(type==="order"||type==="ojol")document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 if(scene){
