@@ -643,8 +643,8 @@ function studiokonten(){
   const kind=type.value;
   const palettes={
    quote:{bg:'#203D32',ink:'#F7F1E5',accent:'#E8C95F',soft:'#2D5142'},
-   promo:{bg:'#F2E7C8',ink:'#203D32',accent:'#C59A36',soft:'#E5D5A8'},
-   info:{bg:'#E5ECE1',ink:'#203D32',accent:'#A77D2F',soft:'#D2DFD1'}
+   promo:{bg:'#F2E7C8',ink:'#203D32',accent:'#B4872F',soft:'#E5D5A8'},
+   info:{bg:'#E5ECE1',ink:'#203D32',accent:'#98702C',soft:'#D2DFD1'}
   };
   const p=palettes[kind]||palettes.quote;
   ctx.clearRect(0,0,1080,1350);
@@ -658,18 +658,17 @@ function studiokonten(){
   const heading=wrap(title.value||'PAOYIN',850,'700 65px Arial');
   ctx.fillStyle=p.ink;ctx.font='700 65px Arial';let y=350;
   heading.slice(0,2).forEach(line=>{ctx.fillText(line,92,y);y+=82});
-  const lines=wrap(body.value||' ',850,'400 42px Arial');
-  ctx.font='400 42px Arial';y+=36;
-  lines.slice(0,5).forEach(line=>{ctx.fillText(line,92,y);y+=62});
+  const lines=wrap(body.value||' ',440,'400 36px Arial');
+  ctx.font='400 36px Arial';y=Math.max(625,y+54);
+  lines.slice(0,6).forEach(line=>{ctx.fillText(line,530,y);y+=54});
   if(barista.complete&&barista.naturalWidth){
-   const maxH=600,maxW=500,ratio=barista.naturalWidth/barista.naturalHeight;
+   const maxH=620,maxW=450,ratio=barista.naturalWidth/barista.naturalHeight;
    let h=maxH,w=h*ratio;if(w>maxW){w=maxW;h=w/ratio}
    ctx.drawImage(barista,72,1350-h-66,w,h);
   }
   ctx.fillStyle=p.ink;ctx.font='700 23px Arial';
-  const footer=(foot.value||'PAOYIN COFFEE SHOP').toUpperCase();
-  ctx.fillText(footer,Math.max(480,Math.min(570,1080-ctx.measureText(footer).width-100)),1168);
-  ctx.font='600 18px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',Math.max(480,570),1208);
+  ctx.fillText((foot.value||'PAOYIN COFFEE SHOP').toUpperCase(),530,1168);
+  ctx.font='600 18px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',530,1208);
  }
  [type,title,body,foot].forEach(el=>el.addEventListener('input',draw));
  barista.onload=draw;logo.onload=draw;draw();
