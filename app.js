@@ -665,7 +665,7 @@ function studiokonten(){
   ctx.font='600 21px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',535,1820);
  }
  const sliders={titleX:'studio-title-x',titleY:'studio-title-y',bodyX:'studio-body-x',bodyY:'studio-body-y',charX:'studio-character-x',charY:'studio-character-y'};
- function characterBounds(){if(!barista.complete||!barista.naturalWidth)return{w:0,h:0,minX:0,maxX:1080,minY:0,maxY:1920};const ratio=barista.naturalWidth/barista.naturalHeight;let h=1200*charScale,w=h*ratio;if(w>960*charScale){w=960*charScale;h=w/ratio}return{w,h,minX:Math.min(0,1080-w),maxX:Math.max(0,1080-w),minY:Math.min(0,1920-h),maxY:Math.max(0,1920-h)}}
+ function characterBounds(){if(!barista.complete||!barista.naturalWidth)return{w:0,h:0,minX:0,maxX:1080,minY:0,maxY:1920};const ratio=barista.naturalWidth/barista.naturalHeight;let h=1050*charScale,w=h*ratio;if(w>820*charScale){w=820*charScale;h=w/ratio}return{w,h,minX:Math.min(0,1080-w),maxX:Math.max(0,1080-w),minY:Math.min(0,1920-h),maxY:Math.max(0,1920-h)}}
  function syncPositions(){const b=characterBounds(),sx=$('studio-character-x'),sy=$('studio-character-y');sx.min=Math.round(b.minX);sx.max=Math.round(b.maxX);sy.min=Math.round(b.minY);sy.max=Math.round(b.maxY);pos.charX=Math.max(b.minX,Math.min(b.maxX,pos.charX));pos.charY=Math.max(b.minY,Math.min(b.maxY,pos.charY));for(const [key,id] of Object.entries(sliders))$(id).value=pos[key]}
  function syncSizes(){$('studio-title-size-value').textContent=titleSize;$('studio-body-size-value').textContent=bodySize;$('studio-character-size-value').textContent=Math.round(charScale*100)}
  [title,body,foot,type].forEach(el=>el.addEventListener('input',draw));
