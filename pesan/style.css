@@ -1136,3 +1136,30 @@ footer span{color:#FCDE0C!important}
 .account-avatar-fallback[hidden],.account-avatar-wrap img[hidden]{display:none}
 @media(max-width:700px){.site-header{height:68px;padding:0 5%}.site-header nav{gap:13px}.site-header nav a{font-size:10px}.account-open{gap:6px;font-size:10px;padding-left:5px}.account-avatar-wrap{width:32px;height:32px;flex-basis:32px}}
 @media(max-width:390px){.site-header nav{gap:9px}.site-header nav a{font-size:9px}.wordmark{gap:6px;font-size:14px;letter-spacing:1.5px}.wordmark img{width:29px;height:29px}}
+
+
+/* Match the account shortcut to the former outlined cart button */
+.account-open{
+  min-height:42px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:9px!important;
+  padding:4px 15px 4px 5px!important;
+  border:1px solid #191916!important;
+  border-radius:30px!important;
+  background:#fffdf6!important;
+  color:#191916!important;
+  font:800 12px "DM Sans",sans-serif!important;
+  letter-spacing:.1px!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+.account-open #account-button-label{color:#191916!important;display:inline-block!important;visibility:visible!important;opacity:1!important}
+.account-open:hover{background:#fff8d0!important;opacity:1!important}
+.account-avatar-wrap{width:32px!important;height:32px!important;flex:0 0 32px!important;background:#fcde0c!important;border:1px solid #191916!important}
+.account-avatar-fallback{stroke:#191916!important}
+@media(max-width:700px){
+ .account-open{min-height:39px!important;gap:7px!important;padding:3px 11px 3px 4px!important;font-size:11px!important}
+ .account-avatar-wrap{width:30px!important;height:30px!important;flex-basis:30px!important}
+}
