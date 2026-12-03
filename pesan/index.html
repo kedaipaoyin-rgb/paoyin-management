@@ -21,11 +21,11 @@
 <main id="home">
  <section class="hero">
   <div class="hero-copy">
-   <span class="eyebrow">A LITTLE PAUSE, A BETTER DAY</span>
-   <h1>Temukan jeda<br><em>favoritmu.</em></h1>
-   <p>Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.</p>
-   <a class="primary-link" href="#menu">JELAJAHI MENU <span class="order-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
-   <div class="hero-foot"><span>PAOYIN COFFEE SHOP</span><span>MADE TO BRIGHTEN YOUR DAY</span></div>
+   <span class="eyebrow" data-site-content="heroEyebrow">A LITTLE PAUSE, A BETTER DAY</span>
+   <h1><span data-site-content="heroTitleFirst">Temukan jeda</span><br><em data-site-content="heroTitleSecond">favoritmu.</em></h1>
+   <p data-site-content="heroDescription">Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.</p>
+   <a class="primary-link" href="#menu"><span data-site-content="heroButton">JELAJAHI MENU</span> <span class="order-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
+   <div class="hero-foot"><span data-site-content="heroFootLeft">PAOYIN COFFEE SHOP</span><span data-site-content="heroFootRight">MADE TO BRIGHTEN YOUR DAY</span></div>
   </div>
   <div class="hero-art paoyin-scene" aria-label="Ilustrasi kedai PAOYIN yang interaktif">
    <div class="scene-stage">
@@ -42,20 +42,20 @@
    <button class="scene-hotspot hotspot-menu" type="button" data-scene="menu" aria-label="Lihat menu PAOYIN"></button>
    <button class="scene-hotspot hotspot-order" type="button" data-scene="order" aria-label="Pesan online"></button>
    <button class="scene-hotspot hotspot-ojol" type="button" data-scene="ojol" aria-label="Sapa pengantar pesanan"></button>
-   <div class="scene-speech" id="scene-speech" aria-live="polite">Hai! Selamat datang di PAOYIN 👋</div>
+   <div class="scene-speech" id="scene-speech" aria-live="polite" data-site-content="sceneWelcome">Hai! Selamat datang di PAOYIN 👋</div>
    
    </div>
   </div>
  </section>
- <section class="intro" id="cerita"><span class="eyebrow">HELLO, GOOD PEOPLE</span><p>Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.</p></section>
+ <section class="intro" id="cerita"><span class="eyebrow" data-site-content="introEyebrow">HELLO, GOOD PEOPLE</span><p data-site-content="introText">Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.</p></section>
  <section class="menu-section" id="menu">
-  <div class="section-heading"><div><span class="eyebrow">MADE FRESH FOR YOU</span><h2>Menu <em>PAOYIN.</em></h2></div><p>Pilih yang paling kamu suka.<br>Siapkan, lalu nikmati.</p></div>
+  <div class="section-heading"><div><span class="eyebrow" data-site-content="menuEyebrow">MADE FRESH FOR YOU</span><h2><span data-site-content="menuTitleFirst">Menu</span> <em data-site-content="menuTitleSecond">PAOYIN.</em></h2></div><p data-site-content="menuDescription">Pilih yang paling kamu suka. Siapkan, lalu nikmati.</p></div>
   <div class="category-list" id="categories"><button class="category active" data-category="Semua">Semua menu</button></div>
   <div class="menu-grid" id="menu-grid"><div class="loading">Sedang menyiapkan menu…</div></div>
  </section>
- <section class="order-strip" id="order"><div><span class="eyebrow">YOUR ORDER, YOUR WAY</span><h2>Nikmati dengan<br><em>caramu sendiri.</em></h2></div><div class="order-options"><article><span class="order-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18l-1.5-6h-15L3 10Z M5 10v10h14V10 M9 20v-6h6v6 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span><h3>Ambil di kedai</h3><p>Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.</p><button class="order-choice" type="button" data-fulfillment-start="pickup">Pilih menu untuk diambil <span class="order-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button></article><article><span class="order-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 14h11l2-5h3l2 5v3h-2 M3 17h2 M10 17h5 M3 17v-3l2-5h6l3 5 M7 17a2 2 0 1 0 4 0 M17 17a2 2 0 1 0 4 0 M14 9l-2-3h-3"/></svg></span><h3>Pesan antar</h3><p>Duduk santai, kami siapkan pesanan untuk diantar.</p><button class="order-choice" type="button" data-fulfillment-start="delivery">Pilih menu untuk diantar <span class="order-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button></article></div></section>
+ <section class="order-strip" id="order"><div><span class="eyebrow" data-site-content="orderEyebrow">YOUR ORDER, YOUR WAY</span><h2><span data-site-content="orderTitleFirst">Nikmati dengan</span><br><em data-site-content="orderTitleSecond">caramu sendiri.</em></h2></div><div class="order-options"><article><span class="order-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18l-1.5-6h-15L3 10Z M5 10v10h14V10 M9 20v-6h6v6 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span><h3 data-site-content="pickupTitle">Ambil di kedai</h3><p data-site-content="pickupDescription">Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.</p><button class="order-choice" type="button" data-fulfillment-start="pickup"><span data-site-content="pickupButton">Pilih menu untuk diambil</span> <span class="order-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button></article><article><span class="order-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 14h11l2-5h3l2 5v3h-2 M3 17h2 M10 17h5 M3 17v-3l2-5h6l3 5 M7 17a2 2 0 1 0 4 0 M17 17a2 2 0 1 0 4 0 M14 9l-2-3h-3"/></svg></span><h3 data-site-content="deliveryTitle">Pesan antar</h3><p data-site-content="deliveryDescription">Duduk santai, kami siapkan pesanan untuk diantar.</p><button class="order-choice" type="button" data-fulfillment-start="delivery"><span data-site-content="deliveryButton">Pilih menu untuk diantar</span> <span class="order-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button></article></div></section>
 </main>
-<footer><a class="wordmark footer-mark" href="#home"><img src="../assets/paoyin-logo.jpg" alt=""><span>PAOYIN<small>COFFEE & GOOD MOOD</small></span></a><span>© PAOYIN COFFEE SHOP</span><a href="#menu">KEMBALI KE ATAS ↑</a></footer>
+<footer><a class="wordmark footer-mark" href="#home"><img src="../assets/paoyin-logo.jpg" alt=""><span>PAOYIN<small>COFFEE & GOOD MOOD</small></span></a><span data-site-content="footerCopyright">© PAOYIN COFFEE SHOP</span><a href="#menu" data-site-content="footerBackTop">KEMBALI KE ATAS ↑</a></footer>
 <aside class="cart-panel" id="cart-panel">
  <div class="cart-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Keranjang</h2></div><button id="close-cart" class="icon-button" type="button" aria-label="Tutup keranjang">×</button></div>
  <div id="cart-items" class="cart-items"><p class="empty-cart">Keranjangmu masih kosong.</p></div>
@@ -77,5 +77,5 @@
 </dialog>
 <dialog id="success-dialog" class="success-dialog"><div class="success-mark">✓</div><span class="eyebrow">ORDER RECEIVED</span><h2>Terima kasih!</h2><p>Pesananmu sudah masuk ke PAOYIN. Simpan kode pesanan ini untuk konfirmasi dengan kedai.</p><div class="order-code" id="success-code"></div><b id="success-total"></b><div id="success-payment"></div><button class="checkout-button" id="success-close" type="button">Kembali ke menu</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=paoyin-icons-20261203"></script>
+<script src="app.js?v=paoyin-site-content-20261203"></script>
 </body></html>
