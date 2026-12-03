@@ -930,3 +930,18 @@ footer .footer-mark small,
 footer a,
 footer p,
 footer span{color:#FCDE0C!important}
+
+
+/* Intro section: charcoal background with readable brand-yellow and cream text */
+.intro{
+  background:#191916!important;
+  color:#FCDE0C!important;
+}
+.intro .eyebrow,
+.intro h2{color:#FCDE0C!important}
+.intro p{color:#f8f3e8!important}
+
+/* Menu title: keep PAOYIN clearly legible against the yellow page background */
+.menu-section .section-heading h2 em{
+  color:#191916!important;
+}
