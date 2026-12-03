@@ -168,7 +168,7 @@ if(scene){
  }
  const stage=scene.querySelector(".scene-stage");
  const mobileQuery=window.matchMedia("(max-width:700px)");
- let panX=0, dragStartX=0, dragStartPan=0, dragging=false;
+ let panX=0, dragStartX=0, dragStartPan=0, pointerDown=false, dragging=false, suppressClick=false, suppressTimer=0;
  const sizePanorama=()=>{
   if(!stage)return;
   if(!mobileQuery.matches){
@@ -184,29 +184,48 @@ if(scene){
   scene.style.touchAction="pan-y";
  };
  const movePanorama=event=>{
-  if(!dragging||!mobileQuery.matches)return;
+  if(!pointerDown||!mobileQuery.matches)return;
+  const delta=event.clientX-dragStartX;
+  if(!dragging&&Math.abs(delta)>6){
+   dragging=true;
+   scene.classList.add("is-panning");
+  }
+  if(!dragging)return;
   const maxPan=Math.min(0,scene.clientWidth-stage.offsetWidth);
-  panX=Math.max(maxPan,Math.min(0,dragStartPan+(event.clientX-dragStartX)));
+  panX=Math.max(maxPan,Math.min(0,dragStartPan+delta));
   stage.style.transform="translateX("+panX+"px)";
   const progress=maxPan===0?0:Math.abs(panX/maxPan);
   scene.style.setProperty("--pointer-x",((progress-.5)*scene.clientWidth*.12)+"px");
  };
+ const stopPan=event=>{
+  if(!pointerDown)return;
+  pointerDown=false;
+  if(dragging){
+   suppressClick=true;
+   window.clearTimeout(suppressTimer);
+   suppressTimer=window.setTimeout(()=>{suppressClick=false},450);
+  }
+  dragging=false;
+  scene.classList.remove("is-panning");
+  if(event.pointerType==="touch")scene.style.setProperty("--pointer-x","0px");
+ };
  if(stage){
   sizePanorama();
   scene.addEventListener("pointerdown",event=>{
-   if(!mobileQuery.matches||event.target.closest(".scene-hotspot"))return;
-   dragging=true;dragStartX=event.clientX;dragStartPan=panX;
-   scene.classList.add("is-panning");
-   scene.setPointerCapture?.(event.pointerId);
+   if(!mobileQuery.matches||event.button>0)return;
+   pointerDown=true;dragging=false;
+   dragStartX=event.clientX;dragStartPan=panX;
   });
-  scene.addEventListener("pointermove",movePanorama,{passive:true});
-  const stopPan=event=>{
-   if(!dragging)return;
-   dragging=false;scene.classList.remove("is-panning");
-   if(event.pointerType==="touch")scene.style.setProperty("--pointer-x","0px");
-  };
-  scene.addEventListener("pointerup",stopPan);
-  scene.addEventListener("pointercancel",stopPan);
+  window.addEventListener("pointermove",movePanorama,{passive:true});
+  window.addEventListener("pointerup",stopPan);
+  window.addEventListener("pointercancel",stopPan);
+  document.addEventListener("click",event=>{
+   if(!suppressClick)return;
+   suppressClick=false;
+   window.clearTimeout(suppressTimer);
+   event.preventDefault();
+   event.stopImmediatePropagation();
+  },true);
   window.addEventListener("resize",sizePanorama);
   mobileQuery.addEventListener?.("change",()=>{panX=0;sizePanorama()});
  }
