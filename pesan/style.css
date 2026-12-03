@@ -1048,3 +1048,23 @@ footer span{color:#FCDE0C!important}
     max-height:30dvh!important;
   }
 }
+
+
+/* Cart sheet: open only from the bottom 'Lihat keranjang' dock; comfortable 70% height */
+.cart-panel,.cart-panel.open{
+  height:70dvh!important;
+  min-height:0!important;
+  max-height:70dvh!important;
+  padding:22px 24px max(22px,env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+}
+.cart-panel .cart-head{padding-top:9px!important;padding-bottom:17px!important}
+.cart-panel .cart-head h2{font-size:28px!important;margin:5px 0!important}
+.cart-panel .cart-items{padding:15px 0!important;min-height:0!important;flex:1 1 0!important;overflow-y:auto!important}
+.cart-panel .cart-row{padding:14px 0!important;gap:10px!important}
+.cart-panel .cart-bottom{padding-top:18px!important}
+.cart-panel .cart-total{margin-bottom:16px!important}
+.cart-panel .checkout-button{padding:16px 18px!important}
+@media(max-width:700px){
+ .cart-panel,.cart-panel.open{height:70dvh!important;max-height:70dvh!important;padding:22px 18px max(18px,env(safe-area-inset-bottom))!important}
+}
