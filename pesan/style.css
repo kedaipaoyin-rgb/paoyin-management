@@ -1220,3 +1220,8 @@ footer span{color:#FCDE0C!important}
 
 .customer-delete-button{display:inline-flex;align-items:center;justify-content:center;margin:8px 0 2px 7px;border:1px solid #191916;border-radius:30px;padding:9px 14px;background:#191916;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .customer-delete-button:hover{background:#a12d20;border-color:#a12d20}
+
+
+/* Keep every bank-account copy action centered on all screen sizes */
+#payment-dialog #payment-accounts .copy-account-wrap{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;text-align:center!important;float:none!important;}
+#payment-dialog #payment-accounts .copy-account-wrap .copy-account{display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:10px 0 0!important;float:none!important;position:static!important;transform:none!important;text-align:center!important;}
