@@ -318,7 +318,7 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
   window.clearTimeout(scene._touchRevealTimer);
   scene._touchRevealTimer=window.setTimeout(()=>scene.classList.remove(...all),3000);
  }
- if(type==="welcome"){preferredFulfillment="dine_in";const choice=document.querySelector('input[name="fulfillment"][value="dine_in"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});}
+ if(type==="welcome"){preferredFulfillment="dine_in";const choice=document.querySelector('input[name="fulfillment"][value="dine_in"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});}
  if(type==="menu")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
  if(type==="order"||type==="ojol")document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
