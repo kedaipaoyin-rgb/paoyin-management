@@ -29,6 +29,7 @@ function renderCart(){
  $("#checkout-total").textContent=$("#cart-total").textContent;
  $("#checkout-open").disabled=!cart.length;
  $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.price)+' / item</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
+ if(products.length)saveCart();
 }
 function openCart(){ $("#cart-panel").classList.add("open");$("#scrim").classList.add("open"); }
 function closeCart(){ $("#cart-panel").classList.remove("open");$("#scrim").classList.remove("open"); }
