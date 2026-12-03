@@ -122,7 +122,7 @@ $("#checkout-form").addEventListener("submit",async e=>{
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
 
 
-let currentSession=null,currentUser=null;
+let currentSession=null,currentUser=null,customerOrdersTimer=null;
 function renderAccount(){
  const button=$("#account-open");
  if(button)button.textContent=currentUser?"Akun":"Masuk";
@@ -166,8 +166,18 @@ async function signInWithGoogle(){
  const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
  if(error){$("#account-error").textContent="Login Google belum aktif. Silakan coba lagi nanti.";console.error(error);$("#google-login").disabled=false;$("#google-login").textContent="Lanjutkan dengan Google"}
 }
-$("#account-open").addEventListener("click",()=>{$("#account-dialog").showModal();if(currentUser)loadCustomerOrders()});
-$("#account-close").addEventListener("click",()=>$("#account-dialog").close());
+$("#account-open").addEventListener("click",()=>{
+ $("#account-dialog").showModal();
+ if(currentUser){
+  loadCustomerOrders();
+  if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);
+  customerOrdersTimer=window.setInterval(()=>{if($("#account-dialog").open&&currentUser)loadCustomerOrders()},15000);
+ }
+});
+$("#account-close").addEventListener("click",()=>{
+ $("#account-dialog").close();
+ if(customerOrdersTimer){window.clearInterval(customerOrdersTimer);customerOrdersTimer=null}
+});
 $("#google-login").addEventListener("click",signInWithGoogle);
 $("#account-signout").addEventListener("click",async()=>{
  const {error}=await client.auth.signOut();
