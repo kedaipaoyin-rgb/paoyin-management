@@ -126,12 +126,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
   const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
   const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\n");
   const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
-  if(waWindow&&!waWindow.closed){
-   const returnUrl=window.location.origin+window.location.pathname;
-   waWindow.document.open();
-   waWindow.document.write('<!doctype html><html lang="id"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pesanan PAOYIN</title><body style="margin:0;background:#f7f6f0;color:#191916;font-family:Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px;box-sizing:border-box"><main style="width:100%;max-width:420px;background:#fff;border:1px solid #e7e4d9;border-radius:20px;padding:26px;box-sizing:border-box;text-align:center;box-shadow:0 12px 36px #19191612"><div style="font-size:38px;margin-bottom:12px">💛</div><h1 style="font-size:24px;margin:0 0 10px">Pesanan berhasil dikonfirmasi</h1><p style="color:#666;line-height:1.6;margin:0 0 8px">Nomor pesanan <b style="color:#191916">'+escapeHtml(result.order_code)+'</b></p><p style="color:#666;line-height:1.6;margin:0 0 24px">Lanjutkan ke WhatsApp untuk mengirim bukti transfer atau kembali ke website PAOYIN.</p><a href="'+waUrl+'" style="display:block;background:#FCDE0C;color:#191916;text-decoration:none;font-weight:700;padding:15px 18px;border-radius:12px;margin-bottom:12px">Buka WhatsApp</a><a href="'+returnUrl+'" style="display:block;background:#191916;color:#FCDE0C;text-decoration:none;font-weight:700;padding:15px 18px;border-radius:12px">Kembali ke Website PAOYIN</a></main></body></html>');
-   waWindow.document.close();
-  }else{window.location.assign(waUrl);}
+  if(waWindow&&!waWindow.closed){waWindow.location.href=waUrl;}else{window.location.assign(waUrl);}
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
   $("#success-dialog").showModal();loadCustomerOrders();
