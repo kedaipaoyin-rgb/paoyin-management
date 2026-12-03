@@ -40,9 +40,11 @@ function renderCategories(){
  const cats=["Semua",...new Set(products.map(p=>p.category||"Lainnya"))];
  $("#categories").innerHTML=cats.map(c=>'<button class="category '+(c===category?"active":"")+'" data-category="'+escapeHtml(c)+'">'+(c==="Semua"?"Semua menu":escapeHtml(c))+"</button>").join("");
 }
+function productCard(p,i){return '<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+(p.image_url?';background-image:url('+escapeHtml(p.image_url)+');background-size:cover;background-position:center':'')+'"><div class="mini-cup" '+(p.image_url?'hidden':'')+'>P.</div></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3>'+(p.description?'<p class="menu-description">'+escapeHtml(p.description)+'</p>':'')+'<div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div></article>'}
+function renderFeatured(){const host=$("#featured-grid");if(!host)return;const featured=products.slice(0,4);host.innerHTML=featured.length?featured.map(productCard).join(""):'<div class="empty-menu">Rekomendasi menu akan segera hadir.</div>'}
 function renderProducts(){
  const visible=category==="Semua"?products:products.filter(p=>(p.category||"Lainnya")===category);
- $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+(p.image_url?';background-image:url('+escapeHtml(p.image_url)+');background-size:cover;background-position:center':'')+'"><div class="mini-cup" '+(p.image_url?'hidden':'')+'>P.</div></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3>'+(p.description?'<p class="menu-description">'+escapeHtml(p.description)+'</p>':'')+'<div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
+  $("#menu-grid").innerHTML=visible.length?visible.map(productCard).join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
 }
 function renderCart(){
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0);
@@ -74,7 +76,7 @@ async function loadMenu(){
   products=Array.isArray(data)?data:[];
   restoreCart();
   if(!products.length){$("#menu-grid").innerHTML='<div class="empty-menu">Menu PAOYIN belum tersedia. Silakan kembali lagi nanti.</div>';return}
-  renderCategories();renderProducts();
+  renderCategories();renderProducts();renderFeatured();
  }catch(e){$("#menu-grid").innerHTML='<div class="empty-menu">Menu belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';console.error(e)}
 }
 document.addEventListener("click",async e=>{
@@ -84,6 +86,7 @@ document.addEventListener("click",async e=>{
  if(cancel){cancelCustomerOrder(cancel.dataset.cancelOrder,cancel.dataset.cancelStatus);return}
  const removeOrder=e.target.closest("[data-delete-order]");
  if(removeOrder){deleteCancelledCustomerOrder(removeOrder.dataset.deleteOrder);return}
+ const reviewButton=e.target.closest("[data-review-order]");if(reviewButton){openReviewDialog(reviewButton.dataset.reviewOrder);return}
  const cat=e.target.closest("[data-category]");
  if(cat){category=cat.dataset.category;renderCategories();renderProducts();return}
  const add=e.target.closest("[data-add]");
@@ -162,7 +165,12 @@ $("#payment-confirm").addEventListener("click",async()=>{
   $("#payment-error").innerHTML=escapeHtml(err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.")+(waWindow?"":' <a href="'+waUrl+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-weight:700;color:#191916">Buka WhatsApp</a>');
  }finally{button.disabled=false;button.textContent="Konfirmasi Pesanan & WhatsApp →"}
 });
-document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;const choice=document.querySelector('input[name="fulfillment"][value="'+preferredFulfillment+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
+function selectFulfillmentAndOpenMenu(value){preferredFulfillment=value;const choice=document.querySelector('input[name="fulfillment"][value="'+value+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#online-entry-dialog")?.close();openMenuDialog()}
+function openMenuDialog(){const d=$("#menu-dialog");if(d&&!d.open)d.showModal()}
+$("#open-menu")?.addEventListener("click",openMenuDialog);$("#hero-menu-open")?.addEventListener("click",openMenuDialog);$("#featured-open-menu")?.addEventListener("click",openMenuDialog);
+$("#menu-dialog-close")?.addEventListener("click",()=>$("#menu-dialog").close());$("#online-entry-close")?.addEventListener("click",()=>$("#online-entry-dialog").close());
+document.querySelectorAll("[data-online-fulfillment]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.onlineFulfillment)));
+document.querySelectorAll("[data-fulfillment-start]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.fulfillmentStart)));
 
 
 let currentSession=null,currentUser=null,customerOrdersTimer=null;
@@ -198,15 +206,24 @@ async function loadCustomerOrders(){
  const {data,error}=await client.from("paoyin_online_orders").select("id,order_code,fulfillment,total,status,payment_status,created_at,driver_service,driver_name,driver_phone,delivery_eta,delivery_note,cancel_requested_at,cancel_reason").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
  if(error){host.innerHTML='<p class="account-error">Pesanan belum dapat dimuat. Coba lagi sebentar.</p>';console.error(error);return}
  if(!data?.length){host.innerHTML='<p class="account-muted">Belum ada pesanan. Yuk pilih menu favoritmu!</p>';return}
+  const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id,status").eq("customer_user_id",currentUser.id).in("order_id",data.map(o=>o.id));
+  if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
+  const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
  host.innerHTML=data.map(order=>{
   const canCancel=["Baru","Dikonfirmasi","Disiapkan"].includes(order.status)&&!order.cancel_requested_at;
   const cancellation=order.status==="Dibatalkan"?'<p class="customer-cancel-note">Pesanan ini sudah dibatalkan.</p>':order.cancel_requested_at?'<p class="customer-cancel-note">Permintaan pembatalan sedang ditinjau PAOYIN.</p>':canCancel?'<button class="customer-cancel-button" type="button" data-cancel-order="'+escapeHtml(order.id)+'" data-cancel-status="'+escapeHtml(order.status)+'">Batalkan Pesanan</button>':"";
   const canDelete=order.status==="Dibatalkan"&&["Belum dibayar","Dikembalikan"].includes(order.payment_status);
   const deletion=canDelete?'<button class="customer-delete-button" type="button" data-delete-order="'+escapeHtml(order.id)+'">Hapus Pesanan</button>':"";
   const refund=order.status==="Dibatalkan"&&order.payment_status==="Lunas"?'<p class="customer-cancel-note">Pembayaran sudah diterima. Hubungi PAOYIN untuk pengembalian dana.</p>':"";
-  return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
+  const reviewStatus=reviewed.get(order.id);
+  const reviewAction=order.status==="Selesai"?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
+  return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+reviewAction+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
  }).join("");
 }
+function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
+$("#review-close")?.addEventListener("click",()=>$("#review-dialog").close());
+$("#review-form")?.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return;const form=e.currentTarget,button=form.querySelector('[type="submit"]'),data=new FormData(form);button.disabled=true;button.textContent="Mengirim…";$("#review-error").textContent="";const payload={order_id:String(data.get("order_id")),customer_user_id:currentUser.id,rating:Number(data.get("rating")),comment:String(data.get("comment")||"").trim(),display_name:String(data.get("display_name")||"").trim()||"Pelanggan PAOYIN"};try{const {error}=await client.from("paoyin_customer_reviews").insert(payload);if(error)throw error;$("#review-dialog").close();await loadCustomerOrders();alert("Terima kasih! Ulasanmu sudah dikirim dan menunggu pemeriksaan PAOYIN.")}catch(err){$("#review-error").textContent=err.code==="23505"?"Pesanan ini sudah pernah diberi ulasan.":err.message||"Ulasan belum berhasil dikirim."}finally{button.disabled=false;button.textContent="Kirim Ulasan"}});
+async function loadPublicReviews(){const host=$("#reviews-grid");if(!host)return;try{const {data,error}=await client.from("paoyin_customer_reviews").select("rating,comment,display_name,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(9);if(error)throw error;host.innerHTML=data?.length?data.map(r=>'<article class="review-card"><div class="review-stars" aria-label="Rating '+Number(r.rating)+' dari 5">'+("★".repeat(Number(r.rating)))+("☆".repeat(5-Number(r.rating)))+'</div><blockquote>“'+escapeHtml(r.comment)+'”</blockquote><strong>'+escapeHtml(r.display_name||"Pelanggan PAOYIN")+'</strong><small>ULASAN PELANGGAN PAOYIN</small></article>').join(""):'<div class="empty-menu">Belum ada ulasan yang ditampilkan. Jadilah salah satu yang pertama berbagi pengalaman!</div>'}catch(err){host.innerHTML='<div class="empty-menu">Ulasan belum dapat dimuat saat ini.</div>';console.warn("Ulasan PAOYIN gagal dimuat",err)}}
 async function cancelCustomerOrder(orderId,status){
  if(!currentUser)return;
  const reason=window.prompt("Alasan pembatalan (opsional):","");if(reason===null)return;
@@ -269,7 +286,7 @@ $("#account-signout").addEventListener("click",async()=>{
  if(error)$("#account-error").textContent="Belum berhasil keluar. Coba lagi.";
 });
 
-renderCart();loadMenu();loadPublicPaymentInfo();loadSiteContent();initCustomerAuth();
+renderCart();loadMenu();loadPublicReviews();loadPublicPaymentInfo();loadSiteContent();initCustomerAuth();
 
 const siteContentDefaults={"introEyebrow":"CERITA PAOYIN","introText":"Di PAOYIN, kami percaya setiap jeda kecil bisa membuat hari terasa lebih baik. Kami menyajikan minuman yang menemani kerja, obrolan, dan momen favoritmu.","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN COFFEE SHOP","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN COFFEE SHOP","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 async function loadSiteContent(){
@@ -318,7 +335,10 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
   window.clearTimeout(scene._touchRevealTimer);
   scene._touchRevealTimer=window.setTimeout(()=>scene.classList.remove(...all),3000);
  }
- if(type==="welcome"){preferredFulfillment="dine_in";const choice=document.querySelector('input[name="fulfillment"][value="dine_in"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});}
+ if(type==="welcome")selectFulfillmentAndOpenMenu("dine_in");
+ if(type==="menu")openMenuDialog();
+ if(type==="order")$("#online-entry-dialog")?.showModal();
+ if(type==="ojol")selectFulfillmentAndOpenMenu("delivery");
  if(type==="menu")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
  if(type==="order"||type==="ojol")document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
