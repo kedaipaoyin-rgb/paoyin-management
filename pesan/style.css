@@ -730,3 +730,9 @@
   .order-options h3{font-size:14px}
   .order-choice{font-size:7px}
 }
+
+/* Keep the original full-height mobile shop illustration */
+@media(max-width:700px){
+  .hero{padding:0}
+  .hero-art.paoyin-scene{position:relative;width:100%;height:clamp(520px,78svh,760px);min-height:520px;aspect-ratio:auto;overflow:hidden;margin:0;border-radius:0}
+}
