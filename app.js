@@ -674,7 +674,7 @@ async function catatPenjualanOnline(orderId){
  if(o.status!=='Selesai'||o.payment_status!=='Lunas')return alert('Selesaikan pesanan dan verifikasi pembayaran terlebih dahulu.');
  if(o.recorded_sale_id)return alert('Pesanan ini sudah tercatat sebagai penjualan.');
  const existingSale=db.sales.find(x=>x.onlineOrderId===orderId);
- if(existingSale){const {error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:existingSale.id}).eq('id',orderId);if(markError)return alert('Penjualan sudah ada di data lokal. Gagal memperbarui penanda server: '+markError.message);return pesanan()}
+ if(existingSale){await syncCloudNow();if(cloudDirty)return alert('Penjualan sudah ada di data lokal tetapi belum tersinkron. Periksa status sinkronisasi.');const {error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:existingSale.id}).eq('id',orderId);if(markError)return alert('Penjualan sudah ada di data lokal. Gagal memperbarui penanda server: '+markError.message);return pesanan()}
  if(!db.accounts.length)return alert('Buat akun kas/rekening penerimaan terlebih dahulu.');
  const choices=db.accounts.map((a,i)=>(i+1)+'. '+a.name).join('\n');
  const chosen=Number(prompt('Pilih akun penerimaan:\n'+choices,'1'));
@@ -784,6 +784,7 @@ function scheduleAutoSync(){
  syncTimer=setTimeout(syncCloudNow,900);
 }
 async function syncCloudNow(){
+ clearTimeout(syncTimer);syncTimer=null;
  if(!cloudReady||!cloudUser)return;
  if(cloudBusy){syncAgain=true;return}
  cloudBusy=true;syncAgain=false;
