@@ -808,7 +808,7 @@ body{background:#f5f0e5!important}
 .intro h2,.intro p,.intro .eyebrow{color:#191916!important}
 .menu-section{background:#f5f0e5!important;color:#191916!important}
 .menu-section h2,.menu-section p,.menu-info,.menu-info h3,.menu-info small,.menu-buy b{color:#191916!important}
-.menu-art{background:#eee5d4!important}
+.menu-art{background-color:#eee5d4!important}
 .menu-buy{border-color:#d9cfbd!important}
 .category{background:transparent!important;color:#29271f!important;border-color:#c9bea9!important}
 .category.active{background:#191916!important;color:#f5f0e5!important;border-color:#191916!important}
@@ -822,3 +822,6 @@ footer{background:#eee6d7!important;color:#29271f!important}
 footer a,footer .wordmark,footer .wordmark span{color:#29271f!important}
 .hero-frame{border-color:#191916!important;background:transparent!important}
 .site-intro-screen{display:none!important}
+
+/* Preserve menu photos supplied dynamically from the menu database. */
+.menu-art{background-color:#eee5d4!important;background-repeat:no-repeat!important;background-size:cover!important;background-position:center!important}
