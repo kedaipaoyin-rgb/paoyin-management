@@ -1321,8 +1321,8 @@ footer span{color:#FCDE0C!important}
 .menu-dialog .menu-card,
 .menu-dialog .menu-info{background:transparent!important;box-shadow:none!important}
 .menu-dialog .menu-art{box-shadow:none!important}
-.menu-dialog .menu-card{border:1px solid rgba(25,25,22,.25)!important}
-.menu-dialog .menu-art{border-bottom:1px solid rgba(25,25,22,.18)!important}
+
+
 .menu-dialog .menu-art:before{display:none!important}
 .menu-dialog .menu-info small,.menu-dialog .menu-info h3,.menu-dialog .menu-buy b{color:#191916!important}
 .menu-dialog .menu-description{color:#39372e!important}
@@ -1339,3 +1339,9 @@ footer span{color:#FCDE0C!important}
 #cart-panel.cart-panel::backdrop{background:#17171770}
 #cart-panel .cart-items{overflow-y:auto!important;min-height:0!important}
 @media(max-width:700px){#cart-panel.cart-panel{width:100%!important;max-height:70dvh!important}}
+
+
+/* Refine menu cards: no outlines, product photography centered in its frame */
+.menu-dialog .menu-card{border:0!important;outline:0!important;box-shadow:none!important}
+.menu-dialog .menu-art{background-position:50% 50%!important;background-size:cover!important;background-repeat:no-repeat!important;display:grid!important;place-items:center!important;border:0!important}
+.menu-dialog .menu-art:before{display:none!important}
