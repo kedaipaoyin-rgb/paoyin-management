@@ -17,7 +17,7 @@ function renderOperatingStatus(){
  const status=getPaoyinOperatingStatus();
  const box=$("#operating-status");if(!box)return;
  box.classList.toggle("is-open",status.isOpen);box.classList.toggle("is-closed",!status.isOpen);
- $("#operating-status-title").textContent=status.isOpen?"TOKO BUKA":"TOKO TUTUP";
+ $("#operating-status-title").textContent=status.isOpen?"Kedai BUKA":"Kedai TUTUP";
  $("#operating-status-message").textContent=status.message;
 }
 renderOperatingStatus();setInterval(renderOperatingStatus,30000);
@@ -129,7 +129,7 @@ $("#checkout-form").addEventListener("submit",e=>{
  $("#payment-accounts").innerHTML=accounts.length?accountCards:'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai melalui WhatsApp.</p>';
  $("#payment-instructions").textContent=publicPaymentInfo.instructions||"Transfer sesuai total pesanan ke salah satu rekening PAOYIN.";
  const operatingStatus=getPaoyinOperatingStatus();
- $("#payment-hours-note").textContent=operatingStatus.isOpen?"Toko sedang buka. Pesanan akan diproses sesuai antrean.":"TOKO SEDANG TUTUP — "+(operatingStatus.nextLabel==="hari ini pukul 09.00 WIB"?"Pesanan akan dilanjutkan hari ini pukul 09.00 WIB.":"Pesanan akan dilanjutkan besok pukul 09.00 WIB.");
+ $("#payment-hours-note").textContent=operatingStatus.isOpen?"Kedai sedang buka. Pesanan akan diproses sesuai antrean.":"Kedai SEDANG TUTUP — "+(operatingStatus.nextLabel==="hari ini pukul 09.00 WIB"?"Pesanan akan dilanjutkan hari ini pukul 09.00 WIB.":"Pesanan akan dilanjutkan besok pukul 09.00 WIB.");
  $("#payment-confirm").disabled=false;$("#payment-confirm").textContent="Konfirmasi Pesanan & WhatsApp →";
  $("#checkout-dialog").close();$("#payment-dialog").showModal();
 });
@@ -140,7 +140,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  const order=pendingCheckout;
  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
  const estimatedTotal=order.cartSnapshot.reduce((sum,x)=>sum+Number(x.unitPrice??x.price??0)*Number(x.quantity||0),0);
- const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan terbaru saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: toko sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
+ const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan terbaru saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
  // Open WhatsApp immediately within the tap gesture, before any asynchronous database request.
  const waWindow=window.open(waUrl,"_blank");
@@ -224,8 +224,8 @@ async function loadCustomerOrders(){
 }
 function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
 $("#review-close")?.addEventListener("click",()=>$("#review-dialog").close());
-$("#review-form")?.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return;const form=e.currentTarget,button=form.querySelector('[type="submit"]'),data=new FormData(form);button.disabled=true;button.textContent="Mengirim…";$("#review-error").textContent="";const payload={order_id:String(data.get("order_id")),customer_user_id:currentUser.id,rating:Number(data.get("rating")),comment:String(data.get("comment")||"").trim(),display_name:String(data.get("display_name")||"").trim()||"Pelanggan PAOYIN"};try{const {error}=await client.from("paoyin_customer_reviews").insert(payload);if(error)throw error;$("#review-dialog").close();await loadCustomerOrders();alert("Terima kasih! Ulasanmu sudah dikirim dan menunggu pemeriksaan PAOYIN.")}catch(err){$("#review-error").textContent=err.code==="23505"?"Pesanan ini sudah pernah diberi ulasan.":err.message||"Ulasan belum berhasil dikirim."}finally{button.disabled=false;button.textContent="Kirim Ulasan"}});
-async function loadPublicReviews(){const host=$("#reviews-grid");if(!host)return;try{const {data,error}=await client.from("paoyin_customer_reviews").select("rating,comment,display_name,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(9);if(error)throw error;host.innerHTML=data?.length?data.map(r=>'<article class="review-card"><div class="review-stars" aria-label="Rating '+Number(r.rating)+' dari 5">'+("★".repeat(Number(r.rating)))+("☆".repeat(5-Number(r.rating)))+'</div><blockquote>“'+escapeHtml(r.comment)+'”</blockquote><strong>'+escapeHtml(r.display_name||"Pelanggan PAOYIN")+'</strong><small>ULASAN PELANGGAN PAOYIN</small></article>').join(""):'<div class="empty-menu">Belum ada ulasan yang ditampilkan. Jadilah salah satu yang pertama berbagi pengalaman!</div>'}catch(err){host.innerHTML='<div class="empty-menu">Ulasan belum dapat dimuat saat ini.</div>';console.warn("Ulasan PAOYIN gagal dimuat",err)}}
+$("#review-form")?.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return;const form=e.currentTarget,button=form.querySelector('[type="submit"]'),data=new FormData(form);button.disabled=true;button.textContent="Mengirim…";$("#review-error").textContent="";const payload={order_id:String(data.get("order_id")),customer_user_id:currentUser.id,rating:Number(data.get("rating")),comment:String(data.get("comment")||"").trim(),display_name:String(data.get("display_name")||"").trim()||"Paople PAOYIN"};try{const {error}=await client.from("paoyin_customer_reviews").insert(payload);if(error)throw error;$("#review-dialog").close();await loadCustomerOrders();alert("Terima kasih! Ulasanmu sudah dikirim dan menunggu pemeriksaan PAOYIN.")}catch(err){$("#review-error").textContent=err.code==="23505"?"Pesanan ini sudah pernah diberi ulasan.":err.message||"Ulasan belum berhasil dikirim."}finally{button.disabled=false;button.textContent="Kirim Ulasan"}});
+async function loadPublicReviews(){const host=$("#reviews-grid");if(!host)return;try{const {data,error}=await client.from("paoyin_customer_reviews").select("rating,comment,display_name,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(9);if(error)throw error;host.innerHTML=data?.length?data.map(r=>'<article class="review-card"><div class="review-stars" aria-label="Rating '+Number(r.rating)+' dari 5">'+("★".repeat(Number(r.rating)))+("☆".repeat(5-Number(r.rating)))+'</div><blockquote>“'+escapeHtml(r.comment)+'”</blockquote><strong>'+escapeHtml(r.display_name||"Paople PAOYIN")+'</strong><small>ULASAN Paople PAOYIN</small></article>').join(""):'<div class="empty-menu">Belum ada ulasan yang ditampilkan. Jadilah salah satu yang pertama berbagi pengalaman!</div>'}catch(err){host.innerHTML='<div class="empty-menu">Ulasan belum dapat dimuat saat ini.</div>';console.warn("Ulasan PAOYIN gagal dimuat",err)}}
 async function cancelCustomerOrder(orderId,status){
  if(!currentUser)return;
  const reason=window.prompt("Alasan pembatalan (opsional):","");if(reason===null)return;
@@ -253,7 +253,7 @@ async function deleteCancelledCustomerOrder(orderId){
 }
 async function initCustomerAuth(){
  const {data,error}=await client.auth.getSession();
- if(error)console.warn("Sesi pelanggan belum dapat dibaca",error);
+ if(error)console.warn("Sesi Paople belum dapat dibaca",error);
  currentSession=data?.session||null;currentUser=currentSession?.user||null;
  renderAccount();
  if(currentUser)loadCustomerOrders();
@@ -290,7 +290,7 @@ $("#account-signout").addEventListener("click",async()=>{
 
 renderCart();loadMenu();loadPublicReviews();loadPublicPaymentInfo();loadSiteContent();initCustomerAuth();
 
-const siteContentDefaults={"introEyebrow":"CERITA PAOYIN","introText":"Di PAOYIN, kami percaya setiap jeda kecil bisa membuat hari terasa lebih baik. Kami menyajikan minuman yang menemani kerja, obrolan, dan momen favoritmu.","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN COFFEE SHOP","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN COFFEE SHOP","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
+const siteContentDefaults={"introEyebrow":"CERITA PAOYIN","introText":"Di PAOYIN, kami percaya setiap jeda kecil bisa membuat hari terasa lebih baik. Kami menyajikan minuman yang menemani kerja, obrolan, dan momen favoritmu.","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN Kedai","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN Kedai","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 async function loadSiteContent(){
  try{
   const {data,error}=await client.from("paoyin_site_content").select("content").eq("id","main").maybeSingle();
