@@ -439,8 +439,10 @@
   .hero-art.paoyin-scene{
     position:relative;
     z-index:1;
-    width:min(86vw,calc((100svh - 130px)*1.7787));
+    width:min(100%,1921px);
     max-width:100%;
+    min-height:0;
+    aspect-ratio:1921/1080;
     border-radius:3px;
     box-shadow:0 28px 70px rgba(49,39,20,.16);
   }
