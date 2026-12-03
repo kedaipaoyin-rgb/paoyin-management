@@ -105,56 +105,53 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
  if(type==="menu"||type==="order")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 if(scene){
- let moveFrame=0;
- let latestPointerX=null;
+ let latestPointerX=null, moveFrame=0;
  const barista=scene.querySelector(".scene-barista");
- const moveBarista=()=>{
+ const updateBarista=()=>{
   moveFrame=0;
   if(latestPointerX===null||!barista)return;
   const rect=scene.getBoundingClientRect();
   if(!rect.width)return;
-  // Pemetaan posisi kursor/sentuhan ke seluruh rentang gerak yang aman.
-  const pointerRatio=Math.max(0,Math.min(1,(latestPointerX-rect.left)/rect.width));
-  const maxShift=rect.width*0.12;
-  const shift=(pointerRatio*2-1)*maxShift;
-  const baristaWidth=barista.getBoundingClientRect().width;
-  const edgeLimit=Math.max(0,(rect.width-baristaWidth)*.5);
-  const boundedShift=Math.max(-edgeLimit,Math.min(edgeLimit,shift));
-  scene.style.setProperty("--pointer-x",boundedShift.toFixed(1)+"px");
+  const ratio=Math.max(0,Math.min(1,(latestPointerX-rect.left)/rect.width));
+  const baristaRect=barista.getBoundingClientRect();
+  const baseLeft=baristaRect.left-rect.left;
+  const baseRight=baseLeft+baristaRect.width;
+  const maxLeft=-baseLeft, maxRight=rect.width-baseRight;
+  const desired=(ratio-.5)*rect.width*.28;
+  const shift=Math.max(maxLeft,Math.min(maxRight,desired));
+  scene.style.setProperty("--pointer-x",shift.toFixed(1)+"px");
  };
- scene.addEventListener("pointermove",event=>{
+ const trackPointer=event=>{
   latestPointerX=event.clientX;
-  if(!moveFrame)moveFrame=requestAnimationFrame(moveBarista);
- });
+  if(!moveFrame)moveFrame=requestAnimationFrame(updateBarista);
+ };
+ scene.addEventListener("pointermove",trackPointer,{passive:true});
  scene.addEventListener("pointerleave",event=>{
   if(event.pointerType==="touch")return;
   latestPointerX=null;
   scene.style.setProperty("--pointer-x","0px");
  });
- scene.addEventListener("pointercancel",event=>{
+ scene.addEventListener("pointerup",event=>{
   if(event.pointerType==="touch"){
    latestPointerX=null;
    scene.style.setProperty("--pointer-x","0px");
   }
  });
- const welcomeZone=scene.querySelector(".hotspot-welcome");
- const menuZone=scene.querySelector(".hotspot-menu");
- const orderZone=scene.querySelector(".hotspot-order");
- const reveal=(zone,classes)=>{
+ const reveal=(selector,classes)=>{
+  const zone=scene.querySelector(selector);
   if(!zone)return;
   const show=()=>classes.forEach(name=>scene.classList.add(name));
   const hide=event=>{
-   if(event?.pointerType==="touch")return;
+   if(event&&event.pointerType==="touch")return;
    classes.forEach(name=>scene.classList.remove(name));
   };
   zone.addEventListener("pointerenter",show);
   zone.addEventListener("pointerleave",hide);
   zone.addEventListener("focus",show);
   zone.addEventListener("blur",hide);
-  zone.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")show();});
+  zone.addEventListener("pointerdown",show,{passive:true});
  };
- // Masing-masing tulisan punya pemicu visual sendiri.
- reveal(welcomeZone,["reveal-welcome"]);
- reveal(menuZone,["reveal-menu"]);
- reveal(orderZone,["reveal-order","reveal-ojol"]);
+ reveal(".hotspot-welcome",["reveal-welcome"]);
+ reveal(".hotspot-menu",["reveal-menu"]);
+ reveal(".hotspot-order",["reveal-order","reveal-ojol"]);
 }
