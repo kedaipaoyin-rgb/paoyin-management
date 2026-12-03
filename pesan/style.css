@@ -1319,8 +1319,8 @@ footer span{color:#FCDE0C!important}
 
 /* Menu catalog: remove the remaining white card surfaces so the PAOYIN yellow shows through */
 .menu-dialog .menu-card,
-.menu-dialog .menu-info,
-.menu-dialog .menu-art{background:transparent!important;box-shadow:none!important}
+.menu-dialog .menu-info{background:transparent!important;box-shadow:none!important}
+.menu-dialog .menu-art{box-shadow:none!important}
 .menu-dialog .menu-card{border:1px solid rgba(25,25,22,.25)!important}
 .menu-dialog .menu-art{border-bottom:1px solid rgba(25,25,22,.18)!important}
 .menu-dialog .menu-art:before{display:none!important}
