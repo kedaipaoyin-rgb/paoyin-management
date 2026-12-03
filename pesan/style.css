@@ -815,3 +815,10 @@ footer{background:#eee6d7;color:#29271f}
 @media (min-width:701px){
   .hero{background:#22231c!important;}
 }
+
+
+/* PAOYIN brand font — all visible text on the ordering website */
+@font-face{font-family:"Bakso Sapi";src:url("assets/brand/bakso-sapi.otf") format("opentype");font-style:normal;font-weight:100 900;font-display:swap}
+html,body,body *{font-family:"Bakso Sapi",sans-serif!important}
+.wordmark img{width:30px;height:42px;object-fit:contain}
+.footer-mark img{width:25px;height:36px;object-fit:contain}
