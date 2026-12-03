@@ -1315,3 +1315,19 @@ footer span{color:#FCDE0C!important}
 .menu-cart-open span{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;border-radius:50%;background:#FCDE0C;color:#191916}
 .menu-dialog .menu-dialog-head .icon-button{flex:0 0 36px}
 @media(max-width:430px){.menu-dialog-actions{gap:6px}.menu-cart-open{padding:0 9px;font-size:9px}.menu-dialog-head h2{font-size:24px}}
+
+
+/* Menu catalog: remove the remaining white card surfaces so the PAOYIN yellow shows through */
+.menu-dialog .menu-card,
+.menu-dialog .menu-info,
+.menu-dialog .menu-art{background:transparent!important;box-shadow:none!important}
+.menu-dialog .menu-card{border:1px solid rgba(25,25,22,.25)!important}
+.menu-dialog .menu-art{border-bottom:1px solid rgba(25,25,22,.18)!important}
+.menu-dialog .menu-art:before{display:none!important}
+.menu-dialog .menu-info small,.menu-dialog .menu-info h3,.menu-dialog .menu-buy b{color:#191916!important}
+.menu-dialog .menu-description{color:#39372e!important}
+.menu-dialog .add-button{background:#191916!important;color:#FCDE0C!important}
+
+/* Cart sheet must sit above all ordinary page layers when opened from the menu */
+.cart-panel,.cart-panel.open{z-index:10001!important}
+.scrim,.scrim.open{z-index:10000!important}
