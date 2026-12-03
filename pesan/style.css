@@ -60,3 +60,49 @@
 
 .paoyin-scene .scene-object{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .paoyin-scene .scene-object.is-dragging{cursor:grabbing;z-index:8;animation:none!important;filter:drop-shadow(0 9px 7px #3b2a2444)}
+
+
+/* Layered PAOYIN storefront scene using the uploaded artwork */
+.paoyin-scene{
+ --pointer-x:0px;--pointer-y:0px;
+ display:block!important;position:relative;isolation:isolate;overflow:hidden;
+ width:100%;min-height:0;aspect-ratio:1640/895;border-radius:2px;
+ background:#ffd900;box-shadow:none;cursor:default;
+}
+.scene-photo{position:absolute;inset:0;z-index:0;background:url("../assets/uploads/background/paoyin-interior.jpg") center/100% 100% no-repeat}
+.scene-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.scene-counter{z-index:5}
+.scene-welcome,.scene-menu,.scene-order{z-index:6;animation:sign-float 5s ease-in-out infinite}
+.scene-menu{animation-delay:-1.7s}
+.scene-order{animation-delay:-3.1s}
+.scene-barista{z-index:4;transform:translate(var(--pointer-x),var(--pointer-y));transform-origin:25% 100%;animation:barista-idle 3.8s ease-in-out infinite;transition:filter .25s}
+.scene-ojol{z-index:7;transform:translateX(105%);animation:ojol-arrive 1.65s cubic-bezier(.2,.75,.25,1) 1.1s forwards,ojol-idle 3.4s ease-in-out 2.8s infinite}
+.scene-barista.is-reacting{animation:barista-greet .85s ease-in-out 2}
+.scene-ojol.is-reacting{animation:ojol-greet .75s ease-in-out 2}
+.scene-hotspot{position:absolute;z-index:9;border:0;background:transparent;padding:0;cursor:pointer;border-radius:12px;outline-offset:3px}
+.scene-hotspot:focus-visible{outline:3px dashed #27241c}
+.hotspot-welcome{left:3%;top:24%;width:28%;height:31%}
+.hotspot-barista{left:18%;top:38%;width:28%;height:59%}
+.hotspot-menu{left:43%;top:8%;width:27%;height:43%}
+.hotspot-order{right:0;top:4%;width:25%;height:34%}
+.hotspot-ojol{right:0;bottom:0;width:30%;height:55%}
+.scene-speech{z-index:12;left:50%;top:4%;max-width:min(260px,70%);font-size:clamp(9px,1vw,12px)}
+.scene-hint{z-index:10;bottom:3%;left:50%;font-size:clamp(7px,.75vw,9px);color:#fff;text-shadow:0 1px 4px #000}
+@keyframes sign-float{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes barista-idle{0%,100%{translate:var(--pointer-x) var(--pointer-y)}50%{translate:var(--pointer-x) calc(var(--pointer-y) - 3px)}}
+@keyframes barista-greet{0%,100%{transform:translate(var(--pointer-x),var(--pointer-y)) rotate(0)}25%{transform:translate(var(--pointer-x),var(--pointer-y)) rotate(-1.4deg)}75%{transform:translate(var(--pointer-x),var(--pointer-y)) rotate(1.4deg)}}
+@keyframes ojol-arrive{0%{transform:translateX(105%)}78%{transform:translateX(-3%)}100%{transform:translateX(0)}}
+@keyframes ojol-idle{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes ojol-greet{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(-5px) rotate(-1deg)}}
+@media(max-width:700px){
+ .paoyin-scene{width:100%;aspect-ratio:1640/895;min-height:0}
+ .scene-hint{display:none}
+ .hotspot-welcome{left:1%;width:30%}
+ .hotspot-barista{left:15%;width:31%}
+ .hotspot-menu{left:39%;width:31%}
+ .hotspot-ojol{width:34%}
+}
+@media(prefers-reduced-motion:reduce){
+ .paoyin-scene .scene-layer{animation:none!important;transform:none!important;translate:none!important}
+ .paoyin-scene .scene-welcome,.paoyin-scene .scene-menu,.paoyin-scene .scene-order{animation:none!important}
+}
