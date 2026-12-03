@@ -164,5 +164,8 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 .studio-editor .field{color:#203d32;background:#fffdf7;border:1px solid #d6ddcf}
 .studio-editor .field:focus{outline:2px solid #b99a4a;outline-offset:1px}
 .studio-actions .btn{white-space:normal}
-#studio-canvas{max-width:590px;background:#f2e7c8;border:1px solid #d9d1bd}
+#studio-canvas{max-width:430px;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain;background:#f2e7c8;border:1px solid #d9d1bd;border-radius:14px;box-shadow:0 14px 34px rgba(20,35,27,.18)}
+.studio-preview-panel{display:flex;flex-direction:column;align-items:center}
+.studio-preview-head{width:100%}
+@media(max-width:900px){.studio-layout{grid-template-columns:1fr}#studio-canvas{max-width:min(100%,390px)}}
 @media(max-width:900px){.studio-layout{grid-template-columns:1fr}}
