@@ -115,11 +115,12 @@
 @media(max-width:700px){.paoyin-scene{min-height:0;height:auto;aspect-ratio:1640/895}}
 
 
-/* Full-screen PAOYIN scene: no decorative floating/bobbing */
+/* Match the original 1921 × 1080 artwork canvas; avoid stretching to viewport height */
 .hero{
  display:block;
- min-height:calc(100svh - 78px);
- height:calc(100svh - 78px);
+ width:100%;
+ height:auto;
+ min-height:0;
  padding:0;
  overflow:hidden;
  background:#171612;
@@ -127,11 +128,12 @@
 .hero-copy{display:none}
 .hero-art.paoyin-scene{
  display:block!important;
- width:100%;
- height:100%;
+ width:min(100%, calc((100svh - 78px) * 1.7787));
+ max-width:100%;
+ height:auto;
  min-height:0;
- aspect-ratio:auto;
- margin:0;
+ aspect-ratio:1921/1080;
+ margin:0 auto;
  border-radius:0;
  box-shadow:none;
  overflow:hidden;
@@ -139,13 +141,14 @@
 .paoyin-scene .scene-photo{
  background-image:url("../assets/uploads/background/paoyin-interior.jpg");
  background-position:center center;
- background-size:cover;
+ background-size:100% 100%;
  background-repeat:no-repeat;
 }
 .paoyin-scene .scene-layer{
+ inset:0;
  width:100%;
  height:100%;
- object-fit:contain;
+ object-fit:fill;
 }
 .paoyin-scene .scene-welcome,
 .paoyin-scene .scene-menu,
@@ -157,67 +160,21 @@
  animation:none!important;
  transform:none!important;
  translate:var(--pointer-x) var(--pointer-y);
- transition:translate .16s ease-out;
-}
-.paoyin-scene .scene-ojol{
- animation:ojol-arrive 1.65s cubic-bezier(.2,.75,.25,1) 0s both!important;
-}
-@keyframes ojol-arrive{
- 0%{transform:translateX(105%)}
- 78%{transform:translateX(-3%)}
- 100%{transform:translateX(0)}
-}
-.paoyin-scene .scene-barista.is-reacting{
- animation:barista-greet .85s ease-in-out 2!important;
-}
-.paoyin-scene .scene-ojol.is-reacting{
- animation:ojol-greet .75s ease-in-out 2!important;
-}
-@media(max-width:700px){
- .hero{
-  height:calc(100svh - 65px);
-  min-height:calc(100svh - 65px);
-  padding:0;
- }
- .hero-art.paoyin-scene{
-  height:100%;
-  min-height:0;
-  aspect-ratio:auto;
- }
- .paoyin-scene .scene-photo{background-position:center center}
-}
-@media(prefers-reduced-motion:reduce){
- .paoyin-scene .scene-ojol{animation:none!important;transform:none!important}
- .paoyin-scene .scene-barista{transition:none!important}
-}
-
-
-/* Hover/touch reveal interactions requested for the PAOYIN scene */
-.paoyin-scene .scene-welcome,
-.paoyin-scene .scene-menu,
-.paoyin-scene .scene-order,
-.paoyin-scene .scene-ojol{
- opacity:0;
- visibility:hidden;
- transition:opacity .28s ease,visibility .28s ease;
- animation:none!important;
-}
-.paoyin-scene.reveal-welcome .scene-welcome,
-.paoyin-scene.reveal-menu .scene-menu,
-.paoyin-scene.reveal-order .scene-order,
-.paoyin-scene.reveal-ojol .scene-ojol{
- opacity:1;
- visibility:visible;
-}
-.paoyin-scene .scene-barista{
  transition:translate .18s ease-out;
 }
-@media(hover:none){
- .paoyin-scene .scene-hotspot{touch-action:pan-y}
+.paoyin-scene .scene-ojol{
+ animation:none!important;
+ transform:none!important;
+}
+@media(max-width:700px){
+ .hero{height:auto;min-height:0}
+ .hero-art.paoyin-scene{
+  width:100%;
+  max-width:100%;
+  height:auto;
+  aspect-ratio:1921/1080;
+ }
 }
 @media(prefers-reduced-motion:reduce){
- .paoyin-scene .scene-welcome,
- .paoyin-scene .scene-menu,
- .paoyin-scene .scene-order,
- .paoyin-scene .scene-ojol{transition:none!important}
+ .paoyin-scene .scene-barista{transition:none!important}
 }
