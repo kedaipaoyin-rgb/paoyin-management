@@ -1068,3 +1068,6 @@ footer span{color:#FCDE0C!important}
 @media(max-width:700px){
  .cart-panel,.cart-panel.open{height:70dvh!important;max-height:70dvh!important;padding:22px 18px max(18px,env(safe-area-inset-bottom))!important}
 }
+
+/* Remove the decorative circle from product menu photos */
+.menu-art::before{display:none!important;content:none!important}
