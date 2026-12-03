@@ -1076,3 +1076,26 @@ footer span{color:#FCDE0C!important}
 /* Make menu prices easier to scan at a glance */
 .menu-buy b{font-size:15px!important;font-weight:700!important;color:#191916!important;letter-spacing:.2px}
 @media(max-width:700px){.menu-buy b{font-size:13px!important}}
+
+/* PAOYIN customer order tracking */
+#order-tracking-view{position:fixed;inset:0;z-index:10000;overflow:auto;background:#f7f5ee;color:#191916}
+.tracking-shell{max-width:620px;margin:0 auto;padding:22px 16px 40px}
+.tracking-back{border:0;background:transparent;padding:10px 0 18px;font-weight:700;color:#191916}
+.tracking-card{background:#fff;border:1px solid #e7e2d5;border-radius:22px;padding:22px;box-shadow:0 12px 35px rgba(25,25,22,.08)}
+.tracking-eyebrow{font-size:11px;letter-spacing:2px;font-weight:800;color:#8a7b26}
+.tracking-card h1{font-size:26px;line-height:1.2;margin:12px 0}
+.tracking-code{font-size:13px;color:#777}
+.tracking-payment{display:inline-block;background:#fff5bf;border-radius:30px;padding:8px 12px;font-size:12px;font-weight:700}
+.tracking-timeline{margin:26px 0 20px}
+.tracking-step{display:flex;gap:13px;position:relative;min-height:54px;color:#a5a39c;font-size:14px}
+.tracking-step:not(:last-child):before{content:"";position:absolute;left:15px;top:31px;bottom:0;width:2px;background:#e6e3da}
+.tracking-step.done,.tracking-step.current{color:#191916}
+.tracking-dot{z-index:1;display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:50%;background:#eeece5;font-size:12px;font-weight:800}
+.tracking-step.done .tracking-dot{background:#191916;color:#fcde0c}
+.tracking-step.current .tracking-dot{background:#fcde0c;color:#191916;box-shadow:0 0 0 5px #fcde0c44}
+.tracking-step small{display:block;margin-top:3px;color:#9a7c00;font-weight:700}
+.tracking-driver{margin:18px 0;padding:16px;border-radius:14px;background:#fff9d9;border:1px solid #f1df83;font-size:14px}
+.tracking-driver p{margin:7px 0}
+.tracking-updated,.tracking-footnote{font-size:11px;color:#85837c;line-height:1.5}
+.tracking-link{display:block;text-align:center;margin:12px 0}
+@media(max-width:480px){.tracking-card{padding:18px}.tracking-card h1{font-size:23px}}
