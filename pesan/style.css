@@ -948,3 +948,7 @@ footer span{color:#FCDE0C!important}
 
 
 /* Use the supplied yellow PAOYIN logo asset without recoloring it. */
+
+
+/* Short menu descriptions */
+.menu-description{margin:6px 0 12px;color:#5f5a4d;font-size:12px;line-height:1.45;min-height:0}
