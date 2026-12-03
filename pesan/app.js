@@ -71,7 +71,7 @@ $("#checkout-form").addEventListener("submit",async e=>{
   $("#success-code").textContent=result.order_code;
   $("#success-total").textContent=money(result.total);
   const pay=$("#success-payment");
-  const wa=String(publicPaymentInfo.whatsapp||"").replace(/\\D/g,"");
+  const wa=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
   const waLink=wa?'<a class="checkout-button" style="display:block;text-align:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent("Halo PAOYIN, saya sudah transfer untuk pesanan "+result.order_code+".")+'">Konfirmasi via WhatsApp</a>':'';
   pay.innerHTML=publicPaymentInfo.account_number?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.bank_name)+' · '+escapeHtml(publicPaymentInfo.account_name)+'</p><strong>'+escapeHtml(publicPaymentInfo.account_number)+'</strong><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p><small>Jumlah transfer: '+money(result.total)+'</small>'+waLink+'</div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
   $("#success-dialog").showModal();
