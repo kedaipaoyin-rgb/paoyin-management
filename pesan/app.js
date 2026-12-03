@@ -27,7 +27,6 @@ function renderProducts(){
 }
 function renderCart(){
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0);
- $("#cart-count").textContent=itemCount;
  const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0));}
  const total=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
  $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=!cart.length;
@@ -73,7 +72,6 @@ document.addEventListener("click",async e=>{
 });
 $("#product-options-close").addEventListener("click",()=>$("#product-options-dialog").close());
 $("#product-options-form").addEventListener("submit",e=>{e.preventDefault();const product=products.find(x=>x.id===e.currentTarget.dataset.productId);if(!product)return;const data=new FormData(e.currentTarget),options={};(product.variations||[]).forEach((g,i)=>options[g.name]=data.get("variation_"+i));$("#product-options-dialog").close();addConfiguredProduct(product,options)});
-$("#header-cart").addEventListener("click",openCart);
 $("#cart-dock")?.addEventListener("click",openCart);
 $("#close-cart").addEventListener("click",closeCart);
 $("#scrim").addEventListener("click",closeCart);
@@ -127,7 +125,17 @@ document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.add
 let currentSession=null,currentUser=null,customerOrdersTimer=null;
 function renderAccount(){
  const button=$("#account-open");
- if(button)button.innerHTML=currentUser?'<span class="account-status-dot" aria-hidden="true"></span><span>Akun Saya</span>':"Masuk";
+ const avatar=$("#account-avatar"),fallback=$("#account-avatar-fallback"),label=$("#account-button-label");
+ const meta=currentUser?.user_metadata||{};
+ const avatarUrl=meta.avatar_url||meta.picture||"";
+ if(avatar&&fallback){
+  const validAvatar=!!currentUser&&/^https:\/\//i.test(avatarUrl);
+  avatar.hidden=!validAvatar;fallback.hidden=validAvatar;
+  if(validAvatar){if(avatar.src!==avatarUrl)avatar.src=avatarUrl;avatar.onerror=()=>{avatar.hidden=true;fallback.hidden=false}}
+  else avatar.removeAttribute("src");
+ }
+ if(label)label.textContent=currentUser?"Pesanan Saya":"Masuk";
+ if(button)button.setAttribute("aria-label",currentUser?"Buka Pesanan Saya":"Masuk dengan Google");
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
  $("#account-signed-in").hidden=!currentUser;
