@@ -85,45 +85,54 @@ document.querySelectorAll('input[name="fulfillment"]').forEach(el=>el.addEventLi
 }));
 let publicPaymentInfo={};
 async function loadPublicPaymentInfo(){try{const {data,error}=await client.rpc("paoyin_public_payment_info");if(!error&&data)publicPaymentInfo=data}catch(e){console.warn("Info pembayaran belum tersedia",e)}}
-$("#checkout-form").addEventListener("submit",async e=>{
+let pendingCheckout=null;
+$("#checkout-form").addEventListener("submit",e=>{
  e.preventDefault();
- const form=e.currentTarget,button=$("#submit-order"),error=$("#form-error");
+ const form=e.currentTarget,error=$("#form-error");
  error.textContent="";
- if(!currentUser){$("#checkout-dialog").close();$("#account-dialog").showModal();$("#account-error").textContent="Login dengan Google dulu sebelum membuat pesanan.";return}
+ if(!currentUser){$("#checkout-dialog").close();$("#account-dialog").showModal();$("#account-error").textContent="Login dengan Google dulu sebelum melanjutkan pesanan.";return}
  if(!cart.length){error.textContent="Keranjang masih kosong.";return}
  const data=new FormData(form),fulfillment=data.get("fulfillment");
- const items=cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}}));
+ if(fulfillment==="delivery"&&!String(data.get("delivery_address")||"").trim()){error.textContent="Alamat pengantaran wajib diisi.";return}
  const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\\D/g,"");
  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
- if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia. Pesanan belum disimpan.";return}
- // Buka tab kosong langsung dari klik pelanggan agar browser tidak memblokir WhatsApp setelah proses database.
+ if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
+ pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot:cart.map(x=>({...x,options:{...(x.options||{})}})),wa};
+ const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
+ const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div>').join("");
+ $("#payment-total").textContent=money(cart.reduce((sum,x)=>sum+Number(x.price||0)*x.quantity+Number(x.optionsExtra||0),0));
+ $("#payment-accounts").innerHTML=accounts.length?accountCards:'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai melalui WhatsApp.</p>';
+ $("#payment-instructions").textContent=publicPaymentInfo.instructions||"Transfer sesuai total pesanan ke salah satu rekening PAOYIN.";
+ $("#payment-confirm").disabled=false;$("#payment-confirm").textContent="Konfirmasi Pesanan & WhatsApp →";
+ $("#checkout-dialog").close();$("#payment-dialog").showModal();
+});
+$("#payment-close").addEventListener("click",()=>$("#payment-dialog").close());
+$("#payment-confirm").addEventListener("click",async()=>{
+ const button=$("#payment-confirm");
+ if(!pendingCheckout)return;
+ const order=pendingCheckout;
  const waWindow=window.open("about:blank","_blank");
- button.disabled=true;button.textContent="Mengonfirmasi pesanan…";
+ button.disabled=true;button.textContent="Menyimpan pesanan…";
  try{
   const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
-   p_customer_name:data.get("customer_name"),p_customer_phone:data.get("customer_phone"),
-   p_fulfillment:fulfillment,p_delivery_address:data.get("delivery_address")||"",
-   p_customer_notes:data.get("customer_notes")||"",p_items:items
+   p_customer_name:order.customer_name,p_customer_phone:order.customer_phone,
+   p_fulfillment:order.fulfillment,p_delivery_address:order.delivery_address,
+   p_customer_notes:order.customer_notes,p_items:order.items
   });
   if(rpcError)throw rpcError;
-  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
-  const orderLines=cart.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\\n");
-  const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+data.get("customer_name"),"No. HP: "+data.get("customer_phone"),"Pesanan:\\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\\n");
-  const waUrl="https://wa.me/"+wa+"?text="+encodeURIComponent(waMessage);
+  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\\n");
+  const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\\n");
+  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
   if(waWindow&&!waWindow.closed)waWindow.location.href=waUrl;
-  $("#checkout-dialog").close();
-  $("#success-code").textContent=result.order_code;
-  $("#success-total").textContent=money(result.total);
-  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div>').join("");
-  const waLink='<a class="checkout-button" style="display:block;text-align:center;margin-top:14px" target="_blank" rel="noopener" href="'+waUrl+'">Buka WhatsApp PAOYIN</a>';
-  $("#success-payment").innerHTML=accounts.length?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p>'+accountCards+'<small>Jumlah transfer: <b>'+money(result.total)+'</b></small>'+waLink+'<p style="font-size:12px;color:#777;margin-top:10px">Lampirkan bukti transfer di WhatsApp. Pesanan tercatat setelah kamu menekan tombol konfirmasi ini; pastikan lanjut mengirim pesan WhatsApp.</p></div>':'<p>Pesanan tercatat. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>'+waLink;
-  $("#success-dialog").showModal();
-  loadCustomerOrders();
-  cart=[];saveCart();renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
+  $("#payment-dialog").close();
+  $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
+  $("#success-dialog").showModal();loadCustomerOrders();
+  cart=[];saveCart();renderCart();$("#checkout-form").reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
+  pendingCheckout=null;
  }catch(err){
   if(waWindow&&!waWindow.closed)waWindow.close();
-  error.textContent=err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.";
- }finally{button.disabled=false;button.innerHTML='Konfirmasi Pesanan & WhatsApp <span>→</span>'}
+  $("#payment-error").textContent=err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.";
+ }finally{button.disabled=false;button.textContent="Konfirmasi Pesanan & WhatsApp →"}
 });
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
 
