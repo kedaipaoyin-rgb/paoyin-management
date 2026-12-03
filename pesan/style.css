@@ -746,3 +746,48 @@
 @keyframes paoyin-intro-progress{to{transform:scaleX(1)}}
 @keyframes paoyin-intro-exit{to{opacity:0;visibility:hidden;pointer-events:none}}
 @media(prefers-reduced-motion:reduce){.site-intro-screen{animation-duration:.2s;animation-delay:.45s}.site-intro-loader:after{animation-duration:.4s}}
+
+
+/* PAOYIN palette: warm cream, ink black and sunny yellow */
+:root{
+ --ink:#191916;
+ --paper:#f5f0e5;
+ --yellow:#f2c900;
+ --muted:#716b5f;
+ --line:#ded6c5;
+}
+body{background:#f5f0e5;color:#191916}
+.site-header{background:#faf6ed;border-bottom-color:#ded6c5}
+.hero{background:#f2ecdf}
+.intro{background:#f8f3e8;color:#191916}
+.menu-section{background:#f5f0e5}
+.order-strip{background:#191916;color:#f8f3e8}
+footer{background:#eee6d7;color:#29271f}
+.hero h1 em,.section-heading h2 em,.order-strip h2 em{color:#d0a900}
+.primary-link{background:#191916;color:#fff}
+.primary-link span{color:#f2c900}
+.header-cart{border-color:#191916;color:#191916}
+.header-cart b{background:#f2c900;color:#191916}
+.category{border-color:#c9bea9;color:#39352d;background:transparent}
+.category.active{background:#191916;border-color:#191916;color:#f5f0e5}
+.menu-art{background:#eee5d4}
+.menu-buy{border-top-color:#d9cfbd}
+.add-button{border-color:#191916;color:#191916}
+.add-button:hover,.add-button:focus-visible{background:#f2c900;color:#191916;border-color:#191916}
+.menu-section::before{content:none!important;display:none!important}
+.hero-copy>.eyebrow{display:none!important}
+.hero-frame{
+ display:block;
+ width:clamp(86px,10vw,132px);
+ height:clamp(24px,3vw,34px);
+ border:2px solid #191916;
+ margin:0 0 9px;
+ background:transparent;
+}
+.site-intro-screen{background:#f5f0e5;color:#191916}
+.site-intro-loader{background:#ded6c5}
+.site-intro-loader:after{background:#191916}
+.payment-instruction{background:#f8f3e8;border-color:#ded6c5}
+@media(max-width:700px){
+ .hero-frame{width:92px;height:25px;border-width:2px;margin-bottom:5px}
+}
