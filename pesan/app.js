@@ -175,7 +175,7 @@ async function loadCustomerOrders(){
  host.innerHTML=data.map(order=>{
   const canCancel=["Baru","Dikonfirmasi","Disiapkan"].includes(order.status)&&!order.cancel_requested_at;
   const cancellation=order.status==="Dibatalkan"?'<p class="customer-cancel-note">Pesanan ini sudah dibatalkan.</p>':order.cancel_requested_at?'<p class="customer-cancel-note">Permintaan pembatalan sedang ditinjau PAOYIN.</p>':canCancel?'<button class="customer-cancel-button" type="button" data-cancel-order="'+escapeHtml(order.id)+'" data-cancel-status="'+escapeHtml(order.status)+'">Batalkan Pesanan</button>':"";
-  const canDelete=order.status==="Dibatalkan"&&order.payment_status==="Belum dibayar";
+  const canDelete=order.status==="Dibatalkan"&&["Belum dibayar","Dikembalikan"].includes(order.payment_status);
   const deletion=canDelete?'<button class="customer-delete-button" type="button" data-delete-order="'+escapeHtml(order.id)+'">Hapus Pesanan</button>':"";
   const refund=order.status==="Dibatalkan"&&order.payment_status==="Lunas"?'<p class="customer-cancel-note">Pembayaran sudah diterima. Hubungi PAOYIN untuk pengembalian dana.</p>':"";
   return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
@@ -201,7 +201,7 @@ async function cancelCustomerOrder(orderId,status){
 async function deleteCancelledCustomerOrder(orderId){
  if(!currentUser)return;
  if(!window.confirm("Hapus pesanan yang dibatalkan ini secara permanen? Data pesanan tidak bisa dikembalikan."))return;
- const {data,error}=await client.from("paoyin_online_orders").delete().eq("id",orderId).eq("customer_user_id",currentUser.id).eq("status","Dibatalkan").eq("payment_status","Belum dibayar").is("recorded_sale_id",null).select("id").maybeSingle();
+ const {data,error}=await client.from("paoyin_online_orders").delete().eq("id",orderId).eq("customer_user_id",currentUser.id).eq("status","Dibatalkan").in("payment_status",["Belum dibayar","Dikembalikan"]).is("recorded_sale_id",null).select("id").maybeSingle();
  if(error){alert("Pesanan belum berhasil dihapus: "+error.message);return}
  if(!data){alert("Pesanan tidak bisa dihapus. Pastikan statusnya Dibatalkan dan belum ada pembayaran yang diverifikasi.");await loadCustomerOrders();return}
  await loadCustomerOrders();
