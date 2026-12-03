@@ -1163,3 +1163,27 @@ footer span{color:#FCDE0C!important}
  .account-open{min-height:39px!important;gap:7px!important;padding:3px 11px 3px 4px!important;font-size:11px!important}
  .account-avatar-wrap{width:30px!important;height:30px!important;flex-basis:30px!important}
 }
+
+
+/* Center payment actions and give the confirmation button a capsule shape */
+#payment-accounts .copy-account{
+ display:block!important;
+ width:max-content!important;
+ max-width:100%!important;
+ margin:12px auto 0!important;
+ text-align:center!important;
+ border-radius:999px!important;
+ padding:9px 18px!important;
+}
+#payment-confirm{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ text-align:center!important;
+ width:100%!important;
+ min-height:50px!important;
+ padding:14px 20px!important;
+ border-radius:999px!important;
+ gap:0!important;
+}
+#payment-confirm:disabled{opacity:.65;cursor:wait}
