@@ -195,7 +195,14 @@ if(scene){
   panX=Math.max(maxPan,Math.min(0,dragStartPan+delta));
   stage.style.transform="translateX("+panX+"px)";
   const progress=maxPan===0?0:Math.abs(panX/maxPan);
-  scene.style.setProperty("--pointer-x",((progress-.5)*scene.clientWidth*.12)+"px");
+  // Barista menyusuri area kiri-kanan mengikuti posisi panorama, dengan batas gerak yang jelas.
+  const baristaTravel=(progress-.5)*scene.clientWidth*.76;
+  scene.style.setProperty("--pointer-x",baristaTravel.toFixed(1)+"px");
+  // Properti kedai dan ojol muncul ketika area masing-masing masuk ke bidang pandang.
+  scene.classList.toggle("reveal-welcome",progress>=.04&&progress<=.48);
+  scene.classList.toggle("reveal-menu",progress>=.28&&progress<=.82);
+  scene.classList.toggle("reveal-order",progress>=.58);
+  scene.classList.toggle("reveal-ojol",progress>=.76);
  };
  const stopPan=event=>{
   if(!pointerDown)return;
@@ -207,7 +214,7 @@ if(scene){
   }
   dragging=false;
   scene.classList.remove("is-panning");
-  if(event.pointerType==="touch")scene.style.setProperty("--pointer-x","0px");
+
  };
  if(stage){
   sizePanorama();
