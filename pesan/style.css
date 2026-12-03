@@ -368,3 +368,34 @@
   pointer-events:none;
  }
 }
+
+
+/* Mobile: signage and delivery rider are revealed by panorama position; barista follows the full swipe range. */
+@media(max-width:700px){
+ .paoyin-scene .scene-barista{
+  animation:none!important;
+  transform:none!important;
+  translate:var(--pointer-x,0px) 0!important;
+  transition:translate .07s linear!important;
+  will-change:translate;
+ }
+ .paoyin-scene .scene-welcome,
+ .paoyin-scene .scene-menu,
+ .paoyin-scene .scene-order,
+ .paoyin-scene .scene-ojol{
+  animation:none!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  transition:opacity .28s ease,visibility 0s linear .28s!important;
+ }
+ .paoyin-scene.reveal-welcome .scene-welcome,
+ .paoyin-scene.reveal-menu .scene-menu,
+ .paoyin-scene.reveal-order .scene-order,
+ .paoyin-scene.reveal-ojol .scene-ojol{
+  opacity:1!important;
+  visibility:visible!important;
+  transition:opacity .28s ease,visibility 0s!important;
+ }
+ .paoyin-scene .scene-ojol{translate:110% 0!important}
+ .paoyin-scene.reveal-ojol .scene-ojol{translate:0 0!important}
+}
