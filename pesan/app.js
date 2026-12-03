@@ -107,14 +107,14 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
 if(scene){
  let moveFrame=0;
  scene.addEventListener("pointermove",event=>{
-  if(event.pointerType==="touch")return;
   if(moveFrame)return;
+  const clientX=event.clientX;
   moveFrame=requestAnimationFrame(()=>{
    const rect=scene.getBoundingClientRect();
-   const x=(event.clientX-rect.left)/rect.width-.5;
-   const y=(event.clientY-rect.top)/rect.height-.5;
-   scene.style.setProperty("--pointer-x",(x*8).toFixed(2)+"px");
-   scene.style.setProperty("--pointer-y",(y*5).toFixed(2)+"px");
+   const x=(clientX-rect.left)/rect.width-.5;
+   // Barista mengikuti gerakan mendatar mouse maupun sentuhan layar HP.
+   scene.style.setProperty("--pointer-x",(x*34).toFixed(2)+"px");
+   scene.style.setProperty("--pointer-y","0px");
    moveFrame=0;
   });
  });
@@ -122,4 +122,19 @@ if(scene){
   scene.style.setProperty("--pointer-x","0px");
   scene.style.setProperty("--pointer-y","0px");
  });
+ const welcomeZone=scene.querySelector(".hotspot-welcome");
+ const menuZone=scene.querySelector(".hotspot-menu");
+ const reveal=(zone,classes)=>{
+  if(!zone)return;
+  const show=()=>classes.forEach(name=>scene.classList.add(name));
+  const hide=()=>classes.forEach(name=>scene.classList.remove(name));
+  zone.addEventListener("pointerenter",show);
+  zone.addEventListener("pointerleave",hide);
+  zone.addEventListener("focus",show);
+  zone.addEventListener("blur",hide);
+ };
+ reveal(welcomeZone,["reveal-welcome"]);
+ // Saat area tulisan MENU disentuh/diarahkan, papan menu, papan order online,
+ // dan pengantar PAOYIN muncul bersama.
+ reveal(menuZone,["reveal-menu","reveal-order","reveal-ojol"]);
 }
