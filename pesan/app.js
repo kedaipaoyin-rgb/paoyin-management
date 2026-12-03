@@ -11,7 +11,7 @@ function renderCategories(){
 }
 function renderProducts(){
  const visible=category==="Semua"?products:products.filter(p=>(p.category||"Lainnya")===category);
- $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+'"><div class="mini-cup">P.</div><span class="art-category">'+escapeHtml(p.category||"PAOYIN")+'</span></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3><div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'">+</button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
+ $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+(p.image_url?';background-image:url('+escapeHtml(p.image_url)+');background-size:cover;background-position:center':'')+'"><div class="mini-cup" '+(p.image_url?'hidden':'')+'>P.</div><span class="art-category">'+escapeHtml(p.category||"PAOYIN")+'</span></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3><div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'">+</button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
 }
 function renderCart(){
  $("#cart-count").textContent=cart.reduce((n,x)=>n+x.quantity,0);
@@ -50,6 +50,8 @@ document.querySelectorAll('input[name="fulfillment"]').forEach(el=>el.addEventLi
  $("#address-label").hidden=!delivery;
  $("#address-label textarea").required=delivery;
 }));
+let publicPaymentInfo={};
+async function loadPublicPaymentInfo(){try{const {data,error}=await client.rpc("paoyin_public_payment_info");if(!error&&data)publicPaymentInfo=data}catch(e){console.warn("Info pembayaran belum tersedia",e)}}
 $("#checkout-form").addEventListener("submit",async e=>{
  e.preventDefault();
  const form=e.currentTarget,button=$("#submit-order"),error=$("#form-error");
@@ -68,13 +70,15 @@ $("#checkout-form").addEventListener("submit",async e=>{
   $("#checkout-dialog").close();
   $("#success-code").textContent=result.order_code;
   $("#success-total").textContent=money(result.total);
+  const pay=$("#success-payment");
+  pay.innerHTML=publicPaymentInfo.account_number?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.bank_name)+' · '+escapeHtml(publicPaymentInfo.account_name)+'</p><strong>'+escapeHtml(publicPaymentInfo.account_number)+'</strong><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p><small>Jumlah transfer: '+money(result.total)+'</small></div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
   $("#success-dialog").showModal();
   cart=[];renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
  }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
  finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
 });
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
-renderCart();loadMenu();
+renderCart();loadMenu();loadPublicPaymentInfo();
 
 const sceneMessages={
  welcome:"Hai! Selamat datang di PAOYIN. Senang kamu mampir! 👋",
