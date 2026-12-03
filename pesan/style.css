@@ -683,3 +683,4 @@
 .icon-button::before,.icon-button::after{content:"";position:absolute;width:14px;height:1.5px;background:currentColor;transform:rotate(45deg)}
 .icon-button::after{transform:rotate(-45deg)}
 @media(max-width:700px){.header-cart{gap:7px;padding:7px 11px}.header-cart svg{width:16px;height:16px}}
+.order-options article>.order-option-icon{display:grid;place-items:center;width:42px;height:42px;margin:0 0 13px;border:1px solid #6b6657;border-radius:50%;color:var(--yellow)}.order-option-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
