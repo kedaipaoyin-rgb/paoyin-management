@@ -417,3 +417,254 @@
 .order-choice:hover,.order-choice:focus-visible{background:var(--yellow);color:#211d18;outline:none}
 .order-choice span{font-size:15px}
 @media(max-width:700px){.order-strip{grid-template-columns:1fr;gap:28px;padding:48px 7%}.order-options{grid-template-columns:1fr;gap:24px}.order-choice{min-height:42px}}
+
+
+/* PAOYIN visual refinement — editorial storefront and sculpted menu presentation */
+@media (min-width: 701px){
+  .hero{
+    position:relative;
+    isolation:isolate;
+    display:grid;
+    place-items:center;
+    min-height:0;
+    padding:34px 0;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 8% 18%, rgba(224,190,104,.18), transparent 28%),
+      radial-gradient(ellipse at 92% 82%, rgba(115,132,94,.14), transparent 30%),
+      #eee9dc;
+  }
+  .hero::before,.hero::after{
+    position:absolute;
+    z-index:0;
+    top:50%;
+    width:clamp(110px,10vw,190px);
+    color:#71654c;
+    pointer-events:none;
+    text-align:center;
+    font-family:var(--serif);
+  }
+  .hero::before{
+    content:"PAOYIN\\A COFFEE & GOOD MOOD\\A ✳";
+    white-space:pre;
+    left:2.5%;
+    transform:translateY(-50%) rotate(-7deg);
+    font-size:clamp(14px,1.45vw,23px);
+    line-height:1.8;
+    letter-spacing:2px;
+    opacity:.82;
+  }
+  .hero::after{
+    content:"A LITTLE PAUSE\\A\\A FRESHLY MADE\\A JUST FOR YOU";
+    white-space:pre;
+    right:2.5%;
+    transform:translateY(-50%) rotate(7deg);
+    font-size:clamp(10px,1vw,15px);
+    line-height:2.2;
+    letter-spacing:2.5px;
+    opacity:.72;
+  }
+  .hero-art.paoyin-scene{
+    position:relative;
+    z-index:1;
+    width:min(86vw,calc((100svh - 130px)*1.7787));
+    max-width:100%;
+    border-radius:3px;
+    box-shadow:0 28px 70px rgba(49,39,20,.16);
+  }
+}
+
+/* Menu cards are no longer rigid boxes: product artwork leads, details stay editorial. */
+.menu-section{
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 92% 12%,rgba(224,190,104,.10),transparent 25%),
+    #f8f7f2;
+}
+.menu-section::before{
+  content:"PAOYIN · MADE FRESH";
+  position:absolute;
+  top:54px;
+  right:8%;
+  color:#a59b83;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:3px;
+  writing-mode:vertical-rl;
+  opacity:.7;
+  pointer-events:none;
+}
+.section-heading{position:relative;z-index:1;margin-bottom:38px}
+.section-heading h2{letter-spacing:-1.5px}
+.category-list{gap:10px;margin-bottom:34px}
+.category{
+  border-color:#d7d0c0;
+  color:#625b4d;
+  background:rgba(255,255,255,.42);
+  padding:11px 19px;
+  transition:background .22s,border-color .22s,transform .22s;
+}
+.category:hover{transform:translateY(-2px);border-color:#9c8750}
+.category.active{background:#26251f;border-color:#26251f;color:#f7e7a0}
+.menu-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  column-gap:clamp(18px,2.2vw,34px);
+  row-gap:42px;
+  align-items:start;
+}
+.menu-card{
+  min-width:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  transition:transform .28s ease;
+}
+.menu-card:hover{
+  transform:translateY(-7px);
+  box-shadow:none;
+}
+.menu-art{
+  height:auto;
+  aspect-ratio:4/4.45;
+  margin:0 0 17px;
+  isolation:isolate;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  border-radius:46% 46% 9px 9px;
+  background:linear-gradient(145deg,#e9e4d7,#dcd7c8);
+  box-shadow:inset 0 0 0 1px rgba(89,76,48,.07);
+}
+.menu-card:nth-child(4n+2) .menu-art{
+  border-radius:9px 46% 9px 9px;
+  background:linear-gradient(145deg,#e9e3d6,#d9d1bd);
+}
+.menu-card:nth-child(4n+3) .menu-art{
+  border-radius:46% 9px 46% 9px;
+  background:linear-gradient(145deg,#e4e7dc,#d1d8ca);
+}
+.menu-card:nth-child(4n+4) .menu-art{
+  border-radius:9px 46% 9px 46%;
+  background:linear-gradient(145deg,#eee2d2,#dfcdb8);
+}
+.menu-art::before{
+  z-index:-1;
+  width:74%;
+  height:auto;
+  aspect-ratio:1;
+  right:-8%;
+  top:-7%;
+  border:1px solid rgba(112,91,47,.18);
+  background:rgba(248,239,210,.48);
+  opacity:1;
+  transition:transform .45s ease;
+}
+.menu-card:hover .menu-art::before{transform:scale(1.12) translate(-5px,5px)}
+.menu-art::after{
+  content:"FRESH DAILY";
+  position:absolute;
+  top:15px;
+  left:15px;
+  color:#756b57;
+  font-size:7px;
+  font-weight:800;
+  letter-spacing:2px;
+}
+.menu-art .mini-cup{
+  width:clamp(76px,7vw,112px);
+  height:auto;
+  aspect-ratio:.68;
+  margin-top:12px;
+  border-radius:8px 8px 22px 22px;
+  clip-path:polygon(2% 0,98% 0,83% 100%,17% 100%);
+  background:linear-gradient(105deg,#eee8d8 0%,#fffdf5 48%,#d9cfb8 100%);
+  color:#514735;
+  font-family:var(--serif);
+  font-size:clamp(14px,1.35vw,21px);
+  letter-spacing:1px;
+  box-shadow:0 18px 24px rgba(45,36,20,.16);
+  transition:transform .35s ease;
+}
+.menu-card:hover .mini-cup{transform:translateY(-5px) rotate(-4deg)}
+.menu-art .mini-cup::before{
+  top:0;
+  width:104%;
+  height:11px;
+  background:#34332d;
+  border-radius:50%;
+}
+.menu-art .art-category{
+  left:16px;
+  bottom:14px;
+  color:#665c49;
+  font-size:7px;
+  letter-spacing:2px;
+}
+.menu-info{padding:0 2px}
+.menu-info small{
+  color:#948a76;
+  font-size:8px;
+  letter-spacing:2px;
+}
+.menu-info h3{
+  min-height:0;
+  margin:7px 0 13px;
+  color:#28261f;
+  font:600 clamp(16px,1.45vw,21px)/1.25 var(--serif);
+}
+.menu-buy{
+  padding-top:11px;
+  border-top:1px solid #e3ded2;
+}
+.menu-buy b{
+  color:#4a4335;
+  font-size:12px;
+  letter-spacing:.3px;
+}
+.add-button{
+  width:35px;
+  height:35px;
+  border:1px solid #b9a66e;
+  border-radius:50%;
+  background:transparent;
+  color:#51452b;
+  font-size:19px;
+  line-height:1;
+  transition:background .2s,color .2s,transform .2s,border-color .2s;
+}
+.add-button:hover,.add-button:focus-visible{
+  background:#26251f;
+  color:#f7e7a0;
+  border-color:#26251f;
+  transform:rotate(90deg);
+  outline:none;
+}
+.loading,.empty-menu{
+  border:1px dashed #d7d0c0;
+  border-radius:18px;
+  background:rgba(255,255,255,.45);
+}
+@media(max-width:1000px) and (min-width:701px){
+  .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero::before{left:1%;width:100px}
+  .hero::after{right:1%;width:100px}
+  .hero-art.paoyin-scene{width:min(84vw,calc((100svh - 120px)*1.7787))}
+}
+@media(max-width:700px){
+  .hero::before,.hero::after,.menu-section::before{display:none}
+  .menu-section{padding:58px 17px 65px}
+  .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:27px 12px}
+  .menu-art{aspect-ratio:4/4.25;margin-bottom:12px}
+  .menu-art .mini-cup{width:70px}
+  .menu-info{padding:0 1px}
+  .menu-info h3{font-size:15px;min-height:0;margin:6px 0 10px}
+  .menu-info small{font-size:7px}
+  .menu-buy{padding-top:9px}
+  .add-button{width:32px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+  .menu-card,.menu-art::before,.menu-art .mini-cup,.add-button,.category{transition:none!important}
+}
