@@ -786,3 +786,26 @@ footer{background:#eee6d7;color:#29271f}
 @media(max-width:700px){
  .hero-frame{width:92px;height:25px;border-width:2px;margin-bottom:5px}
 }
+
+/* Final desktop scene sizing: one centered illustration, original 1921:1080 ratio */
+@media (min-width:701px){
+  .hero{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    place-items:center!important;
+    padding:0!important;
+    min-height:0!important;
+  }
+  .hero-copy{display:none!important}
+  .hero::before,.hero::after{display:none!important}
+  .hero-art.paoyin-scene{
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    max-width:none!important;
+    height:auto!important;
+    min-height:0!important;
+    aspect-ratio:1921/1080!important;
+    margin:0!important;
+  }
+}
