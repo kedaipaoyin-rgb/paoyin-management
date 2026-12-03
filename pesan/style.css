@@ -331,3 +331,9 @@
  .paoyin-scene .scene-hotspot{touch-action:pan-y}
 }
 @media(prefers-reduced-motion:reduce){.paoyin-scene .scene-stage{animation:none!important;transform:none!important}.paoyin-scene .scene-barista{animation:none!important}}
+
+/* Mobile panorama is controlled by the visitor's finger, never autoplay */
+@media(max-width:700px){
+ .paoyin-scene .scene-stage{animation:none!important;transform:translateX(0);transition:none!important;touch-action:pan-y;cursor:grab}
+ .paoyin-scene.is-panning .scene-stage{cursor:grabbing}
+}
