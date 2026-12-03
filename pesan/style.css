@@ -718,3 +718,31 @@
   .hero{padding:0}
   .hero-art.paoyin-scene{position:relative;width:100%;height:clamp(520px,78svh,760px);min-height:520px;aspect-ratio:auto;overflow:hidden;margin:0;border-radius:0}
 }
+
+
+/* PAOYIN ordering refinements */
+.hero-copy>.eyebrow{display:inline-flex;align-items:center;padding:9px 12px;border:1px solid #171714;color:#171714;background:transparent}
+.site-header .wordmark{gap:12px;font-size:18px}
+.site-header .wordmark img{width:46px;height:46px}
+.wordmark small{font-size:8px}
+.intro h2{font:700 clamp(30px,4vw,46px)/1.1 var(--serif);margin:24px 0 0;color:#24231f}
+.intro p{margin-top:16px}
+.menu-art::after{content:none!important;display:none!important}
+.menu-art .art-category{display:none!important}
+@media(max-width:700px){
+ .site-header .wordmark{font-size:15px;gap:9px}
+ .site-header .wordmark img{width:39px;height:39px}
+ .wordmark small{font-size:7px}
+ .hero-copy>.eyebrow{padding:8px 10px;font-size:8px;letter-spacing:1.8px}
+ .intro h2{font-size:30px;margin-top:17px}
+}
+.site-intro-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#f6f3e9;color:#1b1b19;text-align:center;animation:paoyin-intro-exit .55s ease 1.45s forwards}
+.site-intro-inner{display:flex;flex-direction:column;align-items:center;padding:24px;gap:17px}
+.site-intro-inner>img{width:clamp(76px,10vw,112px);height:auto;object-fit:contain}
+.site-intro-eyebrow{font:800 9px/1.5 "DM Sans",Arial,sans-serif;letter-spacing:2.5px;color:#665d48}
+.site-intro-inner>p{margin:0;font:600 clamp(20px,3vw,28px)/1.35 var(--serif);max-width:360px}
+.site-intro-loader{display:block;width:110px;height:2px;margin-top:9px;background:#ded8c8;overflow:hidden;position:relative}
+.site-intro-loader:after{content:"";position:absolute;inset:0;background:#1b1b19;transform:scaleX(.28);transform-origin:left;animation:paoyin-intro-progress 1.35s ease forwards}
+@keyframes paoyin-intro-progress{to{transform:scaleX(1)}}
+@keyframes paoyin-intro-exit{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){.site-intro-screen{animation-duration:.2s;animation-delay:.45s}.site-intro-loader:after{animation-duration:.4s}}
