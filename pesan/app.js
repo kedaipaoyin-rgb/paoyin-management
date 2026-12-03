@@ -161,37 +161,46 @@ if(scene){
  }
  const stage=scene.querySelector(".scene-stage");
  const mobileQuery=window.matchMedia("(max-width:700px)");
- let cycleTimers=[];
- const clearSceneCycle=()=>{cycleTimers.forEach(clearTimeout);cycleTimers=[];};
- const schedule=(fn,delay)=>cycleTimers.push(window.setTimeout(fn,delay));
+ let panX=0, dragStartX=0, dragStartPan=0, dragging=false;
  const sizePanorama=()=>{
-  if(!stage||!mobileQuery.matches)return;
+  if(!stage)return;
+  if(!mobileQuery.matches){
+   stage.style.width="100%";
+   stage.style.transform="translateX(0)";
+   scene.style.touchAction="";
+   return;
+  }
   const width=scene.clientHeight*(1921/1080);
   stage.style.width=width+"px";
-  stage.style.setProperty("--pan-end",Math.min(0,scene.clientWidth-width)+"px");
+  panX=Math.max(scene.clientWidth-width,Math.min(0,panX));
+  stage.style.transform="translateX("+panX+"px)";
+  scene.style.touchAction="pan-y";
  };
- const runMobileScene=()=>{
-  clearSceneCycle();
-  if(!mobileQuery.matches||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  scene.classList.remove("reveal-welcome","reveal-menu","reveal-order","reveal-ojol");
-  scene.classList.add("reveal-welcome");
-  schedule(()=>scene.classList.remove("reveal-welcome"),3000);
-  schedule(()=>{
-   scene.classList.add("reveal-order","reveal-ojol");
-   showSceneMessage("order");
-  },5600);
-  schedule(()=>scene.classList.remove("reveal-order","reveal-ojol"),9500);
-  schedule(runMobileScene,14000);
+ const movePanorama=event=>{
+  if(!dragging||!mobileQuery.matches)return;
+  const maxPan=Math.min(0,scene.clientWidth-stage.offsetWidth);
+  panX=Math.max(maxPan,Math.min(0,dragStartPan+(event.clientX-dragStartX)));
+  stage.style.transform="translateX("+panX+"px)";
+  const progress=maxPan===0?0:Math.abs(panX/maxPan);
+  scene.style.setProperty("--pointer-x",((progress-.5)*scene.clientWidth*.12)+"px");
  };
  if(stage){
   sizePanorama();
-  if(mobileQuery.matches)runMobileScene();
-  window.addEventListener("resize",()=>{sizePanorama();if(mobileQuery.matches&&!cycleTimers.length)runMobileScene()});
-  mobileQuery.addEventListener?.("change",()=>{
-   clearSceneCycle();
-   scene.classList.remove("reveal-welcome","reveal-menu","reveal-order","reveal-ojol");
-   sizePanorama();
-   if(mobileQuery.matches)runMobileScene();
+  scene.addEventListener("pointerdown",event=>{
+   if(!mobileQuery.matches||event.target.closest(".scene-hotspot"))return;
+   dragging=true;dragStartX=event.clientX;dragStartPan=panX;
+   scene.classList.add("is-panning");
+   scene.setPointerCapture?.(event.pointerId);
   });
+  scene.addEventListener("pointermove",movePanorama,{passive:true});
+  const stopPan=event=>{
+   if(!dragging)return;
+   dragging=false;scene.classList.remove("is-panning");
+   if(event.pointerType==="touch")scene.style.setProperty("--pointer-x","0px");
+  };
+  scene.addEventListener("pointerup",stopPan);
+  scene.addEventListener("pointercancel",stopPan);
+  window.addEventListener("resize",sizePanorama);
+  mobileQuery.addEventListener?.("change",()=>{panX=0;sizePanorama()});
  }
 }
