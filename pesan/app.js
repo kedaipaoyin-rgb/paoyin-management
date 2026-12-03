@@ -103,7 +103,7 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
  const type=button.dataset.scene;
  showSceneMessage(type);
  if(window.matchMedia("(max-width:700px)").matches&&scene){
-  const names=type==="welcome"?["reveal-welcome"]:type==="menu"?["reveal-menu"]:type==="order"?["reveal-order","reveal-ojol"]:type==="ojol"?["reveal-ojol"]:[];
+  const names=type==="welcome"?["reveal-welcome"]:type==="menu"?["reveal-menu"]:type==="order"?["reveal-order"]:type==="ojol"?["reveal-ojol"]:[];
   const all=["reveal-welcome","reveal-menu","reveal-order","reveal-ojol"];
   scene.classList.remove(...all);names.forEach(name=>scene.classList.add(name));
   window.clearTimeout(scene._touchRevealTimer);
@@ -202,7 +202,7 @@ if(scene){
   scene.classList.toggle("reveal-welcome",progress>=.04&&progress<=.48);
   scene.classList.toggle("reveal-menu",progress>=.28&&progress<=.82);
   scene.classList.toggle("reveal-order",progress>=.58);
-  scene.classList.toggle("reveal-ojol",progress>=.76);
+  // Ojol menjadi penutup: masuk saat panorama hampir mencapai ujung kanan.\n  scene.classList.toggle("reveal-ojol",progress>=.92);
  };
  const stopPan=event=>{
   if(!pointerDown)return;
