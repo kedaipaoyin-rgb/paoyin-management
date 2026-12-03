@@ -102,6 +102,13 @@ function showSceneMessage(type){
 document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListener("click",()=>{
  const type=button.dataset.scene;
  showSceneMessage(type);
+ if(window.matchMedia("(max-width:700px)").matches&&scene){
+  const names=type==="welcome"?["reveal-welcome"]:type==="menu"?["reveal-menu"]:type==="order"?["reveal-order","reveal-ojol"]:type==="ojol"?["reveal-ojol"]:[];
+  const all=["reveal-welcome","reveal-menu","reveal-order","reveal-ojol"];
+  scene.classList.remove(...all);names.forEach(name=>scene.classList.add(name));
+  window.clearTimeout(scene._touchRevealTimer);
+  scene._touchRevealTimer=window.setTimeout(()=>scene.classList.remove(...all),3000);
+ }
  if(type==="menu"||type==="order")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 if(scene){
