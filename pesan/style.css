@@ -809,3 +809,9 @@ footer{background:#eee6d7;color:#29271f}
     margin:0 auto!important;
   }
 }
+
+
+/* Desktop: dark ink backdrop in the empty space around the centered illustration */
+@media (min-width:701px){
+  .hero{background:#22231c!important;}
+}
