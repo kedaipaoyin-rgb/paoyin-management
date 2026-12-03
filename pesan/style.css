@@ -436,16 +436,6 @@
     letter-spacing:2px;
     opacity:.82;
   }
-  .hero::after{
-    content:"A LITTLE PAUSE\\A\\A FRESHLY MADE\\A JUST FOR YOU";
-    white-space:pre;
-    right:2.5%;
-    transform:translateY(-50%) rotate(7deg);
-    font-size:clamp(10px,1vw,15px);
-    line-height:2.2;
-    letter-spacing:2.5px;
-    opacity:.72;
-  }
   .hero-art.paoyin-scene{
     position:relative;
     z-index:1;
