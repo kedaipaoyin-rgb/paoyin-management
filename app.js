@@ -760,7 +760,7 @@ async function pesanan(){
   const options=statuses.map(st=>'<option value="'+st+'" '+(o.status===st?'selected':'')+'>'+st+'</option>').join('');
   const paymentOptions=['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].map(st=>'<option value="'+st+'" '+((o.payment_status||'Belum dibayar')===st?'selected':'')+'>'+st+'</option>').join('');
   const recordButton=o.recorded_sale_id?'<small class="muted">Tercatat '+esc(o.recorded_sale_id)+'</small>':(o.status==='Selesai'&&o.payment_status==='Lunas'?'<button class="btn dark" onclick="catatPenjualanOnline(\''+o.id+'\')">Catat penjualan</button>':'');
-  const driverInfo=o.fulfillment==='delivery'?'<div class="muted">'+esc([o.driver_service,o.driver_name,o.driver_vehicle].filter(Boolean).join(' · ')||'Info driver belum diisi')+'</div><button class="btn" type="button" onclick="editOnlineDriverInfo(\''+o.id+'\')">'+(o.driver_name?'Ubah info driver':'Isi info driver')+'</button>':'';
+  const driverInfo=o.fulfillment==='delivery'?'<div class="muted">'+esc([o.driver_service,o.driver_name,o.driver_vehicle].filter(Boolean).join(' · ')||'Info driver belum diisi')+'</div><button class="btn" type="button" onclick="editOnlineDriverInfo(\''+o.id+'\')">'+(o.driver_name?'Ubah info pengantar':'Isi info pengantar')+'</button>':'';
   return '<tr><td><b>'+esc(o.order_code)+'</b><div class="muted">'+esc(when)+'</div></td><td><b>'+esc(o.customer_name)+'</b><div>'+esc(o.customer_phone)+'</div><div class="muted">'+esc(o.customer_notes||'')+'</div></td><td>'+fulfillment+detail+'</td><td>'+items+'</td><td><b>'+money(o.total)+'</b></td><td><select class="field" onchange="updateOnlinePaymentStatus(\''+o.id+'\',this.value)">'+paymentOptions+'</select><small>'+esc(o.payment_method||'Transfer bank')+'</small></td><td><select class="field" style="min-width:145px" onchange="updateOnlineOrderStatus(\''+o.id+'\',this.value)">'+options+'</select>'+driverInfo+recordButton+'</td></tr>';
  }).reverse());
  if(!(data||[]).length)target.innerHTML=note('Belum ada pesanan pelanggan.');
@@ -777,10 +777,10 @@ async function editOnlineDriverInfo(orderId){
  const {data:o,error}=await cloud.from('paoyin_online_orders').select('driver_service,driver_name,driver_vehicle,driver_phone,delivery_eta,delivery_note').eq('id',orderId).single();
  if(error||!o)return alert('Data pesanan tidak ditemukan.');
  const ask=(label,value)=>{const v=prompt(label,value||'');return v===null?null:v.trim()};
- const service=ask('Layanan ojek online (Grab / Gojek / lainnya)',o.driver_service);if(service===null)return;
- const name=ask('Nama driver',o.driver_name);if(name===null)return;
- const vehicle=ask('Nomor kendaraan / plat nomor',o.driver_vehicle);if(vehicle===null)return;
- const phone=ask('Nomor telepon driver (opsional)',o.driver_phone);if(phone===null)return;
+ const service=ask('Metode pengantaran (ketik salah satu: Grab, Gojek, atau Kurir PAOYIN)',o.driver_service);if(service===null)return;
+ const name=ask('Nama pengantar / kurir PAOYIN',o.driver_name);if(name===null)return;
+ const vehicle=ask('Nomor kendaraan / plat nomor (jika ada)',o.driver_vehicle);if(vehicle===null)return;
+ const phone=ask('Nomor telepon pengantar (opsional)',o.driver_phone);if(phone===null)return;
  const eta=ask('Estimasi tiba (contoh: 15–20 menit)',o.delivery_eta);if(eta===null)return;
  const note=ask('Catatan untuk pelanggan (opsional)',o.delivery_note);if(note===null)return;
  if(!service||!name||!vehicle)return alert('Layanan, nama driver, dan nomor kendaraan wajib diisi.');
