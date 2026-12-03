@@ -729,26 +729,22 @@ async function setReviewStatus(reviewId,status){
  await ulasan();
 }
 async function kontenwebsite(){
- app.innerHTML=note('Hanya tulisan utama PAOYIN yang bisa diedit di sini. Perubahan tersimpan ke website pemesanan.')+
- '<form id="site-content-form"><div class="panel"><h2>Cerita PAOYIN</h2><div class="entry-form"><label>Tulisan kecil di atas judul Cerita Kami</label><input class="field" name="introEyebrow" maxlength="140" placeholder="Contoh: CERITA PAOYIN"><label>Isi bagian Cerita Kami</label><textarea class="field" name="introText" rows="5" maxlength="1000" placeholder="Tuliskan cerita atau kata-kata tentang PAOYIN…"></textarea></div></div><div class="panel"><h2>Pembuka Website</h2><div class="entry-form"><label>Tulisan pembuka / loading</label><input class="field" name="loadingEyebrow" maxlength="140" placeholder="Contoh: Lagi banyak kerjaan ya?"><p class="muted">Berbeda dari sapaan karakter barista yang muncul di ilustrasi.</p><label>Sapaan karakter barista</label><textarea class="field" name="sceneWelcome" rows="3" maxlength="500" placeholder="Contoh: Hai! Selamat datang di PAOYIN 👋"></textarea></div></div><div class="panel"><h2>Slogan PAOYIN</h2><div class="entry-form"><label>Slogan</label><input class="field" name="brandSlogan" maxlength="140" placeholder="Masukkan slogan PAOYIN yang benar"></div></div><div class="actions"><button class="btn dark" type="submit">Simpan Perubahan</button></div><p class="muted" id="site-content-status">Memuat konten website…</p></form>';
+ app.innerHTML=note('Atur teks sambutan di halaman utama website PAOYIN. Bagian rekomendasi dan ulasan dikelola otomatis dari menu dan ulasan pelanggan.')+
+ '<form id="site-content-form"><div class="panel"><h2>Tampilan Pembuka</h2><div class="entry-form"><label>Judul baris pertama</label><input class="field" name="heroTitleFirst" maxlength="100"><label>Judul baris kedua</label><input class="field" name="heroTitleSecond" maxlength="100"><label>Kalimat sambutan</label><textarea class="field" name="heroDescription" rows="3" maxlength="500"></textarea><label>Teks tombol katalog</label><input class="field" name="heroButton" maxlength="80"></div></div><div class="panel"><h2>Sapaan Ilustrasi</h2><div class="entry-form"><label>Sapaan karakter pada ilustrasi</label><textarea class="field" name="sceneWelcome" rows="3" maxlength="500"></textarea></div></div><div class="panel"><h2>Slogan PAOYIN</h2><div class="entry-form"><label>Slogan</label><input class="field" name="brandSlogan" maxlength="140"></div></div><div class="actions"><button class="btn dark" type="submit">Simpan Perubahan</button></div><p class="muted" id="site-content-status">Memuat konten website…</p></form>';
  const form=document.querySelector('#site-content-form'),status=document.querySelector('#site-content-status');
+ const keys=['heroTitleFirst','heroTitleSecond','heroDescription','heroButton','sceneWelcome','brandSlogan'];
  try{
-  const {data,error}=await cloud.from('paoyin_site_content').select('content,updated_at').eq('id','main').maybeSingle();
-  if(error)throw error;
-  const content={...siteContentDefaults,...(data?.content||{})};
-  for(const key of ['introEyebrow','introText','loadingEyebrow','sceneWelcome','brandSlogan']){const field=form.elements.namedItem(key);if(field)field.value=content[key]??''}
+  const {data,error}=await cloud.from('paoyin_site_content').select('content,updated_at').eq('id','main').maybeSingle();if(error)throw error;
+  const content={...siteContentDefaults,...(data?.content||{})};for(const key of keys)form.elements.namedItem(key).value=content[key]??'';
   status.textContent=data?.updated_at?'Konten terakhir disimpan: '+new Date(data.updated_at).toLocaleString('id-ID'):'Belum ada perubahan tersimpan.';
  }catch(e){status.textContent='Gagal memuat konten: '+e.message}
  form.addEventListener('submit',async e=>{
   e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;button.textContent='Menyimpan…';status.textContent='Menyimpan konten website…';
   try{
-   const {data:existing,error:readError}=await cloud.from('paoyin_site_content').select('content').eq('id','main').maybeSingle();
-   if(readError)throw readError;
-   const content={...siteContentDefaults,...(existing?.content||{})};
-   for(const key of ['introEyebrow','introText','loadingEyebrow','sceneWelcome','brandSlogan'])content[key]=String(form.elements.namedItem(key)?.value??'').trim();
-   const {error}=await cloud.from('paoyin_site_content').upsert({id:'main',content,updated_at:new Date().toISOString()},{onConflict:'id'});
-   if(error)throw error;
-   status.textContent='Berhasil disimpan. Tulisan yang digunakan website sudah diperbarui.';
+   const {data:existing,error:readError}=await cloud.from('paoyin_site_content').select('content').eq('id','main').maybeSingle();if(readError)throw readError;
+   const content={...siteContentDefaults,...(existing?.content||{})};for(const key of keys)content[key]=String(form.elements.namedItem(key)?.value??'').trim();
+   const {error}=await cloud.from('paoyin_site_content').upsert({id:'main',content,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;
+   status.textContent='Berhasil disimpan. Tulisan website PAOYIN sudah diperbarui.';
   }catch(err){status.textContent='Gagal menyimpan: '+err.message}
   finally{button.disabled=false;button.textContent='Simpan Perubahan'}
  });
