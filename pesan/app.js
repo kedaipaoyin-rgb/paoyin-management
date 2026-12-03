@@ -126,7 +126,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
   const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
   const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\n");
   const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
-  if(waWindow&&!waWindow.closed)waWindow.location.href=waUrl;
+  if(waWindow&&!waWindow.closed){waWindow.location.href=waUrl;}else{window.location.assign(waUrl);}
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
   $("#success-dialog").showModal();loadCustomerOrders();
