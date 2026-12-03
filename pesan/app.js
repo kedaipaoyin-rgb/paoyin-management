@@ -202,7 +202,8 @@ if(scene){
   scene.classList.toggle("reveal-welcome",progress>=.04&&progress<=.48);
   scene.classList.toggle("reveal-menu",progress>=.28&&progress<=.82);
   scene.classList.toggle("reveal-order",progress>=.58);
-  // Ojol menjadi penutup: masuk saat panorama hampir mencapai ujung kanan.\n  scene.classList.toggle("reveal-ojol",progress>=.92);
+  // Ojol menjadi penutup: masuk saat panorama hampir mencapai ujung kanan.
+  scene.classList.toggle("reveal-ojol",progress>=.92);
  };
  const stopPan=event=>{
   if(!pointerDown)return;
