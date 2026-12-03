@@ -1243,3 +1243,14 @@ footer span{color:#FCDE0C!important}
 /* Three distinct illustrated order destinations */
 .order-options{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){.order-options{grid-template-columns:repeat(2,minmax(0,1fr))}.order-options article:last-child{grid-column:1/-1}}
+
+
+/* Keep all three fulfillment choices in one horizontal row on desktop and mobile */
+.order-options{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(8px,2vw,24px)!important}
+.order-options article{min-width:0!important}
+.order-options h3{font-size:clamp(12px,1.45vw,21px)!important;line-height:1.25!important;overflow-wrap:anywhere}
+.order-options p{font-size:clamp(9px,0.85vw,11px)!important;line-height:1.45!important}
+.order-options .order-choice{width:100%!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;padding:9px 8px!important;font-size:clamp(8px,0.8vw,11px)!important;white-space:normal!important}
+.order-options .order-choice>span:first-child{min-width:0!important;text-align:left!important}
+.order-options .order-choice-icon{flex:0 0 auto!important}
+@media(max-width:700px){.order-options{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}.order-options article:last-child{grid-column:auto!important}.order-options article{padding-top:12px!important}.order-options h3{font-size:12px!important;min-height:30px!important;margin:10px 0 6px!important}.order-options p{font-size:9px!important;min-height:52px!important}.order-options .order-choice{font-size:8px!important;min-height:42px!important;padding:7px 6px!important}}
