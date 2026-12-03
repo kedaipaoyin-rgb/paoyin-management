@@ -900,3 +900,33 @@ footer .footer-mark small,
 footer a,
 footer p,
 footer span{color:#191916!important}
+
+
+/* Header and footer in deep charcoal */
+.site-header{
+  background:#191916!important;
+  color:#FCDE0C!important;
+  border-bottom:1px solid rgba(252,222,12,.24)!important;
+}
+.site-header .wordmark,
+.site-header .wordmark small,
+.site-header nav a{color:#FCDE0C!important}
+.site-header .header-cart{
+  background:transparent!important;
+  color:#FCDE0C!important;
+  border:1px solid #FCDE0C!important;
+}
+.site-header .header-cart b{
+  background:#FCDE0C!important;
+  color:#191916!important;
+}
+footer{
+  background:#191916!important;
+  color:#FCDE0C!important;
+  border-top:1px solid rgba(252,222,12,.24)!important;
+}
+footer .footer-mark,
+footer .footer-mark small,
+footer a,
+footer p,
+footer span{color:#FCDE0C!important}
