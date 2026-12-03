@@ -279,3 +279,35 @@
  .paoyin-scene .hotspot-ojol{right:0;width:40%}
  .paoyin-scene .scene-speech{top:2%;max-width:78%;font-size:10px}
 }
+
+
+/* Mobile interaction: reveal briefly, then return to the clean storefront scene */
+.paoyin-scene .scene-welcome,
+.paoyin-scene .scene-menu,
+.paoyin-scene .scene-order,
+.paoyin-scene .scene-ojol{
+ transition:opacity .35s ease,visibility 0s linear .35s;
+}
+.paoyin-scene.reveal-welcome .scene-welcome,
+.paoyin-scene.reveal-menu .scene-menu,
+.paoyin-scene.reveal-order .scene-order{
+ opacity:1!important;
+ visibility:visible!important;
+ transition:opacity .25s ease,visibility 0s;
+}
+.paoyin-scene .scene-ojol{
+ translate:110% 0;
+ opacity:0;
+ visibility:hidden;
+ transition:translate .85s cubic-bezier(.18,.72,.25,1),opacity .25s ease,visibility 0s linear .85s!important;
+}
+.paoyin-scene.reveal-ojol .scene-ojol{
+ translate:0 0!important;
+ opacity:1!important;
+ visibility:visible!important;
+ transition:translate .85s cubic-bezier(.18,.72,.25,1),opacity .25s ease,visibility 0s!important;
+}
+@media(max-width:700px){
+ .hero-art.paoyin-scene{aspect-ratio:1921/1080!important}
+ .paoyin-scene .scene-layer{object-fit:fill!important;object-position:center!important}
+}
