@@ -149,6 +149,8 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 .nav-group summary i{font-size:0;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 4px 4px auto}
 .nav-group[open] summary i{transform:rotate(225deg);margin-bottom:0}
 .mobile-menu-toggle svg{width:19px;height:19px}
+@font-face{font-family:'BaksoSapi';src:url('pesan/assets/brand/bakso-sapi.otf') format('opentype');font-display:swap}
+
 /* Studio Konten PAOYIN */
 .studio-layout{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(340px,1fr);gap:14px;align-items:start}
 .studio-editor .field{margin-bottom:12px}
