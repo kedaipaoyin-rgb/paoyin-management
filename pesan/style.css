@@ -190,3 +190,32 @@
 @media(prefers-reduced-motion:reduce){
  .paoyin-scene .scene-barista{transition:none!important}
 }
+
+/* Repair: keep the character responsive without CSS animation overriding pointer input */
+.paoyin-scene .scene-barista{
+ animation:none!important;
+ transform:none!important;
+ translate:var(--pointer-x,0px) 0!important;
+ transition:translate .06s linear!important;
+ will-change:translate;
+}
+.paoyin-scene .scene-welcome,
+.paoyin-scene .scene-menu,
+.paoyin-scene .scene-order,
+.paoyin-scene .scene-ojol{
+ animation:none!important;
+}
+.paoyin-scene.reveal-welcome .scene-welcome,
+.paoyin-scene.reveal-menu .scene-menu,
+.paoyin-scene.reveal-order .scene-order,
+.paoyin-scene.reveal-ojol .scene-ojol{
+ opacity:1!important;
+ visibility:visible!important;
+}
+.paoyin-scene .scene-welcome,
+.paoyin-scene .scene-menu,
+.paoyin-scene .scene-order,
+.paoyin-scene .scene-ojol{
+ opacity:0;
+ visibility:hidden;
+}
