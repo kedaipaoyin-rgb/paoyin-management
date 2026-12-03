@@ -113,6 +113,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  const button=$("#payment-confirm");
  if(!pendingCheckout)return;
  const order=pendingCheckout;
+  const waWindow=window.open("about:blank","_blank");
   if(waWindow&&!waWindow.closed){waWindow.document.title="PAOYIN — Menyiapkan WhatsApp";waWindow.document.body.innerHTML='<main style="font-family:Arial,sans-serif;padding:32px;text-align:center;color:#191916"><h2>Pesanan sedang dikonfirmasi…</h2><p>Mohon tunggu, WhatsApp akan segera dibuka.</p></main>';}
  button.disabled=true;button.textContent="Menyimpan pesanan…";
  try{
