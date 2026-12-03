@@ -349,24 +349,6 @@
   animation:sign-float 4.5s ease-in-out infinite!important;
   transition:opacity .25s ease!important;
  }
- .paoyin-scene .scene-hint{
-  display:block!important;
-  position:absolute;
-  z-index:15;
-  left:50%;
-  bottom:14px;
-  transform:translateX(-50%);
-  padding:8px 12px;
-  border:1px solid #fff8;
-  border-radius:20px;
-  background:#211d18b8;
-  color:#fff;
-  font-size:9px;
-  letter-spacing:.4px;
-  text-shadow:none;
-  white-space:nowrap;
-  pointer-events:none;
- }
 }
 
 
