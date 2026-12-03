@@ -125,7 +125,7 @@ document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.add
 let currentSession=null,currentUser=null,customerOrdersTimer=null;
 function renderAccount(){
  const button=$("#account-open");
- if(button)button.textContent=currentUser?"Akun":"Masuk";
+ if(button)button.innerHTML=currentUser?'<span class="account-status-dot" aria-hidden="true"></span><span>Akun Saya</span>':"Masuk";
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
  $("#account-signed-in").hidden=!currentUser;
