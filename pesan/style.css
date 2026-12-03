@@ -947,8 +947,4 @@ footer span{color:#FCDE0C!important}
 }
 
 
-/* Recolor the existing PAOYIN logo to brand yellow while preserving its transparency */
-.site-header .wordmark img,
-footer .footer-mark img{
-  filter:brightness(0) saturate(100%) invert(84%) sepia(97%) saturate(2042%) hue-rotate(2deg) brightness(104%) contrast(103%);
-}
+/* Use the supplied yellow PAOYIN logo asset without recoloring it. */
