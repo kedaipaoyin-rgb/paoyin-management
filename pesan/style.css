@@ -1350,3 +1350,8 @@ footer span{color:#FCDE0C!important}
 /* Larger product photos in the catalog popup */
 .menu-dialog .menu-art{height:210px!important;min-height:210px!important;background-size:cover!important;background-position:center center!important}
 @media(max-width:700px){.menu-dialog .menu-art{height:165px!important;min-height:165px!important}}
+
+
+/* Featured PAOYIN cards blend into the yellow recommendation section */
+.featured-section .featured-grid .menu-card,.featured-section .featured-grid .menu-info{background:transparent!important;border:0!important;box-shadow:none!important}
+.featured-section .featured-grid .menu-card:hover{box-shadow:none!important;transform:translateY(-3px)}
