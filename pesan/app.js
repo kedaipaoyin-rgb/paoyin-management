@@ -11,14 +11,14 @@ function renderCategories(){
 }
 function renderProducts(){
  const visible=category==="Semua"?products:products.filter(p=>(p.category||"Lainnya")===category);
- $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+(p.image_url?';background-image:url('+escapeHtml(p.image_url)+');background-size:cover;background-position:center':'')+'"><div class="mini-cup" '+(p.image_url?'hidden':'')+'>P.</div><span class="art-category">'+escapeHtml(p.category||"PAOYIN")+'</span></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3><div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'">+</button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
+ $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+(p.image_url?';background-image:url('+escapeHtml(p.image_url)+');background-size:cover;background-position:center':'')+'"><div class="mini-cup" '+(p.image_url?'hidden':'')+'>P.</div><span class="art-category">'+escapeHtml(p.category||"PAOYIN")+'</span></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3><div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
 }
 function renderCart(){
  $("#cart-count").textContent=cart.reduce((n,x)=>n+x.quantity,0);
  $("#cart-total").textContent=money(cart.reduce((n,x)=>n+x.price*x.quantity,0));
  $("#checkout-total").textContent=$("#cart-total").textContent;
  $("#checkout-open").disabled=!cart.length;
- $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.price)+' / item</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.id)+'" aria-label="Kurangi">−</button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.id)+'" aria-label="Tambah">+</button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
+ $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.price)+' / item</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
 }
 function openCart(){ $("#cart-panel").classList.add("open");$("#scrim").classList.add("open"); }
 function closeCart(){ $("#cart-panel").classList.remove("open");$("#scrim").classList.remove("open"); }
