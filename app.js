@@ -745,6 +745,13 @@ function pengaturan(){
  if(cloudMember?.role==='owner')loadPaoyinMembers();
 }
 
+function orderWasPlacedAfterHours(createdAt){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(createdAt));
+ const values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const minutes=Number(values.hour)*60+Number(values.minute);
+ return minutes<540||minutes>=960;
+}
+
 async function pesanan(){
  app.innerHTML=note('Pesanan website masuk ke sini. Tandai pembayaran setelah memeriksa transfer. Pesanan selesai dan lunas dapat dicatat ke penjualan.')+'<div class="section-head"><h2>Pesanan pelanggan</h2><button class="btn" type="button" onclick="pesanan()">Muat ulang</button></div><div id="online-orders-content">Memuat pesanan…</div>';
  if(!cloudReady){app.innerHTML+=note('Menunggu koneksi PAOYIN MANAGEMENT.');return}
@@ -755,6 +762,7 @@ async function pesanan(){
  target.innerHTML=tbl(['Kode / Waktu','Pelanggan','Jenis pesanan','Menu','Total','Pembayaran','Status / Aksi'],(data||[]).map(o=>{
   const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+'</b> × '+Number(i.quantity||0)+'</div>').join('');
   const when=new Date(o.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
+  const queueBadge=orderWasPlacedAfterHours(o.created_at)?'<div style="display:inline-block;margin-top:5px;padding:4px 8px;border-radius:7px;background:#fff0d2;color:#805500;font-size:11px;font-weight:700">ANTREAN LUAR JAM OPERASIONAL · MULAI 09.00 WIB</div>':'';
   const fulfillment=o.fulfillment==='delivery'?'Pesan antar':'Ambil di kedai';
   const detail=o.fulfillment==='delivery'?'<div class="muted">'+esc(o.delivery_address||'')+'</div>':'';
   const options=statuses.map(st=>'<option value="'+st+'" '+(o.status===st?'selected':'')+'>'+st+'</option>').join('');
@@ -763,7 +771,7 @@ async function pesanan(){
   const driverInfo=o.fulfillment==='delivery'?'<div class="muted">'+esc([o.driver_service,o.driver_name,o.driver_vehicle].filter(Boolean).join(' · ')||'Info driver belum diisi')+'</div><button class="btn" type="button" onclick="editOnlineDriverInfo(\''+o.id+'\')">'+(o.driver_name?'Ubah info pengantar':'Isi info pengantar')+'</button>':'';
   const cancelAction=o.cancel_requested_at?'<div class="muted" style="margin-top:8px;color:#9a5b00"><b>Permintaan pembatalan</b><br>'+esc(o.cancel_reason||'Tanpa alasan')+'</div><button class="btn dark" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',true)">Setujui pembatalan</button> <button class="btn" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',false)">Tolak</button>':'';
   const deleteAction=o.status==='Dibatalkan'&&['Belum dibayar','Dikembalikan'].includes(o.payment_status)&&!o.recorded_sale_id?'<button class="btn" type="button" style="margin-top:8px;border-color:#a12d20;color:#a12d20" onclick="deleteCancelledOnlineOrder(\''+o.id+'\')">Hapus pesanan</button>':'';
-  return '<tr><td><b>'+esc(o.order_code)+'</b><div class="muted">'+esc(when)+'</div></td><td><b>'+esc(o.customer_name)+'</b><div>'+esc(o.customer_phone)+'</div><div class="muted">'+esc(o.customer_notes||'')+'</div>'+cancelAction+'</td><td>'+fulfillment+detail+'</td><td>'+items+'</td><td><b>'+money(o.total)+'</b></td><td><select class="field" onchange="updateOnlinePaymentStatus(\''+o.id+'\',this.value)">'+paymentOptions+'</select><small>'+esc(o.payment_method||'Transfer bank')+'</small></td><td><select class="field" style="min-width:145px" onchange="updateOnlineOrderStatus(\''+o.id+'\',this.value)">'+options+'</select>'+driverInfo+recordButton+deleteAction+'</td></tr>';
+  return '<tr><td><b>'+esc(o.order_code)+'</b><div class="muted">'+esc(when)+'</div>'+queueBadge+'</td><td><b>'+esc(o.customer_name)+'</b><div>'+esc(o.customer_phone)+'</div><div class="muted">'+esc(o.customer_notes||'')+'</div>'+cancelAction+'</td><td>'+fulfillment+detail+'</td><td>'+items+'</td><td><b>'+money(o.total)+'</b></td><td><select class="field" onchange="updateOnlinePaymentStatus(\''+o.id+'\',this.value)">'+paymentOptions+'</select><small>'+esc(o.payment_method||'Transfer bank')+'</small></td><td><select class="field" style="min-width:145px" onchange="updateOnlineOrderStatus(\''+o.id+'\',this.value)">'+options+'</select>'+driverInfo+recordButton+deleteAction+'</td></tr>';
  }).reverse());
  if(!(data||[]).length)target.innerHTML=note('Belum ada pesanan pelanggan.');
 }
@@ -834,7 +842,7 @@ function barista(){
  app.innerHTML=note('Layar kerja barista. Perbarui status saat minuman mulai dibuat dan saat siap diserahkan.')+'<div class="section-head"><h2>Antrean minuman</h2><button class="btn" onclick="barista()">Muat ulang</button></div><div id="barista-queue">Memuat antrean…</div>';
  cloud.from('paoyin_online_orders').select('*').not('status','in','(Selesai,Dibatalkan)').order('created_at',{ascending:true}).limit(80).then(({data,error})=>{
   const el=$('#barista-queue');if(!el)return;if(error){el.innerHTML=note('Gagal memuat antrean: '+esc(error.message));return}
-  el.innerHTML=(data||[]).map(o=>'<section class="panel"><div class="section-head"><b>'+esc(o.order_code)+' · '+esc(o.customer_name)+'</b><span>'+esc(o.status)+'</span></div><p>'+((o.items||[]).map(i=>'<b>'+esc(i.name)+' × '+Number(i.quantity||0)+'</b>').join('<br>'))+'</p><p class="muted">'+(o.fulfillment==='delivery'?'Delivery':'Pickup')+'</p><div class="actions"><button class="btn" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Disiapkan\')">Mulai dibuat</button><button class="btn dark" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+(o.fulfillment==='delivery'?'Dalam perjalanan':'Siap diambil')+'\')">'+(o.fulfillment==='delivery'?'Siap diantar':'Siap diambil')+'</button></div></section>').join('')||note('Tidak ada antrean aktif.');
+  el.innerHTML=(data||[]).map(o=>'<section class="panel"><div class="section-head"><b>'+esc(o.order_code)+' · '+esc(o.customer_name)+'</b><span>'+esc(o.status)+'</span></div><p>'+((o.items||[]).map(i=>'<b>'+esc(i.name)+' × '+Number(i.quantity||0)+'</b>').join('<br>'))+'</p><p class="muted">'+(o.fulfillment==='delivery'?'Delivery':'Pickup')+'</p>'+(orderWasPlacedAfterHours(o.created_at)?'<p style="padding:7px 10px;border-radius:8px;background:#fff0d2;color:#805500;font-size:12px;font-weight:700">Antrean luar jam operasional · mulai 09.00 WIB</p>':'')+'<div class="actions"><button class="btn" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Disiapkan\')">Mulai dibuat</button><button class="btn dark" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+(o.fulfillment==='delivery'?'Dalam perjalanan':'Siap diambil')+'\')">'+(o.fulfillment==='delivery'?'Siap diantar':'Siap diambil')+'</button></div></section>').join('')||note('Tidak ada antrean aktif.');
  });
 }
 async function loadPaoyinMembers(){
