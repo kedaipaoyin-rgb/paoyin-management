@@ -120,18 +120,14 @@ if(scene){
   latestPointerX=event.clientX;
   if(!moveFrame)moveFrame=requestAnimationFrame(updateBarista);
  };
- scene.addEventListener("pointermove",trackPointer,{passive:true});
- scene.addEventListener("pointerleave",event=>{
-  if(event.pointerType==="touch")return;
-  latestPointerX=null;
-  scene.style.setProperty("--pointer-x","0px");
- });
- scene.addEventListener("pointerup",event=>{
-  if(event.pointerType==="touch"){
+ if(!window.matchMedia("(max-width:700px)").matches){
+  scene.addEventListener("pointermove",trackPointer,{passive:true});
+  scene.addEventListener("pointerleave",event=>{
+   if(event.pointerType==="touch")return;
    latestPointerX=null;
    scene.style.setProperty("--pointer-x","0px");
-  }
- });
+  });
+ }
  const reveal=(selector,classes)=>{
   const zone=scene.querySelector(selector);
   if(!zone)return;
@@ -158,7 +154,44 @@ if(scene){
   zone.addEventListener("blur",hide);
   zone.addEventListener("pointerdown",show,{passive:true});
  };
- reveal(".hotspot-welcome",["reveal-welcome"]);
- reveal(".hotspot-menu",["reveal-menu"]);
- reveal(".hotspot-order",["reveal-order","reveal-ojol"]);
+ if(!window.matchMedia("(max-width:700px)").matches){
+  reveal(".hotspot-welcome",["reveal-welcome"]);
+  reveal(".hotspot-menu",["reveal-menu"]);
+  reveal(".hotspot-order",["reveal-order","reveal-ojol"]);
+ }
+ const stage=scene.querySelector(".scene-stage");
+ const mobileQuery=window.matchMedia("(max-width:700px)");
+ let cycleTimers=[];
+ const clearSceneCycle=()=>{cycleTimers.forEach(clearTimeout);cycleTimers=[];};
+ const schedule=(fn,delay)=>cycleTimers.push(window.setTimeout(fn,delay));
+ const sizePanorama=()=>{
+  if(!stage||!mobileQuery.matches)return;
+  const width=scene.clientHeight*(1921/1080);
+  stage.style.width=width+"px";
+  stage.style.setProperty("--pan-end",Math.min(0,scene.clientWidth-width)+"px");
+ };
+ const runMobileScene=()=>{
+  clearSceneCycle();
+  if(!mobileQuery.matches||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  scene.classList.remove("reveal-welcome","reveal-menu","reveal-order","reveal-ojol");
+  scene.classList.add("reveal-welcome");
+  schedule(()=>scene.classList.remove("reveal-welcome"),3000);
+  schedule(()=>{
+   scene.classList.add("reveal-order","reveal-ojol");
+   showSceneMessage("order");
+  },5600);
+  schedule(()=>scene.classList.remove("reveal-order","reveal-ojol"),9500);
+  schedule(runMobileScene,14000);
+ };
+ if(stage){
+  sizePanorama();
+  if(mobileQuery.matches)runMobileScene();
+  window.addEventListener("resize",()=>{sizePanorama();if(mobileQuery.matches&&!cycleTimers.length)runMobileScene()});
+  mobileQuery.addEventListener?.("change",()=>{
+   clearSceneCycle();
+   scene.classList.remove("reveal-welcome","reveal-menu","reveal-order","reveal-ojol");
+   sizePanorama();
+   if(mobileQuery.matches)runMobileScene();
+  });
+ }
 }
