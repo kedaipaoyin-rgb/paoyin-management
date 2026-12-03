@@ -57,3 +57,6 @@
 @keyframes steam-cup{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(max-width:700px){.paoyin-scene{min-height:390px}.scene-wall-sign{top:68px;left:5%;transform:scale(.85) rotate(-4deg);transform-origin:left top}.coffee-machine{left:5%;transform:scale(.8);transform-origin:bottom left}.hero-character{left:48%;transform:translateX(-50%) scale(.88);transform-origin:bottom center}.plant-pot{right:3%;transform:scale(.82);transform-origin:bottom right}.floating-cup{right:12%;top:34%;transform:scale(.85) rotate(9deg)}.scene-hint{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.paoyin-scene *{animation:none!important;scroll-behavior:auto!important}}
+
+.paoyin-scene .scene-object{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.paoyin-scene .scene-object.is-dragging{cursor:grabbing;z-index:8;animation:none!important;filter:drop-shadow(0 9px 7px #3b2a2444)}
