@@ -122,8 +122,8 @@ $("#payment-confirm").addEventListener("click",async()=>{
    p_customer_notes:order.customer_notes,p_items:order.items
   });
   if(rpcError)throw rpcError;
-  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\\n");
-  const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\\n");
+  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
+  const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\n");
   const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
   if(waWindow&&!waWindow.closed)waWindow.location.href=waUrl;
   $("#payment-dialog").close();
