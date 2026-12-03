@@ -26,7 +26,7 @@ function renderProducts(){
  $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>'<article class="menu-card"><div class="menu-art" style="background:'+(i%3===0?"#e9e5d9":i%3===1?"#e8e1d2":"#e5e8df")+(p.image_url?';background-image:url('+escapeHtml(p.image_url)+');background-size:cover;background-position:center':'')+'"><div class="mini-cup" '+(p.image_url?'hidden':'')+'>P.</div></div><div class="menu-info"><small>'+escapeHtml(p.category||"MENU PAOYIN").toUpperCase()+'</small><h3>'+escapeHtml(p.name)+'</h3>'+(p.description?'<p class="menu-description">'+escapeHtml(p.description)+'</p>':'')+'<div class="menu-buy"><b>'+money(p.price)+'</b><button class="add-button" data-add="'+escapeHtml(p.id)+'" aria-label="Tambah '+escapeHtml(p.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div></article>').join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
 }
 function renderCart(){
- $("#cart-count").textContent=cart.reduce((n,x)=>n+x.quantity,0);
+ const itemCount=cart.reduce((n,x)=>n+x.quantity,0);\n $("#cart-count").textContent=itemCount;\n const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0));}
  const total=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
  $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=!cart.length;
  $("#cart-items").innerHTML=cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>';
@@ -67,7 +67,7 @@ document.addEventListener("click",e=>{
 });
 $("#product-options-close").addEventListener("click",()=>$("#product-options-dialog").close());
 $("#product-options-form").addEventListener("submit",e=>{e.preventDefault();const product=products.find(x=>x.id===e.currentTarget.dataset.productId);if(!product)return;const data=new FormData(e.currentTarget),options={};(product.variations||[]).forEach((g,i)=>options[g.name]=data.get("variation_"+i));$("#product-options-dialog").close();addConfiguredProduct(product,options)});
-$("#header-cart").addEventListener("click",openCart);
+$("#header-cart").addEventListener("click",openCart);\n$("#cart-dock")?.addEventListener("click",openCart);
 $("#close-cart").addEventListener("click",closeCart);
 $("#scrim").addEventListener("click",closeCart);
 $("#checkout-open").addEventListener("click",()=>{closeCart();const choice=document.querySelector('input[name="fulfillment"][value="'+preferredFulfillment+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#checkout-dialog").showModal()});
