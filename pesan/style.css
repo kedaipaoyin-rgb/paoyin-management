@@ -337,3 +337,34 @@
  .paoyin-scene .scene-stage{animation:none!important;transform:translateX(0);transition:none!important;touch-action:pan-y;cursor:grab}
  .paoyin-scene.is-panning .scene-stage{cursor:grabbing}
 }
+
+
+/* Mobile first view: storefront signage is visible immediately; only the delivery rider is interaction-revealed. */
+@media(max-width:700px){
+ .paoyin-scene .scene-welcome,
+ .paoyin-scene .scene-menu,
+ .paoyin-scene .scene-order{
+  opacity:1!important;
+  visibility:visible!important;
+  animation:sign-float 4.5s ease-in-out infinite!important;
+  transition:opacity .25s ease!important;
+ }
+ .paoyin-scene .scene-hint{
+  display:block!important;
+  position:absolute;
+  z-index:15;
+  left:50%;
+  bottom:14px;
+  transform:translateX(-50%);
+  padding:8px 12px;
+  border:1px solid #fff8;
+  border-radius:20px;
+  background:#211d18b8;
+  color:#fff;
+  font-size:9px;
+  letter-spacing:.4px;
+  text-shadow:none;
+  white-space:nowrap;
+  pointer-events:none;
+ }
+}
