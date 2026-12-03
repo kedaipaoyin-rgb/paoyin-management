@@ -626,7 +626,7 @@ function exportCSV(collection){
 
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
 app.addEventListener('submit',e=>{if(e.target.id!=='payment-settings')return;e.preventDefault();const d=new FormData(e.target);db.payment={bankName:d.get('bankName').trim(),accountName:d.get('accountName').trim(),accountNumber:d.get('accountNumber').trim(),instructions:d.get('instructions').trim()};save();alert('Informasi rekening berhasil disimpan.');page('pengaturan')});
-function rolePages(){const role=cloudMember?.role||'viewer';return role==='owner'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','stokopname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift','pengaturan']:role==='manager'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','stokopname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift']:role==='cashier'?['dashboard','kasir','riwayat','pesanan','produk','akun','tutupkasir']:role==='barista'?['barista','pesanan']:['dashboard','laporan']}
+function rolePages(){const role=cloudMember?.role||'viewer';return role==='owner'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','stokopname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift','pengaturan']:role==='manager'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','stokopname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift']:role==='cashier'?['dashboard','kasir','riwayat','pesanan','produk','akun','tutupkasir']:role==='barista'?['barista']:['dashboard','laporan']}
 function canOpenPage(p){return !cloudMember||rolePages().includes(p)}
 function applyRoleNavigation(){const allowed=new Set(rolePages());document.querySelectorAll('.nav[data-page]').forEach(b=>{b.hidden=!allowed.has(b.dataset.page)});document.querySelectorAll('.nav-group').forEach(g=>{const visible=[...g.querySelectorAll('.nav[data-page]')].some(b=>!b.hidden)||[...g.querySelectorAll('a.nav')].length>0;g.hidden=!visible});}
 function pengaturan(){
@@ -751,7 +751,7 @@ async function bootstrapCloudState(){
  const localHasData=Object.keys(local).some(k=>Array.isArray(local[k])&&local[k].length>(k==='people'?1:k==='accounts'?2:0));
  if(localHasData&&JSON.stringify(local)!==JSON.stringify(row.payload))localStorage.setItem(KEY+'_before_cloud_restore',JSON.stringify({savedAt:new Date().toISOString(),data:db}));
  applyCloudPayload(row.payload);cloudVersion=Number(row.version)||1;cloudDirty=false;cloudReady=true;
- page(current);setSyncStatus('Tersinkron · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
+ page(canOpenPage(current)?current:(rolePages()[0]||'dashboard'));setSyncStatus('Tersinkron · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
  subscribeCloud();startCloudPolling();
 }
 function subscribeCloud(){
