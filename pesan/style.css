@@ -822,3 +822,9 @@ footer{background:#eee6d7;color:#29271f}
 html,body,body *{font-family:"Bakso Sapi",sans-serif!important}
 .wordmark img{width:30px;height:42px;object-fit:contain}
 .footer-mark img{width:25px;height:36px;object-fit:contain}
+
+
+/* PAOYIN ordering website — requested brand-yellow page background */
+:root{--paper:#FFD900;--yellow:#FFD900}
+body,.site-header,.hero,.intro,footer,.site-intro-screen{background-color:#FFD900!important}
+@media(min-width:701px){.hero{background:#FFD900!important}}
