@@ -37,7 +37,7 @@ function renderCart(){
 function addConfiguredProduct(product,options={}){
  const unitPrice=selectedUnitPrice(product,options),lineKey=product.id+JSON.stringify(options),existing=cart.find(x=>(x.lineKey||x.id)===lineKey);
  if(existing)existing.quantity=Math.min(20,existing.quantity+1);else cart.push({...product,options,unitPrice,lineKey,quantity:1});
- renderCart();openCart();
+ renderCart();
 }
 function openProductOptions(product){
  const groups=product.variations||[];if(!groups.length){addConfiguredProduct(product,{});return}
