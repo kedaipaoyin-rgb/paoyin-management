@@ -787,7 +787,7 @@ footer{background:#eee6d7;color:#29271f}
  .hero-frame{width:92px;height:25px;border-width:2px;margin-bottom:5px}
 }
 
-/* Final desktop scene sizing: one centered illustration, original 1921:1080 ratio */
+/* Desktop: fit the complete original illustration inside the visible screen height */
 @media (min-width:701px){
   .hero{
     display:grid!important;
@@ -801,11 +801,11 @@ footer{background:#eee6d7;color:#29271f}
   .hero-art.paoyin-scene{
     display:block!important;
     position:relative!important;
-    width:100%!important;
-    max-width:none!important;
+    width:min(100%,calc((100svh - 90px)*1.7787))!important;
+    max-width:100%!important;
     height:auto!important;
     min-height:0!important;
     aspect-ratio:1921/1080!important;
-    margin:0!important;
+    margin:0 auto!important;
   }
 }
