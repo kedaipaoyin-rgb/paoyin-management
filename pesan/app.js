@@ -4,7 +4,7 @@ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let products=[],cart=[],category="Semua";
+let products=[],cart=[],category="Semua",preferredFulfillment="pickup";
 function renderCategories(){
  const cats=["Semua",...new Set(products.map(p=>p.category||"Lainnya"))];
  $("#categories").innerHTML=cats.map(c=>'<button class="category '+(c===category?"active":"")+'" data-category="'+escapeHtml(c)+'">'+(c==="Semua"?"Semua menu":escapeHtml(c))+"</button>").join("");
@@ -42,7 +42,7 @@ document.addEventListener("click",e=>{
 $("#header-cart").addEventListener("click",openCart);
 $("#close-cart").addEventListener("click",closeCart);
 $("#scrim").addEventListener("click",closeCart);
-$("#checkout-open").addEventListener("click",()=>{closeCart();$("#checkout-dialog").showModal()});
+$("#checkout-open").addEventListener("click",()=>{closeCart();const choice=document.querySelector('input[name="fulfillment"][value="'+preferredFulfillment+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#checkout-dialog").showModal()});
 $("#checkout-close").addEventListener("click",()=>$("#checkout-dialog").close());
 $("#success-close").addEventListener("click",()=>$("#success-dialog").close());
 document.querySelectorAll('input[name="fulfillment"]').forEach(el=>el.addEventListener("change",()=>{
@@ -73,6 +73,7 @@ $("#checkout-form").addEventListener("submit",async e=>{
  }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
  finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
 });
+document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
 renderCart();loadMenu();
 
 const sceneMessages={
@@ -109,7 +110,8 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
   window.clearTimeout(scene._touchRevealTimer);
   scene._touchRevealTimer=window.setTimeout(()=>scene.classList.remove(...all),3000);
  }
- if(type==="menu"||type==="order")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
+ if(type==="welcome"||type==="menu")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
+ if(type==="order"||type==="ojol")document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 if(scene){
  let latestPointerX=null, moveFrame=0;
