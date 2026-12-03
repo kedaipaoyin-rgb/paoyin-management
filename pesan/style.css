@@ -1390,3 +1390,7 @@ footer span{color:#FCDE0C!important}
 /* Make the editable PAOYIN greeting the main welcome heading */
 .welcome-section .welcome-heading{font:800 clamp(42px,6vw,76px)/1.08 var(--serif);letter-spacing:-1.8px;color:var(--ink);margin:0 auto;max-width:1000px}
 @media(max-width:700px){.welcome-section .welcome-heading{font-size:clamp(36px,10vw,54px);letter-spacing:-1px}}
+
+/* A closed native dialog must stay hidden even with the flex layout above */
+.menu-dialog:not([open]){display:none!important}
+.menu-dialog[open]{display:flex!important}
