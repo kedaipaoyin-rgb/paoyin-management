@@ -96,7 +96,7 @@ $("#checkout-form").addEventListener("submit",e=>{
  if(!cart.length){error.textContent="Keranjang masih kosong.";return}
  const data=new FormData(form),fulfillment=data.get("fulfillment");
  if(fulfillment==="delivery"&&!String(data.get("delivery_address")||"").trim()){error.textContent="Alamat pengantaran wajib diisi.";return}
- const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\\D/g,"");
+  const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
  pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot:cart.map(x=>({...x,options:{...(x.options||{})}})),wa};
@@ -113,7 +113,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  const button=$("#payment-confirm");
  if(!pendingCheckout)return;
  const order=pendingCheckout;
- const waWindow=window.open("about:blank","_blank");
+  if(waWindow&&!waWindow.closed){waWindow.document.title="PAOYIN — Menyiapkan WhatsApp";waWindow.document.body.innerHTML='<main style="font-family:Arial,sans-serif;padding:32px;text-align:center;color:#191916"><h2>Pesanan sedang dikonfirmasi…</h2><p>Mohon tunggu, WhatsApp akan segera dibuka.</p></main>';}
  button.disabled=true;button.textContent="Menyimpan pesanan…";
  try{
   const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
