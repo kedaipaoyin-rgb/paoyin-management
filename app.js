@@ -763,7 +763,7 @@ async function pesanan(){
   const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+'</b> × '+Number(i.quantity||0)+'</div>').join('');
   const when=new Date(o.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
   const queueBadge=orderWasPlacedAfterHours(o.created_at)?'<div style="display:inline-block;margin-top:5px;padding:4px 8px;border-radius:7px;background:#fff0d2;color:#805500;font-size:11px;font-weight:700">ANTREAN LUAR JAM OPERASIONAL · MULAI 09.00 WIB</div>':'';
-  const fulfillment=o.fulfillment==='delivery'?'Pesan antar':'Ambil di kedai';
+  const fulfillment=o.fulfillment==='delivery'?'Pesan antar':o.fulfillment==='dine_in'?'Dine-in / Makan di tempat':'Pickup / Ambil di kedai';
   const detail=o.fulfillment==='delivery'?'<div class="muted">'+esc(o.delivery_address||'')+'</div>':'';
   const options=statuses.map(st=>'<option value="'+st+'" '+(o.status===st?'selected':'')+'>'+st+'</option>').join('');
   const paymentOptions=['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].map(st=>'<option value="'+st+'" '+((o.payment_status||'Belum dibayar')===st?'selected':'')+'>'+st+'</option>').join('');
