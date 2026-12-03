@@ -825,13 +825,13 @@ html,body,body *{font-family:"Bakso Sapi",sans-serif!important}
 
 
 /* PAOYIN ordering website — requested brand-yellow page background */
-:root{--paper:#FFD900;--yellow:#FFD900}
-body,.site-header,.hero,.intro,footer,.site-intro-screen{background-color:#FFD900!important}
-@media(min-width:701px){.hero{background:#FFD900!important}}
+:root{--paper:#FCDE0C;--yellow:#FCDE0C}
+body,.site-header,.hero,.intro,footer,.site-intro-screen{background-color:#FCDE0C!important}
+@media(min-width:701px){.hero{background:#FCDE0C!important}}
 
 
 /* PAOYIN brand yellow background — enforce across ordering page sections */
-:root{--paper:#FFD900;--yellow:#FFD900}
-html,body{background:#FFD900!important}
-.site-header,.hero,.intro,.menu-section,footer,.site-intro-screen{background:#FFD900!important}
-@media(min-width:701px){.hero{background:#FFD900!important}}
+:root{--paper:#FCDE0C;--yellow:#FCDE0C}
+html,body{background:#FCDE0C!important}
+.site-header,.hero,.intro,.menu-section,footer,.site-intro-screen{background:#FCDE0C!important}
+@media(min-width:701px){.hero{background:#FCDE0C!important}}
