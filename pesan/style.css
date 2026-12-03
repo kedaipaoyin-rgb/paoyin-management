@@ -190,3 +190,34 @@
  .paoyin-scene .scene-ojol{animation:none!important;transform:none!important}
  .paoyin-scene .scene-barista{transition:none!important}
 }
+
+
+/* Hover/touch reveal interactions requested for the PAOYIN scene */
+.paoyin-scene .scene-welcome,
+.paoyin-scene .scene-menu,
+.paoyin-scene .scene-order,
+.paoyin-scene .scene-ojol{
+ opacity:0;
+ visibility:hidden;
+ transition:opacity .28s ease,visibility .28s ease;
+ animation:none!important;
+}
+.paoyin-scene.reveal-welcome .scene-welcome,
+.paoyin-scene.reveal-menu .scene-menu,
+.paoyin-scene.reveal-order .scene-order,
+.paoyin-scene.reveal-ojol .scene-ojol{
+ opacity:1;
+ visibility:visible;
+}
+.paoyin-scene .scene-barista{
+ transition:translate .18s ease-out;
+}
+@media(hover:none){
+ .paoyin-scene .scene-hotspot{touch-action:pan-y}
+}
+@media(prefers-reduced-motion:reduce){
+ .paoyin-scene .scene-welcome,
+ .paoyin-scene .scene-menu,
+ .paoyin-scene .scene-order,
+ .paoyin-scene .scene-ojol{transition:none!important}
+}
