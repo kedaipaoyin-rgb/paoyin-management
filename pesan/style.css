@@ -219,3 +219,28 @@
  opacity:0;
  visibility:hidden;
 }
+
+/* Final interaction tuning: cursor maps across the full transparent artwork canvas */
+.paoyin-scene .scene-barista{
+ animation:none!important;
+ transform:none!important;
+ translate:var(--pointer-x,0px) 0!important;
+ transition:translate .07s linear!important;
+ will-change:translate;
+}
+.paoyin-scene .scene-ojol{
+ animation:none!important;
+ transform:none!important;
+ translate:110% 0;
+ transition:translate .9s cubic-bezier(.18,.72,.25,1)!important;
+ will-change:translate;
+}
+.paoyin-scene.reveal-ojol .scene-ojol{
+ translate:0 0!important;
+ opacity:1!important;
+ visibility:visible!important;
+}
+.paoyin-scene .scene-ojol{
+ opacity:0;
+ visibility:hidden;
+}
