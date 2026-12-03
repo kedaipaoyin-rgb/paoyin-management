@@ -3,6 +3,25 @@ const SUPABASE_KEY="sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+const operatingTimeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+function getPaoyinOperatingStatus(date=new Date()){
+ const parts=operatingTimeFormatter.formatToParts(date),values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const minutes=Number(values.hour)*60+Number(values.minute),isOpen=minutes>=540&&minutes<960;
+ const nextOpen=new Date(date);
+ if(minutes>=960)nextOpen.setDate(nextOpen.getDate()+1);
+ nextOpen.setHours(9,0,0,0);
+ const nextLabel=minutes<540?"hari ini pukul 09.00 WIB":"besok pukul 09.00 WIB";
+ return {isOpen,nextLabel,message:isOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Pesanan tetap bisa dilakukan. Pesananmu akan dilanjutkan "+nextLabel+"."};
+}
+function renderOperatingStatus(){
+ const status=getPaoyinOperatingStatus();
+ const box=$("#operating-status");if(!box)return;
+ box.classList.toggle("is-open",status.isOpen);box.classList.toggle("is-closed",!status.isOpen);
+ $("#operating-status-title").textContent=status.isOpen?"TOKO BUKA":"TOKO TUTUP";
+ $("#operating-status-message").textContent=status.message;
+}
+renderOperatingStatus();setInterval(renderOperatingStatus,30000);
+
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],cart=[],category="Semua",preferredFulfillment="pickup";
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
@@ -105,6 +124,8 @@ $("#checkout-form").addEventListener("submit",e=>{
  $("#payment-total").textContent=$("#checkout-total").textContent;
  $("#payment-accounts").innerHTML=accounts.length?accountCards:'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai melalui WhatsApp.</p>';
  $("#payment-instructions").textContent=publicPaymentInfo.instructions||"Transfer sesuai total pesanan ke salah satu rekening PAOYIN.";
+ const operatingStatus=getPaoyinOperatingStatus();
+ $("#payment-hours-note").textContent=operatingStatus.isOpen?"Toko sedang buka. Pesanan akan diproses sesuai antrean.":"TOKO SEDANG TUTUP — "+(operatingStatus.nextLabel==="hari ini pukul 09.00 WIB"?"Pesanan akan dilanjutkan hari ini pukul 09.00 WIB.":"Pesanan akan dilanjutkan besok pukul 09.00 WIB.");
  $("#payment-confirm").disabled=false;$("#payment-confirm").textContent="Konfirmasi Pesanan & WhatsApp →";
  $("#checkout-dialog").close();$("#payment-dialog").showModal();
 });
@@ -115,7 +136,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  const order=pendingCheckout;
  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
  const estimatedTotal=order.cartSnapshot.reduce((sum,x)=>sum+Number(x.unitPrice??x.price??0)*Number(x.quantity||0),0);
- const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan terbaru saya."].join("\n");
+ const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan terbaru saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: toko sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
  // Open WhatsApp immediately within the tap gesture, before any asynchronous database request.
  const waWindow=window.open(waUrl,"_blank");
