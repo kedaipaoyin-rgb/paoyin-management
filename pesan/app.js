@@ -76,43 +76,50 @@ $("#checkout-form").addEventListener("submit",async e=>{
 renderCart();loadMenu();
 
 const sceneMessages={
- barista:"Hai! Aku barista PAOYIN. Mau pesan minuman favoritmu? 👋",
- fish:"Blub blub! Ikuti aku untuk menemukan menu segar! 🐟",
- cup:"Satu gelas kebahagiaan sedang menunggumu. ☕",
- machine:"Mesin kopi siap meracik pesananmu! Tekan tombol tambah di menu ya.",
- plant:"Semoga harimu tumbuh secerah tanaman ini! 🌱"
+ welcome:"Hai! Selamat datang di PAOYIN. Senang kamu mampir! 👋",
+ barista:"Halo! Aku barista PAOYIN. Yuk, pilih minuman favoritmu! ☕",
+ ojol:"Pesanan siap diantar! Sampai ketemu di depan rumah ya. 🛵",
+ menu:"Ini dia menu PAOYIN. Cari minuman favoritmu, yuk!",
+ order:"Pesan online sekarang, lalu pilih ambil di kedai atau pesan antar."
 };
-document.querySelectorAll("[data-scene]").forEach(el=>el.addEventListener("click",()=>{
- const type=el.dataset.scene,character=document.querySelector(".hero-character"),bubble=document.querySelector("#scene-speech");
- bubble.textContent=sceneMessages[type]||"Selamat datang di PAOYIN!";
- bubble.classList.remove("show");void bubble.offsetWidth;bubble.classList.add("show");
- if(type==="barista"){character.classList.remove("is-waving");void character.offsetWidth;character.classList.add("is-waving","is-bouncing");}
- if(type==="cup"){el.classList.remove("is-bouncing");void el.offsetWidth;el.classList.add("is-bouncing");}
- if(type==="fish"){el.style.animationPlayState="paused";setTimeout(()=>el.style.animationPlayState="running",500);}
- if(type==="machine"){el.animate([{transform:"translateY(0)"},{transform:"translateY(-7px)"},{transform:"translateY(0)"}],{duration:450});}
- if(type==="plant"){el.animate([{transform:"rotate(0)"},{transform:"rotate(12deg)"},{transform:"rotate(-10deg)"},{transform:"rotate(0)"}],{duration:650});}
- window.clearTimeout(bubble._hideTimer);bubble._hideTimer=window.setTimeout(()=>bubble.classList.remove("show"),3200);
+const scene=document.querySelector(".paoyin-scene");
+const speech=document.querySelector("#scene-speech");
+function showSceneMessage(type){
+ if(!speech)return;
+ speech.textContent=sceneMessages[type]||sceneMessages.welcome;
+ speech.classList.remove("show");void speech.offsetWidth;speech.classList.add("show");
+ window.clearTimeout(speech._hideTimer);
+ speech._hideTimer=window.setTimeout(()=>speech.classList.remove("show"),3300);
+ if(type==="barista"){
+  const layer=document.querySelector(".scene-barista");
+  layer?.classList.remove("is-reacting");void layer?.offsetWidth;layer?.classList.add("is-reacting");
+ }
+ if(type==="ojol"){
+  const layer=document.querySelector(".scene-ojol");
+  layer?.classList.remove("is-reacting");void layer?.offsetWidth;layer?.classList.add("is-reacting");
+ }
+}
+document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListener("click",()=>{
+ const type=button.dataset.scene;
+ showSceneMessage(type);
+ if(type==="menu"||type==="order")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
-document.querySelector(".hero-character")?.addEventListener("animationend",e=>{if(e.animationName==="character-hop")e.currentTarget.classList.remove("is-bouncing");});
-
-/* Drag illustrated characters and props with mouse or touch. */
-document.querySelectorAll(".paoyin-scene .scene-object").forEach(el=>{
- let startX=0,startY=0,baseX=0,baseY=0,dragging=false;
- el.addEventListener("pointerdown",e=>{
-  if(e.button!==undefined&&e.button!==0)return;
-  dragging=true;startX=e.clientX;startY=e.clientY;
-  baseX=Number(el.dataset.dragX||0);baseY=Number(el.dataset.dragY||0);
-  el.classList.add("is-dragging");el.setPointerCapture(e.pointerId);e.preventDefault();
+if(scene){
+ let moveFrame=0;
+ scene.addEventListener("pointermove",event=>{
+  if(event.pointerType==="touch")return;
+  if(moveFrame)return;
+  moveFrame=requestAnimationFrame(()=>{
+   const rect=scene.getBoundingClientRect();
+   const x=(event.clientX-rect.left)/rect.width-.5;
+   const y=(event.clientY-rect.top)/rect.height-.5;
+   scene.style.setProperty("--pointer-x",(x*8).toFixed(2)+"px");
+   scene.style.setProperty("--pointer-y",(y*5).toFixed(2)+"px");
+   moveFrame=0;
+  });
  });
- el.addEventListener("pointermove",e=>{
-  if(!dragging)return;
-  const dx=baseX+e.clientX-startX,dy=baseY+e.clientY-startY;
-  el.dataset.dragX=String(dx);el.dataset.dragY=String(dy);
-  el.style.translate=dx+"px "+dy+"px";
+ scene.addEventListener("pointerleave",()=>{
+  scene.style.setProperty("--pointer-x","0px");
+  scene.style.setProperty("--pointer-y","0px");
  });
- const stop=e=>{
-  if(!dragging)return;dragging=false;el.classList.remove("is-dragging");
-  if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);
- };
- el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
-});
+}
