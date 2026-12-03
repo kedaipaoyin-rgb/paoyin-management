@@ -5,6 +5,16 @@ const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],cart=[],category="Semua",preferredFulfillment="pickup";
+const CART_STORAGE_KEY="paoyin_order_cart_v1";
+function saveCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart.map(({id,name,price,quantity,category,description})=>({id,name,price,quantity,category,description}))))}catch(e){console.warn("Keranjang belum dapat disimpan",e)}}
+function restoreCart(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"[]");
+  if(!Array.isArray(saved))return;
+  cart=saved.map(item=>{const p=products.find(x=>x.id===item.id);return p?{...p,quantity:Math.max(1,Math.min(20,Number(item.quantity)||1))}:null}).filter(Boolean);
+  renderCart();
+ }catch(e){cart=[];console.warn("Keranjang tersimpan tidak dapat dibaca",e)}
+}
 function renderCategories(){
  const cats=["Semua",...new Set(products.map(p=>p.category||"Lainnya"))];
  $("#categories").innerHTML=cats.map(c=>'<button class="category '+(c===category?"active":"")+'" data-category="'+escapeHtml(c)+'">'+(c==="Semua"?"Semua menu":escapeHtml(c))+"</button>").join("");
@@ -75,7 +85,7 @@ $("#checkout-form").addEventListener("submit",async e=>{
   const waLink=wa?'<a class="checkout-button" style="display:block;text-align:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent("Halo PAOYIN, saya sudah transfer untuk pesanan "+result.order_code+".")+'">Konfirmasi via WhatsApp</a>':'';
   pay.innerHTML=publicPaymentInfo.account_number?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.bank_name)+' · '+escapeHtml(publicPaymentInfo.account_name)+'</p><strong>'+escapeHtml(publicPaymentInfo.account_number)+'</strong><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p><small>Jumlah transfer: '+money(result.total)+'</small>'+waLink+'</div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
   $("#success-dialog").showModal();
-  cart=[];renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
+  cart=[];saveCart();renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
  }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
  finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
 });
