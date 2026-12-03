@@ -762,7 +762,7 @@ async function pesanan(){
   const recordButton=o.recorded_sale_id?'<small class="muted">Tercatat '+esc(o.recorded_sale_id)+'</small>':(o.status==='Selesai'&&o.payment_status==='Lunas'?'<button class="btn dark" onclick="catatPenjualanOnline(\''+o.id+'\')">Catat penjualan</button>':'');
   const driverInfo=o.fulfillment==='delivery'?'<div class="muted">'+esc([o.driver_service,o.driver_name,o.driver_vehicle].filter(Boolean).join(' · ')||'Info driver belum diisi')+'</div><button class="btn" type="button" onclick="editOnlineDriverInfo(\''+o.id+'\')">'+(o.driver_name?'Ubah info pengantar':'Isi info pengantar')+'</button>':'';
   const cancelAction=o.cancel_requested_at?'<div class="muted" style="margin-top:8px;color:#9a5b00"><b>Permintaan pembatalan</b><br>'+esc(o.cancel_reason||'Tanpa alasan')+'</div><button class="btn dark" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',true)">Setujui pembatalan</button> <button class="btn" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',false)">Tolak</button>':'';
-  const deleteAction=o.status==='Dibatalkan'&&o.payment_status==='Belum dibayar'&&!o.recorded_sale_id?'<button class="btn" type="button" style="margin-top:8px;border-color:#a12d20;color:#a12d20" onclick="deleteCancelledOnlineOrder(\''+o.id+'\')">Hapus pesanan</button>':'';
+  const deleteAction=o.status==='Dibatalkan'&&['Belum dibayar','Dikembalikan'].includes(o.payment_status)&&!o.recorded_sale_id?'<button class="btn" type="button" style="margin-top:8px;border-color:#a12d20;color:#a12d20" onclick="deleteCancelledOnlineOrder(\''+o.id+'\')">Hapus pesanan</button>':'';
   return '<tr><td><b>'+esc(o.order_code)+'</b><div class="muted">'+esc(when)+'</div></td><td><b>'+esc(o.customer_name)+'</b><div>'+esc(o.customer_phone)+'</div><div class="muted">'+esc(o.customer_notes||'')+'</div>'+cancelAction+'</td><td>'+fulfillment+detail+'</td><td>'+items+'</td><td><b>'+money(o.total)+'</b></td><td><select class="field" onchange="updateOnlinePaymentStatus(\''+o.id+'\',this.value)">'+paymentOptions+'</select><small>'+esc(o.payment_method||'Transfer bank')+'</small></td><td><select class="field" style="min-width:145px" onchange="updateOnlineOrderStatus(\''+o.id+'\',this.value)">'+options+'</select>'+driverInfo+recordButton+deleteAction+'</td></tr>';
  }).reverse());
  if(!(data||[]).length)target.innerHTML=note('Belum ada pesanan pelanggan.');
@@ -786,7 +786,7 @@ async function reviewOnlineCancellation(orderId,approve){
 async function deleteCancelledOnlineOrder(orderId){
  if(!['owner','manager','cashier'].includes(cloudMember?.role))return alert('Akses tidak diizinkan untuk menghapus pesanan.');
  if(!confirm('Hapus permanen pesanan yang dibatalkan dan belum dibayar ini? Data tidak bisa dikembalikan.'))return;
- const {data,error}=await cloud.from('paoyin_online_orders').delete().eq('id',orderId).eq('status','Dibatalkan').eq('payment_status','Belum dibayar').is('recorded_sale_id',null).select('id').maybeSingle();
+ const {data,error}=await cloud.from('paoyin_online_orders').delete().eq('id',orderId).eq('status','Dibatalkan').in('payment_status',['Belum dibayar','Dikembalikan']).is('recorded_sale_id',null).select('id').maybeSingle();
  if(error){alert('Gagal menghapus pesanan: '+error.message);return}
  if(!data){alert('Pesanan tidak bisa dihapus. Periksa status dan pembayaran pesanan.');await pesanan();return}
  await pesanan();
