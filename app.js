@@ -670,14 +670,16 @@ async function catatPenjualanOnline(orderId){
  const {data:o,error}=await cloud.from('paoyin_online_orders').select('*').eq('id',orderId).single();
  if(error||!o)return alert('Pesanan tidak ditemukan.');
  if(o.status!=='Selesai'||o.payment_status!=='Lunas')return alert('Selesaikan pesanan dan verifikasi pembayaran terlebih dahulu.');
- if(o.recorded_sale_id||db.sales.some(x=>x.onlineOrderId===orderId))return alert('Pesanan ini sudah tercatat sebagai penjualan.');
+ if(o.recorded_sale_id)return alert('Pesanan ini sudah tercatat sebagai penjualan.');
+ const existingSale=db.sales.find(x=>x.onlineOrderId===orderId);
+ if(existingSale){const {error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:existingSale.id}).eq('id',orderId);if(markError)return alert('Penjualan sudah ada di data lokal. Gagal memperbarui penanda server: '+markError.message);return pesanan()}
  if(!db.accounts.length)return alert('Buat akun kas/rekening penerimaan terlebih dahulu.');
  const choices=db.accounts.map((a,i)=>(i+1)+'. '+a.name).join('\\n');
  const chosen=Number(prompt('Pilih akun penerimaan:\\n'+choices,'1'));
  const account=db.accounts[chosen-1];if(!account)return;
  const sale={id:id(),onlineOrderId:orderId,orderCode:o.order_code,date:new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),timestamp:o.created_at,items:(o.items||[]).map(i=>({id:i.product_id,name:i.name,price:Number(i.price)||0,qty:Number(i.quantity)||0})),total:Number(o.total)||0,cogs:0,method:o.payment_method||'Transfer bank',accountId:account.id};
  db.sales.push(sale);db.ledger.push({id:id(),date:today(),accountId:account.id,direction:'in',amount:sale.total,source:'Penjualan online '+o.order_code,reference:sale.id});
- save();
+ save();await syncCloudNow();if(cloudDirty)return alert('Data penjualan belum berhasil tersinkron. Periksa status sinkronisasi sebelum mencoba lagi.');
  const {error:updateError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:sale.id,updated_at:new Date().toISOString()}).eq('id',orderId).is('recorded_sale_id',null);
  if(updateError){alert('Penjualan tersimpan lokal/cloud. Namun penanda pesanan belum tersimpan di server: '+updateError.message+'. Jangan catat ulang sebelum dicek.');return}
  alert('Pesanan '+o.order_code+' sudah dicatat sebagai penjualan dan pemasukan. Stok tidak dipotong karena resep belum diaktifkan.');pesanan();
