@@ -766,7 +766,7 @@ async function pesanan(){
  if(!(data||[]).length)target.innerHTML=note('Belum ada pesanan pelanggan.');
 }
 async function updateOnlineOrderStatus(orderId,status){
- const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Dalam perjalanan','Selesai','Dibatalkan'];
+ const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Selesai','Dibatalkan'];
  if(!allowed.includes(status))return alert('Status pesanan tidak valid.');
  let error=null;
  if(cloudMember?.role==='barista'){const result=await cloud.rpc('paoyin_barista_update_order_status',{p_order_id:orderId,p_status:status});error=result.error}
