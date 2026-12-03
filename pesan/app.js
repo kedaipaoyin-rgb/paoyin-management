@@ -59,7 +59,9 @@ async function loadMenu(){
   renderCategories();renderProducts();
  }catch(e){$("#menu-grid").innerHTML='<div class="empty-menu">Menu belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';console.error(e)}
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
+ const copy=e.target.closest("[data-copy-account]");
+ if(copy){const value=copy.dataset.copyAccount;try{await navigator.clipboard.writeText(value);const prior=copy.textContent;copy.textContent="Tersalin ✓";setTimeout(()=>copy.textContent=prior,1600)}catch(err){const field=document.createElement("textarea");field.value=value;document.body.appendChild(field);field.select();try{document.execCommand("copy");copy.textContent="Tersalin ✓";setTimeout(()=>copy.textContent="Salin nomor rekening",1600)}finally{field.remove()}}return}
  const cat=e.target.closest("[data-category]");
  if(cat){category=cat.dataset.category;renderCategories();renderProducts();return}
  const add=e.target.closest("[data-add]");
@@ -103,8 +105,12 @@ $("#checkout-form").addEventListener("submit",async e=>{
   $("#success-total").textContent=money(result.total);
   const pay=$("#success-payment");
   const wa=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
-  const waLink=wa?'<a class="checkout-button" style="display:block;text-align:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent("Halo PAOYIN, saya sudah transfer untuk pesanan "+result.order_code+".")+'">Konfirmasi via WhatsApp</a>':'';
-  pay.innerHTML=publicPaymentInfo.account_number?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.bank_name)+' · '+escapeHtml(publicPaymentInfo.account_name)+'</p><strong>'+escapeHtml(publicPaymentInfo.account_number)+'</strong><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p><small>Jumlah transfer: '+money(result.total)+'</small>'+waLink+'</div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
+  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
+  const orderLines=cart.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\\n");
+  const waMessage=["Halo PAOYIN, saya sudah transfer untuk pesanan "+result.order_code+".","Nama: "+data.get("customer_name"),"No. HP: "+data.get("customer_phone"),"Pesanan:\\n"+orderLines,"Total transfer: "+money(result.total),"Saya lampirkan bukti transfer di chat ini."].join("\\n");
+  const waLink=wa?'<a class="checkout-button" style="display:block;text-align:center;margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(waMessage)+'">Kirim Bukti Transfer via WhatsApp</a>':'';
+  const accountCards=accounts.map((a,i)=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div>').join("");
+  pay.innerHTML=accounts.length?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p>'+accountCards+'<small>Jumlah transfer: <b>'+money(result.total)+'</b></small>'+waLink+'<p style="font-size:12px;color:#777;margin-top:10px">Setelah transfer, tekan tombol WhatsApp dan lampirkan bukti transfer sebelum mengirim pesan.</p></div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
   $("#success-dialog").showModal();
   cart=[];saveCart();renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
  }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
