@@ -67,7 +67,7 @@ function openProductOptions(product){
  const update=()=>{const values=new FormData(form),selected={};groups.forEach((g,i)=>selected[g.name]=values.get("variation_"+i));$("#product-options-total").textContent=money(selectedUnitPrice(product,selected))};
  form.onchange=update;update();dialog.showModal();
 }
-function openCart(){ $("#cart-panel").classList.add("open");$("#scrim").classList.add("open"); }
+function openCart(){const menuDialog=$("#menu-dialog");if(menuDialog?.open)menuDialog.close();const entryDialog=$("#online-entry-dialog");if(entryDialog?.open)entryDialog.close();$("#cart-panel").classList.add("open");$("#scrim").classList.add("open");}
 function closeCart(){ $("#cart-panel").classList.remove("open");$("#scrim").classList.remove("open"); }
 async function loadMenu(){
  try{
