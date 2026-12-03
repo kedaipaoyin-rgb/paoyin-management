@@ -835,3 +835,38 @@ body,.site-header,.hero,.intro,footer,.site-intro-screen{background-color:#FCDE0
 html,body{background:#FCDE0C!important}
 .site-header,.hero,.intro,.menu-section,footer,.site-intro-screen{background:#FCDE0C!important}
 @media(min-width:701px){.hero{background:#FCDE0C!important}}
+
+
+/* Header and footer: charcoal brand panels with clear, warm text contrast */
+.site-header{
+  background:#282825!important;
+  color:#f7f4e9!important;
+  border-bottom:1px solid #454540!important;
+}
+.site-header .wordmark,
+.site-header .wordmark small,
+.site-header nav a{
+  color:#f7f4e9!important;
+}
+.site-header .wordmark small{opacity:.78}
+.site-header .header-cart{
+  background:transparent!important;
+  color:#f7f4e9!important;
+  border:1px solid #d8d4c7!important;
+}
+.site-header .header-cart b{
+  background:#FCDE0C!important;
+  color:#282825!important;
+}
+footer{
+  background:#282825!important;
+  color:#e8e5da!important;
+  border-top:1px solid #454540;
+}
+footer .footer-mark,
+footer .footer-mark small,
+footer a,
+footer p,
+footer span{
+  color:#e8e5da!important;
+}
