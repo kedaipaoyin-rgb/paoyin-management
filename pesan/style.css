@@ -1018,3 +1018,33 @@ footer span{color:#FCDE0C!important}
     padding:12px 15px max(12px,env(safe-area-inset-bottom));
   }
 }
+
+
+/* Enforce a true 30vh cart sheet; prevent flex content from expanding its height */
+.cart-panel,
+.cart-panel.open{
+  box-sizing:border-box!important;
+  height:30vh!important;
+  height:30dvh!important;
+  min-height:0!important;
+  max-height:30vh!important;
+  max-height:30dvh!important;
+  overflow:hidden!important;
+}
+.cart-panel .cart-items{
+  flex:1 1 0!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+}
+.cart-panel .cart-head,
+.cart-panel .cart-bottom{flex-shrink:0!important}
+@media(max-width:700px){
+  .cart-panel,
+  .cart-panel.open{
+    height:30vh!important;
+    height:30dvh!important;
+    min-height:0!important;
+    max-height:30vh!important;
+    max-height:30dvh!important;
+  }
+}
