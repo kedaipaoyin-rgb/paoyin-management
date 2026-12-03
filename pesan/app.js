@@ -137,5 +137,7 @@ if(scene){
  reveal(welcomeZone,["reveal-welcome"]);
  // Saat area tulisan MENU disentuh/diarahkan, papan menu, papan order online,
  // dan pengantar PAOYIN muncul bersama.
- reveal(menuZone,["reveal-menu","reveal-order","reveal-ojol"]);
+ reveal(menuZone,["reveal-menu"]);
+ const orderZone=scene.querySelector(".hotspot-order");
+ reveal(orderZone,["reveal-order","reveal-ojol"]);
 }
