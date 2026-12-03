@@ -704,9 +704,11 @@ async function kontenwebsite(){
  }catch(e){status.textContent='Gagal memuat konten: '+e.message}
  form.addEventListener('submit',async e=>{
   e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;button.textContent='Menyimpan…';status.textContent='Menyimpan konten website…';
-  const content={...siteContentDefaults};
-  for(const key of Object.keys(siteContentDefaults))content[key]=String(form.elements.namedItem(key)?.value??'').trim()||siteContentDefaults[key];
   try{
+   const {data:existing,error:readError}=await cloud.from('paoyin_site_content').select('content').eq('id','main').maybeSingle();
+   if(readError)throw readError;
+   const content={...siteContentDefaults,...(existing?.content||{})};
+   for(const key of ['introEyebrow','introText','loadingEyebrow','sceneWelcome','brandSlogan'])content[key]=String(form.elements.namedItem(key)?.value??'').trim();
    const {error}=await cloud.from('paoyin_site_content').upsert({id:'main',content,updated_at:new Date().toISOString()},{onConflict:'id'});
    if(error)throw error;
    status.textContent='Berhasil disimpan. Tulisan yang digunakan website sudah diperbarui.';
