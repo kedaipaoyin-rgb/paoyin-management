@@ -407,6 +407,7 @@
     position:relative;
     isolation:isolate;
     display:grid;
+    grid-template-columns:1fr;
     place-items:center;
     min-height:0;
     padding:34px 0;
@@ -436,6 +437,8 @@
     letter-spacing:2px;
     opacity:.82;
   }
+  .hero-copy{display:none}
+  .hero::before,.hero::after{display:none}
   .hero-art.paoyin-scene{
     position:relative;
     z-index:1;
