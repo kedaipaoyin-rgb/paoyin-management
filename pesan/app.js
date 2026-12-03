@@ -104,7 +104,8 @@ $("#checkout-form").addEventListener("submit",async e=>{
   $("#success-code").textContent=result.order_code;
   $("#success-total").textContent=money(result.total);
   const pay=$("#success-payment");
-  const wa=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
+  const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
+  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
   const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
   const orderLines=cart.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
   const waMessage=["Halo PAOYIN, saya sudah transfer untuk pesanan "+result.order_code+".","Nama: "+data.get("customer_name"),"No. HP: "+data.get("customer_phone"),"Pesanan:\n"+orderLines,"Total transfer: "+money(result.total),"Saya lampirkan bukti transfer di chat ini."].join("\n");
