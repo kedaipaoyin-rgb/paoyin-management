@@ -1266,3 +1266,36 @@ footer span{color:#FCDE0C!important}
 #review-dialog form{padding:25px}#review-dialog select,#review-dialog input:not([type=hidden]),#review-dialog textarea{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid var(--line);background:white;font:12px "DM Sans"}#review-dialog .account-muted{display:block;color:#888;font-size:10px;margin-top:12px}
 .customer-review-button{margin-top:9px;border:1px solid #191916;background:#fff;padding:9px 12px;font:700 10px "DM Sans";cursor:pointer}.customer-review-status{font-size:10px;color:#8a6a00;margin-top:9px}
 @media(max-width:700px){.featured-section,.reviews-section{padding:55px 17px}.reviews-grid{grid-template-columns:1fr;gap:10px}.review-card{min-height:150px}.menu-dialog{padding:18px 15px 22px}.menu-dialog .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-dialog .menu-art{height:125px}.menu-dialog .menu-info{padding:10px}.menu-dialog .menu-info h3{font-size:14px}.entry-choice-dialog{padding:20px}}
+
+/* PAOYIN homepage revision */
+.welcome-section{background:#FCDE0C!important;color:#191916!important}
+.welcome-section .eyebrow{color:#514b32}
+.welcome-section h2{font:700 clamp(30px,4vw,46px)/1.1 var(--serif);margin:22px 0 0;color:#191916}
+.welcome-section p{color:#29271f}
+.featured-section{background:#FCDE0C!important;color:#191916!important}
+.featured-section .section-heading>p{color:#514b32}
+.featured-section .section-heading h2 em{color:#191916}
+.featured-section .menu-card{background:#fff;border-color:#19191620}
+.featured-section .menu-art:before{background:#191916;opacity:.08}
+.reviews-section{background:#191916!important;color:#FCDE0C!important}
+.reviews-section .eyebrow{color:#d9c65d}
+.reviews-section .section-heading h2,.reviews-section .section-heading h2 em{color:#FCDE0C!important}
+.reviews-section .section-heading>p{color:#d0cec5}
+.reviews-section .review-card{background:#242420;border:1px solid #45443c;color:#FCDE0C}
+.reviews-section .review-card blockquote{color:#f8f3dc}
+.reviews-section .review-card strong{color:#FCDE0C}
+.reviews-section .review-card small{color:#c4bea2}
+.reviews-section .review-stars{color:#FCDE0C}
+.order-strip{background:#191916!important;color:#FCDE0C!important}
+.order-strip .eyebrow{color:#d9c65d!important}
+.order-strip h2,.order-strip h2 em{color:#FCDE0C!important}
+.menu-dialog{background:#FCDE0C!important;color:#191916!important;border:0!important}
+.menu-dialog .menu-dialog-head{border-bottom:1px solid #19191635}
+.menu-dialog .menu-dialog-head .eyebrow{color:#625718}
+.menu-dialog .menu-dialog-head h2{color:#191916}
+.menu-dialog .menu-section{background:transparent!important}
+.menu-dialog .menu-card{background:#fff}
+.menu-dialog .category{border-color:#19191655;color:#191916}
+.menu-dialog .category.active{background:#191916;color:#FCDE0C;border-color:#191916}
+.menu-dialog .icon-button{background:#191916;color:#FCDE0C;border-color:#191916}
+.menu-dialog .icon-button:hover{background:#33332e}
