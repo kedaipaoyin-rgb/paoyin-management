@@ -130,7 +130,11 @@ $("#payment-confirm").addEventListener("click",async()=>{
   if(rpcError)throw rpcError;
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
-  $("#success-dialog").showModal();loadCustomerOrders();
+  // Keep the original PAOYIN tab on a clear confirmed-order state when the customer returns from WhatsApp.
+  document.title="Pesanan tercatat — PAOYIN";
+  history.replaceState({paoyinOrderConfirmed:true},"",location.pathname+"#pesanan-tercatat");
+  $("#success-dialog").showModal();
+  loadCustomerOrders();
   cart=[];saveCart();renderCart();$("#checkout-form").reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
   pendingCheckout=null;
  }catch(err){
