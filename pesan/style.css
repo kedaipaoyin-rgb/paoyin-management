@@ -1187,3 +1187,33 @@ footer span{color:#FCDE0C!important}
  gap:0!important;
 }
 #payment-confirm:disabled{opacity:.65;cursor:wait}
+
+
+/* Hard-align every payment card action, independent of inline card styles */
+#payment-dialog #payment-accounts > div{
+  text-align:center!important;
+}
+#payment-dialog #payment-accounts .copy-account{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  float:none!important;
+  width:auto!important;
+  min-width:150px!important;
+  margin:12px auto 0!important;
+  position:relative!important;
+  left:auto!important;
+  right:auto!important;
+  text-align:center!important;
+  border-radius:999px!important;
+}
+#payment-dialog #payment-confirm{
+  display:flex!important;
+  width:100%!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  border-radius:999px!important;
+  padding:15px 20px!important;
+  white-space:normal!important;
+}
