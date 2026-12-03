@@ -216,7 +216,7 @@ async function loadCustomerOrders(){
   const deletion=canDelete?'<button class="customer-delete-button" type="button" data-delete-order="'+escapeHtml(order.id)+'">Hapus Pesanan</button>':"";
   const refund=order.status==="Dibatalkan"&&order.payment_status==="Lunas"?'<p class="customer-cancel-note">Pembayaran sudah diterima. Hubungi PAOYIN untuk pengembalian dana.</p>':"";
   const reviewStatus=reviewed.get(order.id);
-  const reviewAction=order.status==="Selesai"?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
+  const reviewAction=order.status==="Selesai"&&order.payment_status==="Lunas"?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
   return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+reviewAction+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
  }).join("");
 }
@@ -339,8 +339,6 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
  if(type==="menu")openMenuDialog();
  if(type==="order")$("#online-entry-dialog")?.showModal();
  if(type==="ojol")selectFulfillmentAndOpenMenu("delivery");
- if(type==="menu")document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"});
- if(type==="order"||type==="ojol")document.querySelector("#order")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 if(scene){
  let latestPointerX=null, moveFrame=0;
