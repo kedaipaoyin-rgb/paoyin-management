@@ -1299,3 +1299,19 @@ footer span{color:#FCDE0C!important}
 .menu-dialog .category.active{background:#191916;color:#FCDE0C;border-color:#191916}
 .menu-dialog .icon-button{background:#191916;color:#FCDE0C;border-color:#191916}
 .menu-dialog .icon-button:hover{background:#33332e}
+
+
+/* Final homepage refinements: restore editable PAOYIN story content and keep the cart reachable from the yellow menu modal */
+.welcome-section{background:#191916!important;color:#FCDE0C!important}
+.welcome-section .eyebrow,.welcome-section h2{color:#FCDE0C!important}
+.welcome-section p{color:#f8f3e8!important}
+.featured-section{background:#FCDE0C!important}
+.reviews-section{background:#191916!important}
+.order-strip{background:#191916!important;color:#FCDE0C!important}
+.menu-dialog{background:#FCDE0C!important;color:#191916!important}
+.menu-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.menu-dialog-actions{display:flex;align-items:center;gap:9px}
+.menu-cart-open{min-height:36px;padding:0 13px;border:1px solid #191916;border-radius:999px;background:#191916;color:#FCDE0C;font:700 10px "DM Sans",Arial,sans-serif;cursor:pointer}
+.menu-cart-open span{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;border-radius:50%;background:#FCDE0C;color:#191916}
+.menu-dialog .menu-dialog-head .icon-button{flex:0 0 36px}
+@media(max-width:430px){.menu-dialog-actions{gap:6px}.menu-cart-open{padding:0 9px;font-size:9px}.menu-dialog-head h2{font-size:24px}}
