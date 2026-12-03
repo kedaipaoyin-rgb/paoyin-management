@@ -178,3 +178,15 @@
 @media(prefers-reduced-motion:reduce){
  .paoyin-scene .scene-barista{transition:none!important}
 }
+
+/* Precise horizontal cursor/touch tracking for the barista */
+.paoyin-scene .scene-barista{
+ transform:none!important;
+ translate:var(--pointer-x,0px) 0!important;
+ transition:translate .08s linear!important;
+ will-change:translate;
+}
+.paoyin-scene .scene-hotspot{touch-action:pan-y}
+@media(prefers-reduced-motion:reduce){
+ .paoyin-scene .scene-barista{transition:none!important}
+}
