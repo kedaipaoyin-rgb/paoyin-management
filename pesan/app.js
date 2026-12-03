@@ -94,3 +94,25 @@ document.querySelectorAll("[data-scene]").forEach(el=>el.addEventListener("click
  window.clearTimeout(bubble._hideTimer);bubble._hideTimer=window.setTimeout(()=>bubble.classList.remove("show"),3200);
 }));
 document.querySelector(".hero-character")?.addEventListener("animationend",e=>{if(e.animationName==="character-hop")e.currentTarget.classList.remove("is-bouncing");});
+
+/* Drag illustrated characters and props with mouse or touch. */
+document.querySelectorAll(".paoyin-scene .scene-object").forEach(el=>{
+ let startX=0,startY=0,baseX=0,baseY=0,dragging=false;
+ el.addEventListener("pointerdown",e=>{
+  if(e.button!==undefined&&e.button!==0)return;
+  dragging=true;startX=e.clientX;startY=e.clientY;
+  baseX=Number(el.dataset.dragX||0);baseY=Number(el.dataset.dragY||0);
+  el.classList.add("is-dragging");el.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ el.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const dx=baseX+e.clientX-startX,dy=baseY+e.clientY-startY;
+  el.dataset.dragX=String(dx);el.dataset.dragY=String(dy);
+  el.style.translate=dx+"px "+dy+"px";
+ });
+ const stop=e=>{
+  if(!dragging)return;dragging=false;el.classList.remove("is-dragging");
+  if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);
+ };
+ el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
+});
