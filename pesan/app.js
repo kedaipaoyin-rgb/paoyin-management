@@ -106,38 +106,55 @@ document.querySelectorAll(".scene-hotspot").forEach(button=>button.addEventListe
 }));
 if(scene){
  let moveFrame=0;
+ let latestPointerX=null;
+ const barista=scene.querySelector(".scene-barista");
+ const moveBarista=()=>{
+  moveFrame=0;
+  if(latestPointerX===null||!barista)return;
+  const rect=scene.getBoundingClientRect();
+  if(!rect.width)return;
+  // Pemetaan posisi kursor/sentuhan ke seluruh rentang gerak yang aman.
+  const pointerRatio=Math.max(0,Math.min(1,(latestPointerX-rect.left)/rect.width));
+  const maxShift=rect.width*0.12;
+  const shift=(pointerRatio*2-1)*maxShift;
+  const baristaWidth=barista.getBoundingClientRect().width;
+  const edgeLimit=Math.max(0,(rect.width-baristaWidth)*.5);
+  const boundedShift=Math.max(-edgeLimit,Math.min(edgeLimit,shift));
+  scene.style.setProperty("--pointer-x",boundedShift.toFixed(1)+"px");
+ };
  scene.addEventListener("pointermove",event=>{
-  if(moveFrame)return;
-  const clientX=event.clientX;
-  moveFrame=requestAnimationFrame(()=>{
-   const rect=scene.getBoundingClientRect();
-   const x=(clientX-rect.left)/rect.width-.5;
-   // Barista mengikuti gerakan mendatar mouse maupun sentuhan layar HP.
-   scene.style.setProperty("--pointer-x",(x*34).toFixed(2)+"px");
-   scene.style.setProperty("--pointer-y","0px");
-   moveFrame=0;
-  });
+  latestPointerX=event.clientX;
+  if(!moveFrame)moveFrame=requestAnimationFrame(moveBarista);
  });
- scene.addEventListener("pointerleave",()=>{
+ scene.addEventListener("pointerleave",event=>{
+  if(event.pointerType==="touch")return;
+  latestPointerX=null;
   scene.style.setProperty("--pointer-x","0px");
-  scene.style.setProperty("--pointer-y","0px");
+ });
+ scene.addEventListener("pointercancel",event=>{
+  if(event.pointerType==="touch"){
+   latestPointerX=null;
+   scene.style.setProperty("--pointer-x","0px");
+  }
  });
  const welcomeZone=scene.querySelector(".hotspot-welcome");
  const menuZone=scene.querySelector(".hotspot-menu");
+ const orderZone=scene.querySelector(".hotspot-order");
  const reveal=(zone,classes)=>{
   if(!zone)return;
   const show=()=>classes.forEach(name=>scene.classList.add(name));
-  const hide=event=>{if(event?.pointerType==="touch")return;classes.forEach(name=>scene.classList.remove(name));};
+  const hide=event=>{
+   if(event?.pointerType==="touch")return;
+   classes.forEach(name=>scene.classList.remove(name));
+  };
   zone.addEventListener("pointerenter",show);
   zone.addEventListener("pointerleave",hide);
   zone.addEventListener("focus",show);
   zone.addEventListener("blur",hide);
   zone.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")show();});
  };
+ // Masing-masing tulisan punya pemicu visual sendiri.
  reveal(welcomeZone,["reveal-welcome"]);
- // Saat area tulisan MENU disentuh/diarahkan, papan menu, papan order online,
- // dan pengantar PAOYIN muncul bersama.
  reveal(menuZone,["reveal-menu"]);
- const orderZone=scene.querySelector(".hotspot-order");
  reveal(orderZone,["reveal-order","reveal-ojol"]);
 }
