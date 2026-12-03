@@ -1071,3 +1071,8 @@ footer span{color:#FCDE0C!important}
 
 /* Remove the decorative circle from product menu photos */
 .menu-art::before{display:none!important;content:none!important}
+
+
+/* Make menu prices easier to scan at a glance */
+.menu-buy b{font-size:15px!important;font-weight:700!important;color:#191916!important;letter-spacing:.2px}
+@media(max-width:700px){.menu-buy b{font-size:13px!important}}
