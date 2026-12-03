@@ -1331,3 +1331,11 @@ footer span{color:#FCDE0C!important}
 /* Cart sheet must sit above all ordinary page layers when opened from the menu */
 .cart-panel,.cart-panel.open{z-index:10001!important}
 .scrim,.scrim.open{z-index:10000!important}
+
+
+/* Cart is a native modal dialog so it can stack above the still-open menu dialog */
+#cart-panel.cart-panel{position:fixed!important;inset:auto auto 0 50%!important;margin:0!important;transform:translate(-50%,110%);border:0!important;max-width:none!important;max-height:70dvh!important;overflow:hidden!important;background:#fbfaf6!important}
+#cart-panel.cart-panel.open{transform:translate(-50%,0)!important}
+#cart-panel.cart-panel::backdrop{background:#17171770}
+#cart-panel .cart-items{overflow-y:auto!important;min-height:0!important}
+@media(max-width:700px){#cart-panel.cart-panel{width:100%!important;max-height:70dvh!important}}
