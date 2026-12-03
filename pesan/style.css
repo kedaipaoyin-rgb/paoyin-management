@@ -410,3 +410,10 @@
   transition:translate 1.05s cubic-bezier(.16,.72,.22,1),opacity .25s ease,visibility 0s!important;
  }
 }
+
+
+/* Clear pickup and delivery actions */
+.order-choice{margin-top:12px;padding:11px 13px;border:1px solid #8c8052;background:transparent;color:#f5d84c;font:700 10px var(--sans);letter-spacing:.2px;cursor:pointer;display:inline-flex;align-items:center;gap:16px;transition:background .2s,color .2s}
+.order-choice:hover,.order-choice:focus-visible{background:var(--yellow);color:#211d18;outline:none}
+.order-choice span{font-size:15px}
+@media(max-width:700px){.order-strip{grid-template-columns:1fr;gap:28px;padding:48px 7%}.order-options{grid-template-columns:1fr;gap:24px}.order-choice{min-height:42px}}
