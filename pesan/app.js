@@ -93,7 +93,12 @@ $("#checkout-form").addEventListener("submit",async e=>{
  if(!cart.length){error.textContent="Keranjang masih kosong.";return}
  const data=new FormData(form),fulfillment=data.get("fulfillment");
  const items=cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}}));
- button.disabled=true;button.textContent="Mengirim pesanan…";
+ const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\\D/g,"");
+ const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
+ if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia. Pesanan belum disimpan.";return}
+ // Buka tab kosong langsung dari klik pelanggan agar browser tidak memblokir WhatsApp setelah proses database.
+ const waWindow=window.open("about:blank","_blank");
+ button.disabled=true;button.textContent="Mengonfirmasi pesanan…";
  try{
   const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
    p_customer_name:data.get("customer_name"),p_customer_phone:data.get("customer_phone"),
@@ -101,23 +106,24 @@ $("#checkout-form").addEventListener("submit",async e=>{
    p_customer_notes:data.get("customer_notes")||"",p_items:items
   });
   if(rpcError)throw rpcError;
+  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
+  const orderLines=cart.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\\n");
+  const waMessage=["Halo PAOYIN, saya ingin mengonfirmasi pesanan "+result.order_code+".","Nama: "+data.get("customer_name"),"No. HP: "+data.get("customer_phone"),"Pesanan:\\n"+orderLines,"Total: "+money(result.total),"Saya akan mengirim bukti transfer melalui chat ini."].join("\\n");
+  const waUrl="https://wa.me/"+wa+"?text="+encodeURIComponent(waMessage);
+  if(waWindow&&!waWindow.closed)waWindow.location.href=waUrl;
   $("#checkout-dialog").close();
   $("#success-code").textContent=result.order_code;
   $("#success-total").textContent=money(result.total);
-  const pay=$("#success-payment");
-  const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
-  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
-  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
-  const orderLines=cart.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
-  const waMessage=["Halo PAOYIN, saya sudah transfer untuk pesanan "+result.order_code+".","Nama: "+data.get("customer_name"),"No. HP: "+data.get("customer_phone"),"Pesanan:\n"+orderLines,"Total transfer: "+money(result.total),"Saya lampirkan bukti transfer di chat ini."].join("\n");
-  const waLink=wa?'<a class="checkout-button" style="display:block;text-align:center;margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(waMessage)+'">Kirim Bukti Transfer via WhatsApp</a>':'';
-  const accountCards=accounts.map((a,i)=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div>').join("");
-  pay.innerHTML=accounts.length?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p>'+accountCards+'<small>Jumlah transfer: <b>'+money(result.total)+'</b></small>'+waLink+'<p style="font-size:12px;color:#777;margin-top:10px">Setelah transfer, tekan tombol WhatsApp dan lampirkan bukti transfer sebelum mengirim pesan.</p></div>':'<p>Rekening pembayaran belum diatur. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>';
+  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div>').join("");
+  const waLink='<a class="checkout-button" style="display:block;text-align:center;margin-top:14px" target="_blank" rel="noopener" href="'+waUrl+'">Buka WhatsApp PAOYIN</a>';
+  $("#success-payment").innerHTML=accounts.length?'<div class="payment-instruction"><b>Transfer ke rekening PAOYIN</b><p>'+escapeHtml(publicPaymentInfo.instructions||"Silakan transfer sesuai total pesanan.")+'</p>'+accountCards+'<small>Jumlah transfer: <b>'+money(result.total)+'</b></small>'+waLink+'<p style="font-size:12px;color:#777;margin-top:10px">Lampirkan bukti transfer di WhatsApp. Pesanan tercatat setelah kamu menekan tombol konfirmasi ini; pastikan lanjut mengirim pesan WhatsApp.</p></div>':'<p>Pesanan tercatat. Silakan hubungi kedai untuk konfirmasi pembayaran.</p>'+waLink;
   $("#success-dialog").showModal();
   loadCustomerOrders();
   cart=[];saveCart();renderCart();form.reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;
- }catch(err){error.textContent=err.message||"Pesanan belum berhasil dikirim. Silakan coba lagi."}
- finally{button.disabled=false;button.innerHTML='Kirim pesanan <span>→</span>'}
+ }catch(err){
+  if(waWindow&&!waWindow.closed)waWindow.close();
+  error.textContent=err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.";
+ }finally{button.disabled=false;button.innerHTML='Konfirmasi Pesanan & WhatsApp <span>→</span>'}
 });
 document.querySelectorAll("[data-fulfillment-start]").forEach(button=>button.addEventListener("click",()=>{preferredFulfillment=button.dataset.fulfillmentStart;document.querySelector("#menu")?.scrollIntoView({behavior:"smooth",block:"start"})}));
 
