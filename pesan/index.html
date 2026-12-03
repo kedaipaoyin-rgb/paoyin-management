@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=paoyin-ojol-slide-fix-20261203">
+<link rel="stylesheet" href="style.css?v=paoyin-order-flow-20261203">
 </head>
 <body>
 <header class="site-header">
@@ -37,7 +37,7 @@
    <img class="scene-layer scene-order" src="../assets/uploads/decorations/order-online.png" alt="" draggable="false">
    <img class="scene-layer scene-barista" src="../assets/uploads/character/paoyin-barista.png" alt="Barista PAOYIN menyambut pengunjung" draggable="false">
    <img class="scene-layer scene-ojol" src="../assets/uploads/character/paoyin-ojol.png" alt="Pengemudi ojol membawa pesanan PAOYIN" draggable="false">
-   <button class="scene-hotspot hotspot-welcome" type="button" data-scene="welcome" aria-label="Sapa PAOYIN"></button>
+   <button class="scene-hotspot hotspot-welcome" type="button" data-scene="welcome" aria-label="Pesan di sini"></button>
    <button class="scene-hotspot hotspot-barista" type="button" data-scene="barista" aria-label="Sapa barista PAOYIN"></button>
    <button class="scene-hotspot hotspot-menu" type="button" data-scene="menu" aria-label="Lihat menu PAOYIN"></button>
    <button class="scene-hotspot hotspot-order" type="button" data-scene="order" aria-label="Pesan online"></button>
@@ -53,7 +53,7 @@
   <div class="category-list" id="categories"><button class="category active" data-category="Semua">Semua menu</button></div>
   <div class="menu-grid" id="menu-grid"><div class="loading">Sedang menyiapkan menu…</div></div>
  </section>
- <section class="order-strip" id="order"><div><span class="eyebrow">YOUR ORDER, YOUR WAY</span><h2>Nikmati dengan<br><em>caramu sendiri.</em></h2></div><div class="order-options"><article><span>01</span><h3>Ambil di kedai</h3><p>Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.</p></article><article><span>02</span><h3>Pesan antar</h3><p>Duduk santai, kami siapkan pesanan untuk diantar.</p></article></div></section>
+ <section class="order-strip" id="order"><div><span class="eyebrow">YOUR ORDER, YOUR WAY</span><h2>Nikmati dengan<br><em>caramu sendiri.</em></h2></div><div class="order-options"><article><span>01</span><h3>Ambil di kedai</h3><p>Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.</p><button class="order-choice" type="button" data-fulfillment-start="pickup">Pilih menu untuk diambil <span>↗</span></button></article><article><span>02</span><h3>Pesan antar</h3><p>Duduk santai, kami siapkan pesanan untuk diantar.</p><button class="order-choice" type="button" data-fulfillment-start="delivery">Pilih menu untuk diantar <span>↗</span></button></article></div></section>
 </main>
 <footer><a class="wordmark footer-mark" href="#home"><img src="../assets/paoyin-logo.jpg" alt=""><span>PAOYIN<small>COFFEE & GOOD MOOD</small></span></a><span>© PAOYIN COFFEE SHOP</span><a href="#menu">KEMBALI KE ATAS ↑</a></footer>
 <aside class="cart-panel" id="cart-panel">
@@ -77,5 +77,5 @@
 </dialog>
 <dialog id="success-dialog" class="success-dialog"><div class="success-mark">✓</div><span class="eyebrow">ORDER RECEIVED</span><h2>Terima kasih!</h2><p>Pesananmu sudah masuk ke PAOYIN. Simpan kode pesanan ini untuk konfirmasi dengan kedai.</p><div class="order-code" id="success-code"></div><b id="success-total"></b><button class="checkout-button" id="success-close" type="button">Kembali ke menu</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=paoyin-ojol-slide-fix-20261203"></script>
+<script src="app.js?v=paoyin-order-flow-20261203"></script>
 </body></html>
