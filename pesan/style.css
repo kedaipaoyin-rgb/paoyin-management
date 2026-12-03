@@ -319,7 +319,7 @@
 @media(max-width:700px){
  .hero{width:100%;padding:0;min-height:0;background:#211d18}
  .hero-art.paoyin-scene{position:relative;width:100%;height:clamp(520px,78svh,760px);min-height:520px;aspect-ratio:auto;overflow:hidden;margin:0;border-radius:0}
- .paoyin-scene .scene-stage{inset:auto;left:0;top:0;right:auto;bottom:auto;height:100%;width:177.87svh;max-width:none;aspect-ratio:1921/1080;animation:paoyin-panorama 14s ease-in-out infinite}
+ .paoyin-scene .scene-stage{inset:auto;left:0;top:0;right:auto;bottom:auto;height:100%;width:177.87svh;max-width:none;aspect-ratio:1921/1080;animation:none}
  .paoyin-scene .scene-photo{background-size:100% 100%;background-position:left top}
  .paoyin-scene .scene-layer{inset:0;width:100%;height:100%;object-fit:fill!important;object-position:left top}
  .paoyin-scene .scene-barista{animation:paoyin-barista-mobile 3.4s ease-in-out infinite!important;transform:none!important;transition:none!important;will-change:translate}
