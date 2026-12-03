@@ -627,54 +627,54 @@ function exportCSV(collection){
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='PAOYIN-backup-'+today()+'.json';a.click()}
 app.addEventListener('submit',e=>{if(e.target.id!=='payment-settings')return;e.preventDefault();const d=new FormData(e.target);db.payment={bankName:d.get('bankName').trim(),accountName:d.get('accountName').trim(),accountNumber:d.get('accountNumber').trim(),whatsapp:d.get('whatsapp').trim(),instructions:d.get('instructions').trim()};save();alert('Informasi rekening berhasil disimpan.');page('pengaturan')});
 function rolePages(){const role=String(cloudMember?.role||'viewer').toLowerCase();const common=['kontenwebsite','studiokonten'];return role==='owner'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','stokopname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'pengaturan']:role==='manager'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','stokopname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common]:role==='cashier'?['dashboard','kasir','riwayat','pesanan','produk','akun','tutupkasir',...common]:role==='barista'?['barista',...common]:['dashboard','laporan',...common]}
-function canOpenPage(p){return !cloudMember||rolePages().includes(p)}
+function canOpenPage(p){return p==='kontenwebsite'||p==='studiokonten'||!cloudMember||rolePages().includes(p)}
 function applyRoleNavigation(){const allowed=new Set(rolePages());document.querySelectorAll('.nav[data-page]').forEach(b=>{b.hidden=!allowed.has(b.dataset.page)});document.querySelectorAll('.nav-group').forEach(g=>{const visible=[...g.querySelectorAll('.nav[data-page]')].some(b=>!b.hidden)||[...g.querySelectorAll('a.nav')].length>0;g.hidden=!visible});}
 const siteContentDefaults={"heroEyebrow":"A LITTLE PAUSE, A BETTER DAY","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN COFFEE SHOP","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","introEyebrow":"HELLO, GOOD PEOPLE","introText":"Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN COFFEE SHOP","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 function studiokonten(){
- app.innerHTML=note('Buat konten PAOYIN untuk dibagikan. Karakter barista PAOYIN dan identitas visual PAOYIN selalu ikut di setiap desain.')+
- '<div class="studio-layout"><section class="panel studio-editor"><h2>Isi Konten</h2><label>Jenis desain</label><select class="field" id="studio-type"><option value="quote">Kata-kata / Motivasi</option><option value="promo">Promosi Menu</option><option value="info">Pengumuman</option></select><label>Judul</label><input class="field" id="studio-title" maxlength="70" value="Selamat menikmati harimu!"><label>Isi tulisan</label><textarea class="field" id="studio-body" rows="5" maxlength="240">Luangkan waktu sejenak, nikmati kopi favoritmu, dan biarkan hari terasa lebih baik.</textarea><label>Teks kecil bawah (opsional)</label><input class="field" id="studio-footer" maxlength="70" value="A LITTLE PAUSE, A BETTER DAY"><div class="studio-actions"><button class="btn dark" type="button" id="studio-refresh">Perbarui Desain</button><button class="btn" type="button" id="studio-download">Download JPG</button><button class="btn" type="button" id="studio-share">Bagikan ke WhatsApp</button></div><p class="muted" id="studio-status">Preview otomatis diperbarui saat tulisan diubah.</p></section><section class="panel studio-preview-panel"><div class="studio-preview-head"><h2>Preview JPG</h2><span class="muted">1080 × 1350 px</span></div><canvas id="studio-canvas" width="1080" height="1350" aria-label="Preview desain konten PAOYIN"></canvas></section></div>';
+ app.innerHTML=note('Studio Konten PAOYIN · desain siap Instagram Story 9:16. Isi teks, lihat preview, lalu unduh atau bagikan JPG.')+
+ '<div class="studio-layout"><section class="panel studio-editor"><h2>Isi Konten</h2><label>Jenis desain</label><select class="field" id="studio-type"><option value="quote">Kata-kata / Motivasi</option><option value="promo">Promosi Menu</option><option value="info">Pengumuman</option></select><label>Judul</label><input class="field" id="studio-title" maxlength="70" value="Selamat menikmati harimu!"><label>Isi tulisan</label><textarea class="field" id="studio-body" rows="5" maxlength="240">Luangkan waktu sejenak, nikmati kopi favoritmu, dan biarkan hari terasa lebih baik.</textarea><label>Teks kecil bawah (opsional)</label><input class="field" id="studio-footer" maxlength="70" value="A LITTLE PAUSE, A BETTER DAY"><div class="studio-actions"><button class="btn dark" type="button" id="studio-refresh">Perbarui Desain</button><button class="btn" type="button" id="studio-download">Download JPG</button><button class="btn" type="button" id="studio-share">Bagikan ke WhatsApp</button></div><p class="muted" id="studio-status">Ukuran gambar 1080 × 1920 px · Instagram Story.</p></section><section class="panel studio-preview-panel"><div class="studio-preview-head"><h2>Preview JPG</h2><span class="muted">1080 × 1920 · 9:16</span></div><canvas id="studio-canvas" width="1080" height="1920" aria-label="Preview desain Instagram Story PAOYIN"></canvas></section></div>';
  const canvas=document.querySelector('#studio-canvas'),ctx=canvas.getContext('2d'),type=document.querySelector('#studio-type'),title=document.querySelector('#studio-title'),body=document.querySelector('#studio-body'),foot=document.querySelector('#studio-footer'),status=document.querySelector('#studio-status');
  const barista=new Image();barista.src='assets/uploads/character/paoyin-barista.png';
- const logo=new Image();logo.src='assets/paoyin-logo.jpg';
  let renderToken=0;
  const wrap=(text,maxWidth,font)=>{ctx.font=font;const words=String(text||'').split(/\s+/);const lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines};
  function draw(){
   const kind=type.value;
   const palettes={
-   quote:{bg:'#203D32',ink:'#F7F1E5',accent:'#E8C95F',soft:'#2D5142'},
-   promo:{bg:'#F2E7C8',ink:'#203D32',accent:'#B4872F',soft:'#E5D5A8'},
-   info:{bg:'#E5ECE1',ink:'#203D32',accent:'#98702C',soft:'#D2DFD1'}
+   quote:{bg:'#203D32',ink:'#FFF9ED',accent:'#E8C95F',soft:'#315747'},
+   promo:{bg:'#F4E9CE',ink:'#203D32',accent:'#B4872F',soft:'#E6D5AD'},
+   info:{bg:'#E8EEE5',ink:'#203D32',accent:'#98702C',soft:'#D4E0D1'}
   };
   const p=palettes[kind]||palettes.quote;
-  ctx.clearRect(0,0,1080,1350);
-  ctx.fillStyle=p.bg;ctx.fillRect(0,0,1080,1350);
-  ctx.fillStyle=p.soft;ctx.beginPath();ctx.arc(1030,35,245,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=p.accent;ctx.lineWidth=4;ctx.strokeRect(48,48,984,1254);
-  ctx.fillStyle=p.ink;ctx.textAlign='left';
-  ctx.font='800 38px Arial';ctx.fillText('PAOYIN',92,125);
-  ctx.font='600 19px Arial';ctx.fillText(kind==='promo'?'COFFEE · GOOD MOOD':kind==='info'?'PAOYIN COFFEE SHOP':'A LITTLE PAUSE, A BETTER DAY',92,164);
-  ctx.fillStyle=p.accent;ctx.fillRect(92,218,112,9);
-  const heading=wrap(title.value||'PAOYIN',850,'700 65px Arial');
-  ctx.fillStyle=p.ink;ctx.font='700 65px Arial';let y=350;
-  heading.slice(0,2).forEach(line=>{ctx.fillText(line,92,y);y+=82});
-  const lines=wrap(body.value||' ',440,'400 36px Arial');
-  ctx.font='400 36px Arial';y=Math.max(625,y+54);
-  lines.slice(0,6).forEach(line=>{ctx.fillText(line,530,y);y+=54});
+  ctx.clearRect(0,0,1080,1920);
+  ctx.fillStyle=p.bg;ctx.fillRect(0,0,1080,1920);
+  ctx.fillStyle=p.soft;ctx.beginPath();ctx.arc(1080,0,360,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=p.accent;ctx.globalAlpha=.16;ctx.beginPath();ctx.arc(0,1920,660,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=p.accent;ctx.lineWidth=5;ctx.strokeRect(42,42,996,1836);
+  ctx.textAlign='left';ctx.fillStyle=p.ink;
+  ctx.font='800 52px Arial';ctx.fillText('PAOYIN',88,142);
+  ctx.font='600 24px Arial';ctx.fillText(kind==='promo'?'COFFEE · GOOD MOOD':kind==='info'?'PAOYIN COFFEE SHOP':'A LITTLE PAUSE, A BETTER DAY',90,190);
+  ctx.fillStyle=p.accent;ctx.fillRect(90,246,140,10);
+  const heading=wrap(title.value||'PAOYIN',890,'800 78px Arial');
+  ctx.fillStyle=p.ink;ctx.font='800 78px Arial';let y=405;
+  heading.slice(0,3).forEach(line=>{ctx.fillText(line,90,y);y+=98});
+  const lines=wrap(body.value||' ',470,'400 39px Arial');
+  ctx.font='400 39px Arial';y=Math.max(770,y+70);
+  lines.slice(0,7).forEach(line=>{ctx.fillText(line,535,y);y+=60});
   if(barista.complete&&barista.naturalWidth){
-   const maxH=620,maxW=450,ratio=barista.naturalWidth/barista.naturalHeight;
+   const maxH=1120,maxW=760,ratio=barista.naturalWidth/barista.naturalHeight;
    let h=maxH,w=h*ratio;if(w>maxW){w=maxW;h=w/ratio}
-   ctx.drawImage(barista,72,1350-h-66,w,h);
+   ctx.drawImage(barista,18,1920-h+8,w,h);
   }
-  ctx.fillStyle=p.ink;ctx.font='700 23px Arial';
-  ctx.fillText((foot.value||'PAOYIN COFFEE SHOP').toUpperCase(),530,1168);
-  ctx.font='600 18px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',530,1208);
+  ctx.fillStyle=p.ink;ctx.font='800 26px Arial';
+  ctx.fillText((foot.value||'PAOYIN COFFEE SHOP').toUpperCase(),535,1740,440);
+  ctx.font='600 21px Arial';ctx.fillText('GOOD COFFEE, GOOD DAY.',535,1785);
  }
  [type,title,body,foot].forEach(el=>el.addEventListener('input',draw));
- barista.onload=draw;logo.onload=draw;draw();
+ barista.onload=draw;draw();
  document.querySelector('#studio-refresh').addEventListener('click',draw);
- const fileName=()=>('paoyin-'+type.value+'-'+new Date().toISOString().slice(0,10)+'.jpg');
+ const fileName=()=>('paoyin-story-'+type.value+'-'+new Date().toISOString().slice(0,10)+'.jpg');
  const makeBlob=()=>new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
- document.querySelector('#studio-download').addEventListener('click',async()=>{draw();const blob=await makeBlob();if(!blob){status.textContent='Gagal membuat JPG. Coba lagi.';return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status.textContent='JPG berhasil dibuat dan diunduh.'});
+ document.querySelector('#studio-download').addEventListener('click',async()=>{draw();const blob=await makeBlob();if(!blob){status.textContent='Gagal membuat JPG. Coba lagi.';return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status.textContent='JPG Story berhasil diunduh.'});
  document.querySelector('#studio-share').addEventListener('click',async()=>{draw();const blob=await makeBlob();if(!blob){status.textContent='Gagal membuat JPG. Coba download terlebih dahulu.';return}const file=new File([blob],fileName(),{type:'image/jpeg'});try{if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:'Konten PAOYIN',text:title.value||'Salam dari PAOYIN'});status.textContent='Menu berbagi dibuka. Pilih WhatsApp untuk mengirim JPG.'}else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);window.open('https://wa.me/?text='+encodeURIComponent((title.value||'Konten PAOYIN')+' — Salam dari PAOYIN'),'_blank','noopener');status.textContent='JPG diunduh. Lampirkan gambar tersebut di WhatsApp yang baru dibuka.'}}catch(err){if(err.name!=='AbortError')status.textContent='Tidak bisa membuka menu berbagi. Download JPG lalu kirim manual melalui WhatsApp.'}});
 }
 
