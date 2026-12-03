@@ -1225,3 +1225,16 @@ footer span{color:#FCDE0C!important}
 /* Keep every bank-account copy action centered on all screen sizes */
 #payment-dialog #payment-accounts .copy-account-wrap{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;text-align:center!important;float:none!important;}
 #payment-dialog #payment-accounts .copy-account-wrap .copy-account{display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:10px 0 0!important;float:none!important;position:static!important;transform:none!important;text-align:center!important;}
+
+
+/* PAOYIN operating-hours indicator */
+.operating-status{display:flex;align-items:center;gap:12px;max-width:1180px;margin:16px auto 0;padding:12px 18px;border:1px solid #d8d4c6;border-radius:14px;background:#fff;color:#191916}
+.operating-status-dot{flex:0 0 11px;width:11px;height:11px;border-radius:50%;background:#777}
+.operating-status strong{display:block;font-size:13px;letter-spacing:.06em}
+.operating-status p{margin:3px 0 0;font-size:13px;line-height:1.45;color:#555}
+.operating-status.is-open .operating-status-dot{background:#168447;box-shadow:0 0 0 4px #16844720}
+.operating-status.is-open strong{color:#168447}
+.operating-status.is-closed .operating-status-dot{background:#c0392b;box-shadow:0 0 0 4px #c0392b20}
+.operating-status.is-closed strong{color:#c0392b}
+#payment-hours-note{padding:12px 14px;margin:12px 0;border-radius:10px;background:#fff4d8;color:#72500a;font-size:13px;line-height:1.5;font-weight:700}
+@media(max-width:600px){.operating-status{margin:12px 14px 0;padding:11px 13px}.operating-status p{font-size:12px}}
