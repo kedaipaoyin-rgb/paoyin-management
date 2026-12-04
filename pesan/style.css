@@ -1494,6 +1494,6 @@ footer span{color:#FCDE0C!important}
 /* Keep the store-status icon tucked beside the account control, aligned to the right */
 .site-header .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;margin-left:auto}
 .site-header .header-store-status{width:27px;height:27px;flex:0 0 27px;border:0;background:transparent}
-.site-header .header-store-status svg{width:17px;height:17px}
+.site-header .header-store-status svg{width:20px;height:20px}
 .site-header .header-actions .account-open{margin:0!important}
-@media(max-width:520px){.site-header .header-actions{gap:3px}.site-header .header-store-status{width:24px;height:24px;flex-basis:24px}.site-header .header-store-status svg{width:16px;height:16px}}
+@media(max-width:520px){.site-header .header-actions{gap:3px}.site-header .header-store-status{width:24px;height:24px;flex-basis:24px}.site-header .header-store-status svg{width:19px;height:19px}}
