@@ -94,6 +94,10 @@ document.addEventListener("click",async e=>{
  if(cancel){cancelCustomerOrder(cancel.dataset.cancelOrder,cancel.dataset.cancelStatus);return}
  const removeOrder=e.target.closest("[data-delete-order]");
  if(removeOrder){deleteCancelledCustomerOrder(removeOrder.dataset.deleteOrder);return}
+ const hideCompleted=e.target.closest("[data-hide-completed-order]");
+ if(hideCompleted){setCompletedOrderHidden(hideCompleted.dataset.hideCompletedOrder,true);loadCustomerOrders();return}
+ const restoreCompleted=e.target.closest("[data-restore-completed-order]");
+ if(restoreCompleted){setCompletedOrderHidden(restoreCompleted.dataset.restoreCompletedOrder,false);loadCustomerOrders();return}
  const reviewButton=e.target.closest("[data-review-order]");if(reviewButton){openReviewDialog(reviewButton.dataset.reviewOrder);return}
  const cat=e.target.closest("[data-category]");
  if(cat){category=cat.dataset.category;renderCategories();renderProducts();return}
@@ -207,29 +211,27 @@ function renderAccount(){
   if(input&&!input.value&&name)input.value=name;
  }
 }
+function hiddenCompletedOrdersKey(){return "paoyin_hidden_completed_orders_"+(currentUser?.id||"");}
+function getHiddenCompletedOrderIds(){try{const value=JSON.parse(localStorage.getItem(hiddenCompletedOrdersKey())||"[]");return new Set(Array.isArray(value)?value:[])}catch(e){return new Set()}}
+function setCompletedOrderHidden(orderId,hidden){const ids=getHiddenCompletedOrderIds();if(hidden)ids.add(orderId);else ids.delete(orderId);try{localStorage.setItem(hiddenCompletedOrdersKey(),JSON.stringify([...ids]))}catch(e){console.warn("Preferensi tampilan pesanan belum dapat disimpan",e)}}
 async function loadCustomerOrders(){
- const host=$("#customer-orders");
- if(!host)return;
+ const host=$("#customer-orders");if(!host)return;
  if(!currentUser){host.innerHTML='<p class="account-muted">Login untuk melihat pesananmu.</p>';return}
  host.innerHTML='<p class="account-muted">Memuat pesanan…</p>';
  const {data,error}=await client.from("paoyin_online_orders").select("id,order_code,fulfillment,total,status,payment_status,created_at,driver_service,driver_name,driver_phone,delivery_eta,delivery_note,cancel_requested_at,cancel_reason").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
  if(error){host.innerHTML='<p class="account-error">Pesanan belum dapat dimuat. Coba lagi sebentar.</p>';console.error(error);return}
  if(!data?.length){host.innerHTML='<p class="account-muted">Belum ada pesanan. Yuk pilih menu favoritmu!</p>';return}
-  const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id,status").eq("customer_user_id",currentUser.id).in("order_id",data.map(o=>o.id));
-  if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
-  const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
- const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status));
- const summaryOrder=activeOrder||data[0];
- const summaryLabel=activeOrder?"PESANAN AKTIF":"PESANAN TERAKHIR";
- const activeStatusMessage=({
-  "Baru":"Pesananmu sudah diterima PAOYIN.",
-  "Dikonfirmasi":"Pesananmu sudah dikonfirmasi oleh kedai.",
-  "Disiapkan":"Pesananmu sedang disiapkan oleh tim PAOYIN.",
-  "Selesai":"Pesananmu sudah selesai. Terima kasih sudah memesan!",
-  "Dibatalkan":"Pesanan terakhir ini sudah dibatalkan."
- }[summaryOrder.status]||"Status pesananmu akan diperbarui oleh PAOYIN.");
- const activeSummary='<section class="customer-active-order" aria-label="Status pesanan"><div class="customer-active-top"><span>PANTAU PESANAN</span><span class="customer-active-live"><i></i> '+summaryLabel+'</span></div><div class="customer-active-code">'+escapeHtml(summaryOrder.order_code)+'</div><div class="customer-active-status">'+escapeHtml(summaryOrder.status)+'</div><p>'+escapeHtml(activeStatusMessage)+'</p><small>'+new Date(summaryOrder.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small></section>';
- host.innerHTML=activeSummary+'<div class="customer-orders-list">'+data.map(order=>{
+ const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id,status").eq("customer_user_id",currentUser.id).in("order_id",data.map(o=>o.id));
+ if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
+ const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
+ const hiddenIds=getHiddenCompletedOrderIds(),hiddenOrders=data.filter(o=>o.status==="Selesai"&&hiddenIds.has(o.id)),visibleOrders=data.filter(o=>!(o.status==="Selesai"&&hiddenIds.has(o.id)));
+ const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status)),summaryOrder=activeOrder||visibleOrders[0];
+ const activeSummary=summaryOrder?(()=>{
+  const label=activeOrder?"PESANAN AKTIF":"PESANAN TERAKHIR";
+  const message=({"Baru":"Pesananmu sudah diterima PAOYIN.","Dikonfirmasi":"Pesananmu sudah dikonfirmasi oleh kedai.","Disiapkan":"Pesananmu sedang disiapkan oleh tim PAOYIN.","Selesai":"Pesananmu sudah selesai. Terima kasih sudah memesan!","Dibatalkan":"Pesanan terakhir ini sudah dibatalkan."}[summaryOrder.status]||"Status pesananmu akan diperbarui oleh PAOYIN.");
+  return '<section class="customer-active-order" aria-label="Status pesanan"><div class="customer-active-top"><span>PANTAU PESANAN</span><span class="customer-active-live"><i></i> '+label+'</span></div><div class="customer-active-code">'+escapeHtml(summaryOrder.order_code)+'</div><div class="customer-active-status">'+escapeHtml(summaryOrder.status)+'</div><p>'+escapeHtml(message)+'</p><small>'+new Date(summaryOrder.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small></section>';
+ })():"";
+ const renderOrder=(order,isHidden=false)=>{
   const canCancel=["Baru","Dikonfirmasi","Disiapkan"].includes(order.status)&&!order.cancel_requested_at;
   const cancellation=order.status==="Dibatalkan"?'<p class="customer-cancel-note">Pesanan ini sudah dibatalkan.</p>':order.cancel_requested_at?'<p class="customer-cancel-note">Permintaan pembatalan sedang ditinjau PAOYIN.</p>':canCancel?'<button class="customer-cancel-button" type="button" data-cancel-order="'+escapeHtml(order.id)+'" data-cancel-status="'+escapeHtml(order.status)+'">Batalkan Pesanan</button>':"";
   const canDelete=order.status==="Dibatalkan"&&["Belum dibayar","Dikembalikan"].includes(order.payment_status);
@@ -237,8 +239,12 @@ async function loadCustomerOrders(){
   const refund=order.status==="Dibatalkan"&&order.payment_status==="Lunas"?'<p class="customer-cancel-note">Pembayaran sudah diterima. Hubungi PAOYIN untuk pengembalian dana.</p>':"";
   const reviewStatus=reviewed.get(order.id);
   const reviewAction=order.status==="Selesai"&&order.payment_status==="Lunas"?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
-  return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+reviewAction+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
- }).join("")+"</div>";
+  const visibility=order.status==="Selesai"?(isHidden?'<button class="customer-hide-order-button" type="button" data-restore-completed-order="'+escapeHtml(order.id)+'">Tampilkan kembali</button>':'<button class="customer-hide-order-button" type="button" data-hide-completed-order="'+escapeHtml(order.id)+'">Sembunyikan</button>'):"";
+  return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+reviewAction+visibility+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
+ };
+ const history=visibleOrders.length?'<div class="customer-orders-list">'+visibleOrders.map(o=>renderOrder(o,false)).join("")+'</div>':'<p class="account-muted">Tidak ada pesanan yang ditampilkan.</p>';
+ const hiddenSection=hiddenOrders.length?'<section class="customer-hidden-orders"><div class="customer-hidden-orders-head"><b>Pesanan selesai disembunyikan ('+hiddenOrders.length+')</b><small>Hanya disembunyikan dari akun ini. Riwayat transaksi PAOYIN tetap tersimpan.</small></div><div class="customer-orders-list">'+hiddenOrders.map(o=>renderOrder(o,true)).join("")+'</div></section>':"";
+ host.innerHTML=activeSummary+history+hiddenSection;
 }
 function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
 $("#review-close")?.addEventListener("click",()=>$("#review-dialog").close());
