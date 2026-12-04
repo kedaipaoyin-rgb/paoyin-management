@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=paoyin-header-store-status-20261204-2">
+<link rel="stylesheet" href="style.css?v=paoyin-header-store-popover-20261204-1">
 </head>
 <body>
 <header class="site-header">
  <a class="wordmark" href="#home" aria-label="PAOYIN beranda"><img src="assets/brand/LOGO%20KUNING%20PAOYIN.png?v=20261203-10" alt=""><span>PAOYIN<small data-site-content="brandSlogan"></small></span></a>
  <div class="header-actions">
- <span class="header-store-status is-open" id="header-store-status" role="status" aria-label="Kedai buka" title="Kedai buka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-6h-15L3 10Z M5 10v10h14V10 M9 20v-6h6v6 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
+ <div class="header-store-wrap"><button class="header-store-status is-open" id="header-store-status" type="button" aria-label="Lihat status kedai" aria-expanded="false" aria-controls="header-store-popover" title="Lihat status kedai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-6h-15L3 10Z M5 10v10h14V10 M9 20v-6h6v6 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></button><div class="header-store-popover" id="header-store-popover" role="status" hidden><span class="header-store-popover-dot"></span><div><strong id="header-store-popover-title">Kedai Buka</strong><p id="header-store-popover-message">Kami siap melayani!</p></div></div></div>
  <button class="account-open" id="account-open" type="button" aria-label="Masuk atau lihat pesanan saya">
   <span class="account-avatar-wrap"><img id="account-avatar" alt="" hidden><svg class="account-avatar-fallback" id="account-avatar-fallback" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-4 3.2-6 7.5-6s6.8 2 7.5 6"/></svg></span>
   <span id="account-button-label">Masuk</span>
