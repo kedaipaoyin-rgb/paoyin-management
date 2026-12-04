@@ -1497,3 +1497,18 @@ footer span{color:#FCDE0C!important}
 .site-header .header-store-status svg{width:20px;height:20px}
 .site-header .header-actions .account-open{margin:0!important}
 @media(max-width:520px){.site-header .header-actions{gap:3px}.site-header .header-store-status{width:24px;height:24px;flex-basis:24px}.site-header .header-store-status svg{width:19px;height:19px}}
+
+
+/* Clickable kedai status popover in the header */
+.site-header .header-store-wrap{position:relative;display:flex;align-items:center;flex:0 0 auto}
+.site-header .header-store-status{display:grid;place-items:center;padding:0;cursor:pointer;border:0;background:transparent;color:#23834b}
+.site-header .header-store-status.is-closed{color:#c7473d}
+.site-header .header-store-status:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:50%}
+.header-store-popover{position:absolute;z-index:1000;top:calc(100% + 12px);right:-42px;display:flex;align-items:flex-start;gap:10px;width:min(260px,calc(100vw - 32px));padding:14px 16px;border:1px solid #e7e2d2;border-radius:14px;background:#fff;box-shadow:0 10px 30px #19191620;color:#191916;text-align:left}
+.header-store-popover[hidden]{display:none!important}
+.header-store-popover:before{content:"";position:absolute;right:48px;top:-6px;width:10px;height:10px;transform:rotate(45deg);border-left:1px solid #e7e2d2;border-top:1px solid #e7e2d2;background:#fff}
+.header-store-popover-dot{width:10px;height:10px;flex:0 0 10px;margin-top:4px;border-radius:50%;background:#168447;box-shadow:0 0 0 4px #16844720}
+.header-store-popover-dot.is-closed{background:#c0392b;box-shadow:0 0 0 4px #c0392b20}
+.header-store-popover strong{display:block;font-size:13px;font-weight:800;letter-spacing:.02em}
+.header-store-popover p{margin:4px 0 0;font-size:12px;line-height:1.45;color:#666}
+@media(max-width:520px){.header-store-popover{right:-42px;top:calc(100% + 10px)}}
