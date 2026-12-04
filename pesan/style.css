@@ -1470,3 +1470,15 @@ footer span{color:#FCDE0C!important}
 }
 .site-header nav a:hover,
 .site-header nav button:hover{opacity:.78}
+
+
+/* Stronger order status visibility inside the Paople account */
+.customer-active-order{margin:12px 0 18px;padding:17px;border:2px solid #191916;border-radius:18px;background:#fcde0c;color:#191916;box-shadow:0 8px 22px #19191612}
+.customer-active-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:900;letter-spacing:1px}
+.customer-active-live{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:20px;background:#191916;color:#fcde0c;font-size:9px;letter-spacing:.5px}
+.customer-active-live i{width:7px;height:7px;border-radius:50%;background:#55c878;display:inline-block;box-shadow:0 0 0 3px #55c87830}
+.customer-active-code{margin-top:15px;font-size:13px;font-weight:700;opacity:.78}
+.customer-active-status{margin-top:4px;font-size:25px;line-height:1.15;font-weight:900;letter-spacing:-.5px}
+.customer-active-order p{margin:8px 0 5px;font-size:13px;line-height:1.45;font-weight:600}
+.customer-active-order>small{font-size:10px;opacity:.7}
+.customer-orders-list .customer-order-head span{font-size:12px;padding:7px 11px;border:1px solid #eadb8b}
