@@ -15,6 +15,8 @@ function getPaoyinOperatingStatus(date=new Date()){
 }
 function renderOperatingStatus(){
  const status=getPaoyinOperatingStatus();
+ const headerStatus=$("#header-store-status");
+ if(headerStatus){headerStatus.classList.toggle("is-open",status.isOpen);headerStatus.classList.toggle("is-closed",!status.isOpen);const label=status.isOpen?"Kedai buka":"Kedai tutup";headerStatus.setAttribute("aria-label",label);headerStatus.title=label;}
  const box=$("#operating-status");if(!box)return;
  box.classList.toggle("is-open",status.isOpen);box.classList.toggle("is-closed",!status.isOpen);
  $("#operating-status-title").textContent=status.isOpen?"Kedai BUKA":"Kedai TUTUP";
