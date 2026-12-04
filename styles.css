@@ -245,3 +245,8 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 .pos-cart-row small{font-size:11px;color:#777;line-height:1.5;overflow-wrap:anywhere}
 .pos-cart-row .btn{flex:0 0 auto;margin:0}
 @media(max-width:600px){.pos-options-dialog{padding:17px}.pos-options-dialog .section-head{align-items:flex-start}.pos-cart-row{align-items:flex-start}}
+
+/* Icon-only edit and delete actions */
+button[aria-label="Edit"],button[aria-label="Hapus"],button[aria-label="Hapus pesanan"],button[aria-label="Hapus Pesanan"]{display:inline-flex;align-items:center;justify-content:center;gap:0;min-width:34px;min-height:34px;padding:7px;font-size:0;line-height:1}
+button[aria-label="Edit"] svg,button[aria-label="Hapus"] svg,button[aria-label="Hapus pesanan"] svg,button[aria-label="Hapus Pesanan"] svg{display:block;flex:0 0 16px}
+button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible,button[aria-label="Hapus pesanan"]:focus-visible,button[aria-label="Hapus Pesanan"]:focus-visible{outline:2px solid #191916;outline-offset:2px}
