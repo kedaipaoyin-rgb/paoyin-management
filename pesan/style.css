@@ -1482,3 +1482,10 @@ footer span{color:#FCDE0C!important}
 .customer-active-order p{margin:8px 0 5px;font-size:13px;line-height:1.45;font-weight:600}
 .customer-active-order>small{font-size:10px;opacity:.7}
 .customer-orders-list .customer-order-head span{font-size:12px;padding:7px 11px;border:1px solid #eadb8b}
+
+/* Compact kedai operating-status icon beside the account control */
+.header-store-status{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;color:#23834b;border:1px solid currentColor;border-radius:50%;background:transparent}
+.header-store-status svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.header-store-status.is-closed{color:#c7473d}
+.site-header{gap:12px}
+@media(max-width:520px){.site-header{padding-left:5%;padding-right:5%;gap:9px}.header-store-status{width:31px;height:31px;flex-basis:31px}.header-store-status svg{width:17px;height:17px}}
