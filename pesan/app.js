@@ -225,7 +225,7 @@ async function loadCustomerOrders(){
  if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
  const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
  const hiddenIds=getHiddenCompletedOrderIds(),hiddenOrders=data.filter(o=>o.status==="Selesai"&&hiddenIds.has(o.id)),visibleOrders=data.filter(o=>!(o.status==="Selesai"&&hiddenIds.has(o.id)));
- const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status)),summaryOrder=activeOrder||visibleOrders[0];
+ const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status)),summaryOrder=activeOrder;
  const activeSummary=summaryOrder?(()=>{
   const label=activeOrder?"PESANAN AKTIF":"PESANAN TERAKHIR";
   const message=({"Baru":"Pesananmu sudah diterima PAOYIN.","Dikonfirmasi":"Pesananmu sudah dikonfirmasi oleh kedai.","Disiapkan":"Pesananmu sedang disiapkan oleh tim PAOYIN.","Selesai":"Pesananmu sudah selesai. Terima kasih sudah memesan!","Dibatalkan":"Pesanan terakhir ini sudah dibatalkan."}[summaryOrder.status]||"Status pesananmu akan diperbarui oleh PAOYIN.");
