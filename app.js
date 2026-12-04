@@ -885,6 +885,21 @@ async function removePaoyinMember(email){
  if(error)return alert('Gagal mencabut akses: '+error.message);loadPaoyinMembers();
 }
 async function callApi(action,payload){if(!db.settings.apiUrl)throw Error('URL Apps Script belum diisi');const r=await fetch(db.settings.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.settings.apiKey,action,payload})});const j=await r.json();if(!j.ok)throw Error(j.error||'Gagal');return j}
+function setProfileAvatar(user){
+ const el=document.getElementById('profile-avatar');if(!el)return;
+ const meta=user?.user_metadata||{};
+ const photo=meta.avatar_url||meta.picture||meta.photo_url||'';
+ if(photo){
+  el.textContent='';
+  el.style.backgroundImage='url("'+String(photo).replace(/["\\]/g,'')+'")';
+  el.classList.add('has-photo');
+  el.setAttribute('aria-label','Foto profil '+(user.email||'akun PAOYIN'));
+ }else{
+  el.style.backgroundImage='';
+  el.classList.remove('has-photo');
+  el.textContent=(meta.full_name||meta.name||user?.email||'P').trim().charAt(0).toUpperCase()||'P';
+ }
+}
 function setSyncStatus(message){syncStatus=message;const el=$('#sync-status'),pill=$('#sync-status-pill');if(el)el.textContent=message;if(pill)pill.textContent=message}
 function cloudPayload(){const p=JSON.parse(JSON.stringify(db));delete p.settings;return p}
 function applyCloudPayload(payload){
@@ -899,7 +914,7 @@ async function fetchCloudRow(){
 }
 async function bootstrapCloudState(){
  const {data:{user},error:userError}=await cloud.auth.getUser();if(userError)throw userError;
- cloudUser=user;if(!user)throw Error('Sesi login tidak ditemukan.');
+ cloudUser=user;if(!user)throw Error('Sesi login tidak ditemukan.');setProfileAvatar(user);
  const email=(user.email||'').toLowerCase();
  const {data:member,error:memberError}=await cloud.from('paoyin_members').select('email,role,active').eq('email',email).maybeSingle();
  if(memberError)throw memberError;
