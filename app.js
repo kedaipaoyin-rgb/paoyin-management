@@ -752,7 +752,7 @@ async function kontenwebsite(){
 
 function pengaturan(){
  const user=cloudUser?.email||'Tidak masuk';
- app.innerHTML='<div class="panel"><h2>Pembayaran transfer bank</h2><p class="muted">Informasi ini ditampilkan kepada Paople setelah mengirim pesanan. Jangan isi rekening pribadi jika bukan rekening usaha PAOYIN.</p><form id="payment-settings" class="entry-form"><label>Nama bank</label><input class="field" name="bankName" value="'+esc(db.payment?.bankName||'')+'" placeholder="Contoh: BCA"><label>Nama pemilik rekening</label><input class="field" name="accountName" value="'+esc(db.payment?.accountName||'')+'"><label>Nomor rekening</label><input class="field" name="accountNumber" value="'+esc(db.payment?.accountNumber||'')+'"><label>Instruksi pembayaran</label><textarea class="field" name="instructions">'+esc(db.payment?.instructions||'')+'</textarea><button class="btn dark">Simpan rekening</button></form></div><div class="panel"><h2>Akun PAOYIN</h2><p>Akun aktif: <b>'+esc(user)+'</b></p><p class="muted">Peran: <b>'+esc(cloudMember?.role||'-')+'</b>. Data tersimpan di database pusat dan tersedia di perangkat lain untuk akun yang sudah diizinkan.</p><p class="muted" id="sync-status">'+esc(syncStatus)+'</p><div class="actions"><button class="btn dark" type="button" onclick="syncCloudNow()">Sinkronkan sekarang</button><button class="btn" type="button" onclick="pullFromCloud()">Ambil data terbaru</button><button class="btn" type="button" onclick="backup()">Unduh cadangan JSON</button><button class="btn" type="button" onclick="logoutPaoyin()">Keluar akun</button></div></div><div class="panel"><h2>Perangkat</h2><p>Setiap laptop atau HP masuk dengan Gmail masing-masing yang sudah didaftarkan. Perubahan akan disinkronkan otomatis; koneksi internet diperlukan.</p><p class="muted">Jika dua perangkat mengubah data pada saat bersamaan, aplikasi akan menahan penimpaan dan meminta pemuatan data terbaru agar transaksi tidak hilang.</p></div>'+(cloudMember?.role==='owner'?'<div class="panel"><h2>Akses pengguna</h2><p>Tambahkan alamat Gmail yang boleh masuk ke PAOYIN. Akun yang belum terdaftar akan ditolak.</p><button class="btn dark" type="button" onclick="addPaoyinMember()">Tambah Gmail</button><div id="paoyin-members-list">Memuat daftar pengguna…</div></div>':'');
+ app.innerHTML='<div class="panel"><h2>Pembayaran transfer bank</h2><p class="muted">Informasi ini ditampilkan kepada Paople setelah mengirim pesanan. Jangan isi rekening pribadi jika bukan rekening usaha PAOYIN.</p><form id="payment-settings" class="entry-form"><label>Nama bank</label><input class="field" name="bankName" value="'+esc(db.payment?.bankName||'')+'" placeholder="Contoh: BCA"><label>Nama pemilik rekening</label><input class="field" name="accountName" value="'+esc(db.payment?.accountName||'')+'"><label>Nomor rekening</label><input class="field" name="accountNumber" value="'+esc(db.payment?.accountNumber||'')+'"><label>Instruksi pembayaran</label><textarea class="field" name="instructions">'+esc(db.payment?.instructions||'')+'</textarea><button class="btn dark">Simpan rekening</button></form></div><div class="panel"><h2>Akun PAOYIN</h2><p>Akun aktif: <b>'+esc(user)+'</b></p><p class="muted">Peran: <b>'+esc(cloudMember?.role||'-')+'</b>. Data tersimpan di database pusat dan tersedia di perangkat lain untuk akun yang sudah diizinkan.</p><p class="muted" id="sync-status">'+esc(syncStatus)+'</p><div class="actions"><button class="btn dark" type="button" onclick="syncCloudNow()">Sinkronkan sekarang</button><button class="btn" type="button" onclick="pullFromCloud()">Ambil data terbaru</button><button class="btn" type="button" onclick="backup()">Unduh cadangan JSON</button><button class="btn" type="button" onclick="logoutPaoyin()">Keluar akun</button></div></div><div class="panel"><h2>Perangkat</h2><p>Setiap laptop atau HP masuk dengan Gmail masing-masing yang sudah didaftarkan. Perubahan akan disinkronkan otomatis; koneksi internet diperlukan.</p><p class="muted">Jika dua perangkat mengubah data pada saat bersamaan, aplikasi akan menahan penimpaan dan meminta pemuatan data terbaru agar transaksi tidak hilang.</p></div>'+(cloudMember?.role==='owner'?'<div class="panel access-panel"><div class="access-heading"><div><h2>Akses pengguna</h2><p class="muted">Kelola siapa saja yang dapat masuk ke PAOYIN MANAGEMENT dan atur batas aksesnya.</p></div><span class="access-owner">OWNER</span></div><form id="paoyin-member-form" class="member-add-form" onsubmit="submitPaoyinMember(event)"><label>Tambah pengguna baru</label><div class="member-form-grid"><input class="field" id="new-member-email" type="email" placeholder="nama@gmail.com" required><select class="field" id="new-member-role"><option value="cashier">Kasir</option><option value="manager">Manager</option><option value="barista">Barista</option><option value="viewer">Viewer</option></select><button class="btn dark" type="submit">Tambah akses</button></div><p class="muted">Gunakan alamat Gmail yang akan dipakai pengguna untuk login Google.</p></form><div class="member-list-head"><b>Daftar pengguna</b><button class="btn" type="button" onclick="loadPaoyinMembers()">Muat ulang</button></div><div id="paoyin-members-list">Memuat daftar pengguna…</div></div>':'');
  if(cloudMember?.role==='owner')loadPaoyinMembers();
 }
 
@@ -856,31 +856,47 @@ function barista(){
   el.innerHTML=(data||[]).map(o=>'<section class="panel"><div class="section-head"><b>'+esc(o.order_code)+' · '+esc(o.customer_name)+'</b><span>'+esc(o.status)+'</span></div><p>'+((o.items||[]).map(i=>'<b>'+esc(i.name)+' × '+Number(i.quantity||0)+'</b>').join('<br>'))+'</p><p class="muted">'+(o.fulfillment==='delivery'?'Delivery':'Pickup')+'</p>'+(orderWasPlacedAfterHours(o.created_at)?'<p style="padding:7px 10px;border-radius:8px;background:#fff0d2;color:#805500;font-size:12px;font-weight:700">Antrean luar jam operasional · mulai 09.00 WIB</p>':'')+'<div class="actions"><button class="btn" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Disiapkan\')">Mulai dibuat</button><button class="btn dark" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+(o.fulfillment==='delivery'?'Dalam perjalanan':'Siap diambil')+'\')">'+(o.fulfillment==='delivery'?'Siap diantar':'Siap diambil')+'</button></div></section>').join('')||note('Tidak ada antrean aktif.');
  });
 }
+const paoyinRoleLabels={owner:'Owner',manager:'Manager',cashier:'Kasir',barista:'Barista',viewer:'Viewer'};
 async function loadPaoyinMembers(){
  const el=document.querySelector('#paoyin-members-list');if(!el)return;
+ el.innerHTML='<p class="muted">Memuat daftar pengguna…</p>';
  const {data,error}=await cloud.from('paoyin_members').select('email,role,active').order('email');
- if(error){el.textContent='Gagal memuat pengguna: '+error.message;return}
- el.innerHTML=tbl(['Gmail','Peran','Status','Aksi'],(data||[]).map(m=>`<tr><td>${esc(m.email)}</td><td>${esc(m.role)}</td><td>${m.active?'Aktif':'Nonaktif'}</td><td>${m.role==='owner'?'-':`<button class="btn" onclick="changePaoyinMember('${esc(m.email)}','${m.role}')">Ubah</button> <button class="btn" onclick="removePaoyinMember('${esc(m.email)}')">Hapus</button>`}</td></tr>`));
+ if(error){el.innerHTML='<p class="access-error">Gagal memuat pengguna: '+esc(error.message)+'</p>';return}
+ if(!(data||[]).length){el.innerHTML='<div class="empty">Belum ada pengguna terdaftar.</div>';return}
+ el.innerHTML='<div class="member-list">'+(data||[]).map(m=>{
+  const email=esc(m.email),role=paoyinRoleLabels[m.role]||m.role;
+  const opts=['manager','cashier','barista','viewer'].map(r=>'<option value="'+r+'" '+(m.role===r?'selected':'')+'>'+paoyinRoleLabels[r]+'</option>').join('');
+  const controls=m.role==='owner'?'<span class="role-owner">Owner · akses penuh</span>':'<select class="field member-role-select" id="member-role-'+email+'">'+opts+'</select><button class="btn member-save" type="button" onclick="savePaoyinMember(\''+email+'\')">Simpan</button><button class="btn '+(m.active?'member-disable':'member-enable')+'" type="button" onclick="togglePaoyinMember(\''+email+'\','+(!m.active)+')">'+(m.active?'Nonaktifkan':'Aktifkan')+'</button><button class="btn member-remove" type="button" onclick="removePaoyinMember(\''+email+'\')">Hapus</button>';
+  return '<div class="member-row"><div class="member-main"><div class="member-avatar">'+esc((m.email||'?').charAt(0).toUpperCase())+'</div><div class="member-identity"><b>'+email+'</b><span>'+role+'</span></div></div><div class="member-controls">'+controls+'</div><span class="member-status '+(m.active?'is-active':'is-inactive')+'">'+(m.active?'Aktif':'Nonaktif')+'</span></div>';
+ }).join('')+'</div>';
 }
-async function addPaoyinMember(){
- if(cloudMember?.role!=='owner')return alert('Hanya pemilik yang dapat mengatur akses.');
- const email=prompt('Masukkan alamat Gmail pengguna:');if(email===null)return;
- const normalized=email.trim().toLowerCase();if(!/^[^\s@]+@gmail\.com$/.test(normalized))return alert('Masukkan alamat Gmail yang valid.');
- const role=prompt('Peran: manager, cashier, barista, atau viewer','cashier');if(role===null)return;
+async function submitPaoyinMember(event){
+ event.preventDefault();if(cloudMember?.role!=='owner')return alert('Hanya Owner yang dapat mengatur akses.');
+ const email=(document.getElementById('new-member-email')?.value||'').trim().toLowerCase(),role=document.getElementById('new-member-role')?.value||'cashier';
+ if(!/^[^\s@]+@gmail\.com$/.test(email))return alert('Masukkan alamat Gmail yang valid.');
  if(!['manager','cashier','barista','viewer'].includes(role))return alert('Peran tidak valid.');
- const {error}=await cloud.from('paoyin_members').upsert({email:normalized,role,active:true});
+ const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Menambahkan…';
+ const {error}=await cloud.from('paoyin_members').upsert({email,role,active:true});
+ button.disabled=false;button.textContent='Tambah akses';
  if(error)return alert('Gagal menambahkan Gmail: '+error.message);
- alert('Gmail berhasil diberi akses. Pengguna dapat masuk memakai akun Google tersebut.');loadPaoyinMembers();
+ event.currentTarget.reset();alert('Akses berhasil ditambahkan. Pengguna dapat login menggunakan Gmail tersebut.');loadPaoyinMembers();
 }
-async function changePaoyinMember(email,oldRole,oldActive){
- const role=prompt('Peran: manager, cashier, barista, atau viewer',oldRole);if(role===null)return;
+async function savePaoyinMember(email){
+ if(cloudMember?.role!=='owner')return alert('Hanya Owner yang dapat mengatur akses.');
+ const role=document.getElementById('member-role-'+email)?.value;
  if(!['manager','cashier','barista','viewer'].includes(role))return alert('Peran tidak valid.');
- const active=confirm('Klik OK untuk mengaktifkan akun. Klik Batal untuk menonaktifkan akun.');
- const {error}=await cloud.from('paoyin_members').update({role,active}).eq('email',email);
- if(error)return alert('Gagal mengubah akses: '+error.message);loadPaoyinMembers();
+ const {error}=await cloud.from('paoyin_members').update({role}).eq('email',email);
+ if(error)return alert('Gagal mengubah peran: '+error.message);loadPaoyinMembers();
+}
+async function togglePaoyinMember(email,active){
+ if(cloudMember?.role!=='owner')return alert('Hanya Owner yang dapat mengatur akses.');
+ if(!confirm('Yakin '+(active?'mengaktifkan':'menonaktifkan')+' akses '+email+'?'))return;
+ const {error}=await cloud.from('paoyin_members').update({active}).eq('email',email);
+ if(error)return alert('Gagal mengubah status akun: '+error.message);loadPaoyinMembers();
 }
 async function removePaoyinMember(email){
- if(!confirm('Cabut akses '+email+' dari PAOYIN?'))return;
+ if(cloudMember?.role!=='owner')return alert('Hanya Owner yang dapat mengatur akses.');
+ if(!confirm('Cabut akses '+email+' dari PAOYIN? Pengguna tidak dapat login lagi setelah akses dicabut.'))return;
  const {error}=await cloud.from('paoyin_members').delete().eq('email',email);
  if(error)return alert('Gagal mencabut akses: '+error.message);loadPaoyinMembers();
 }
@@ -1061,7 +1077,7 @@ async function pullFromSheets(){
 }
 save();page('dashboard');appReady=true;initPaoyinCloud();
 // Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
-Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift,deleteCancelledOnlineOrder,addPaoyinMember,changePaoyinMember,removePaoyinMember});
+Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift,deleteCancelledOnlineOrder,loadPaoyinMembers,submitPaoyinMember,savePaoyinMember,togglePaoyinMember,removePaoyinMember});
 
 // Penanganan klik hapus terpusat agar tombol tabel tidak bergantung pada inline onclick.
 app.addEventListener('click',function(e){
