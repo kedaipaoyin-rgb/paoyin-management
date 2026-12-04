@@ -16,7 +16,7 @@ function getPaoyinOperatingStatus(date=new Date()){
 function renderOperatingStatus(){
  const status=getPaoyinOperatingStatus();
  const headerStatus=$("#header-store-status");
- if(headerStatus){headerStatus.classList.toggle("is-open",status.isOpen);headerStatus.classList.toggle("is-closed",!status.isOpen);const label=status.isOpen?"Kedai buka":"Kedai tutup";headerStatus.setAttribute("aria-label",label);headerStatus.title=label;}
+ if(headerStatus){headerStatus.classList.toggle("is-open",status.isOpen);headerStatus.classList.toggle("is-closed",!status.isOpen);const label=status.isOpen?"Kedai Buka":"Kedai Tutup";headerStatus.setAttribute("aria-label","Lihat status: "+label);headerStatus.title=label;const popTitle=$("#header-store-popover-title"),popMessage=$("#header-store-popover-message"),popDot=$("#header-store-popover .header-store-popover-dot");if(popTitle)popTitle.textContent=label;if(popMessage)popMessage.textContent=status.message;if(popDot){popDot.classList.toggle("is-open",status.isOpen);popDot.classList.toggle("is-closed",!status.isOpen)}}
  const box=$("#operating-status");if(!box)return;
  box.classList.toggle("is-open",status.isOpen);box.classList.toggle("is-closed",!status.isOpen);
  $("#operating-status-title").textContent=status.isOpen?"Kedai BUKA":"Kedai TUTUP";
@@ -83,6 +83,11 @@ async function loadMenu(){
  }catch(e){$("#menu-grid").innerHTML='<div class="empty-menu">Menu belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';console.error(e)}
 }
 document.addEventListener("click",async e=>{
+ const storeToggle=e.target.closest("#header-store-status");
+ const storeWrap=e.target.closest(".header-store-wrap");
+ const storePopover=$("#header-store-popover");
+ if(storeToggle&&storePopover){const opening=storePopover.hidden;storePopover.hidden=!opening;storeToggle.setAttribute("aria-expanded",String(opening));return}
+ if(!storeWrap&&storePopover&&!storePopover.hidden){storePopover.hidden=true;$("#header-store-status")?.setAttribute("aria-expanded","false")}
  const copy=e.target.closest("[data-copy-account]");
  if(copy){const value=copy.dataset.copyAccount;try{await navigator.clipboard.writeText(value);const prior=copy.textContent;copy.textContent="Tersalin ✓";setTimeout(()=>copy.textContent=prior,1600)}catch(err){const field=document.createElement("textarea");field.value=value;document.body.appendChild(field);field.select();try{document.execCommand("copy");copy.textContent="Tersalin ✓";setTimeout(()=>copy.textContent="Salin nomor rekening",1600)}finally{field.remove()}}return}
  const cancel=e.target.closest("[data-cancel-order]");
