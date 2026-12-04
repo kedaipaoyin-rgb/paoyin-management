@@ -1512,3 +1512,12 @@ footer span{color:#FCDE0C!important}
 .header-store-popover strong{display:block;font-size:13px;font-weight:800;letter-spacing:.02em}
 .header-store-popover p{margin:4px 0 0;font-size:12px;line-height:1.45;color:#666}
 @media(max-width:520px){.header-store-popover{right:-42px;top:calc(100% + 10px)}}
+
+
+/* Completed-order visibility controls */
+.customer-hide-order-button{display:inline-flex;align-items:center;justify-content:center;margin:8px 7px 0 0;padding:8px 12px;border:1px solid #d9d5c8;border-radius:9px;background:#fff;color:#555;font:600 12px inherit;cursor:pointer}
+.customer-hide-order-button:hover{border-color:#191916;color:#191916;background:#faf9f4}
+.customer-hidden-orders{margin-top:18px;padding-top:14px;border-top:1px solid #e8e4d9}
+.customer-hidden-orders-head{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.customer-hidden-orders-head b{font-size:13px;color:#555}
+.customer-hidden-orders-head small{font-size:11px;line-height:1.5;color:#888}
