@@ -212,14 +212,16 @@ async function loadCustomerOrders(){
   if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
   const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
  const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status));
- const activeStatusMessage=activeOrder?({
+ const summaryOrder=activeOrder||data[0];
+ const summaryLabel=activeOrder?"PESANAN AKTIF":"PESANAN TERAKHIR";
+ const activeStatusMessage=({
   "Baru":"Pesananmu sudah diterima PAOYIN.",
   "Dikonfirmasi":"Pesananmu sudah dikonfirmasi oleh kedai.",
   "Disiapkan":"Pesananmu sedang disiapkan oleh tim PAOYIN.",
   "Selesai":"Pesananmu sudah selesai. Terima kasih sudah memesan!",
-  "Dibatalkan":"Pesanan ini sudah dibatalkan."
- }[activeOrder.status]||"Status pesananmu akan diperbarui oleh PAOYIN."):"";
- const activeSummary=activeOrder?'<section class="customer-active-order" aria-label="Status pesanan aktif"><div class="customer-active-top"><span>PANTAU PESANAN</span><span class="customer-active-live"><i></i> PESANAN AKTIF</span></div><div class="customer-active-code">'+escapeHtml(activeOrder.order_code)+'</div><div class="customer-active-status">'+escapeHtml(activeOrder.status)+'</div><p>'+escapeHtml(activeStatusMessage)+'</p><small>'+new Date(activeOrder.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small></section>':'';
+  "Dibatalkan":"Pesanan terakhir ini sudah dibatalkan."
+ }[summaryOrder.status]||"Status pesananmu akan diperbarui oleh PAOYIN.");
+ const activeSummary='<section class="customer-active-order" aria-label="Status pesanan"><div class="customer-active-top"><span>PANTAU PESANAN</span><span class="customer-active-live"><i></i> '+summaryLabel+'</span></div><div class="customer-active-code">'+escapeHtml(summaryOrder.order_code)+'</div><div class="customer-active-status">'+escapeHtml(summaryOrder.status)+'</div><p>'+escapeHtml(activeStatusMessage)+'</p><small>'+new Date(summaryOrder.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small></section>';
  host.innerHTML=activeSummary+'<div class="customer-orders-list">'+data.map(order=>{
   const canCancel=["Baru","Dikonfirmasi","Disiapkan"].includes(order.status)&&!order.cancel_requested_at;
   const cancellation=order.status==="Dibatalkan"?'<p class="customer-cancel-note">Pesanan ini sudah dibatalkan.</p>':order.cancel_requested_at?'<p class="customer-cancel-note">Permintaan pembatalan sedang ditinjau PAOYIN.</p>':canCancel?'<button class="customer-cancel-button" type="button" data-cancel-order="'+escapeHtml(order.id)+'" data-cancel-status="'+escapeHtml(order.status)+'">Batalkan Pesanan</button>':"";
