@@ -1435,15 +1435,38 @@ footer span{color:#FCDE0C!important}
 
 
 
-/* Align the Menu and Cara Pesan header links consistently */
-.site-header nav{display:flex;align-items:center;justify-content:center;gap:34px;min-height:42px}
+/* Keep Menu and Cara Pesan on the exact same baseline and brand color */
+.site-header nav{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:34px!important;
+ min-height:42px!important;
+}
 .site-header nav a,
-.site-header nav button{
- display:inline-flex;align-items:center;justify-content:center;
- height:42px;margin:0;padding:0;border:0;background:transparent;
- color:#4c4a43;font:700 11px/1 "DM Sans",Arial,sans-serif;
- text-decoration:none;white-space:nowrap;vertical-align:middle;
+.site-header nav button,
+.site-header nav .nav-menu-open{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ align-self:center!important;
+ box-sizing:border-box!important;
+ height:42px!important;
+ min-height:42px!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ background:transparent!important;
+ color:#FCDE0C!important;
+ font-family:"DM Sans",Arial,sans-serif!important;
+ font-size:11px!important;
+ font-weight:700!important;
+ line-height:42px!important;
+ letter-spacing:normal!important;
+ text-decoration:none!important;
+ white-space:nowrap!important;
+ vertical-align:middle!important;
  cursor:pointer;
 }
 .site-header nav a:hover,
-.site-header nav button:hover{color:#171714}
+.site-header nav button:hover{opacity:.78}
