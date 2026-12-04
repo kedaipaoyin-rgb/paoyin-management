@@ -1433,3 +1433,17 @@ footer span{color:#FCDE0C!important}
   #cart-panel.cart-panel.open{border-radius:22px 22px 0 0!important}
 }
 
+
+
+/* Align the Menu and Cara Pesan header links consistently */
+.site-header nav{display:flex;align-items:center;justify-content:center;gap:34px;min-height:42px}
+.site-header nav a,
+.site-header nav button{
+ display:inline-flex;align-items:center;justify-content:center;
+ height:42px;margin:0;padding:0;border:0;background:transparent;
+ color:#4c4a43;font:700 11px/1 "DM Sans",Arial,sans-serif;
+ text-decoration:none;white-space:nowrap;vertical-align:middle;
+ cursor:pointer;
+}
+.site-header nav a:hover,
+.site-header nav button:hover{color:#171714}
