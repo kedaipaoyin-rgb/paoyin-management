@@ -211,7 +211,16 @@ async function loadCustomerOrders(){
   const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id,status").eq("customer_user_id",currentUser.id).in("order_id",data.map(o=>o.id));
   if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
   const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
- host.innerHTML=data.map(order=>{
+ const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status));
+ const activeStatusMessage=activeOrder?({
+  "Baru":"Pesananmu sudah diterima PAOYIN.",
+  "Dikonfirmasi":"Pesananmu sudah dikonfirmasi oleh kedai.",
+  "Disiapkan":"Pesananmu sedang disiapkan oleh tim PAOYIN.",
+  "Selesai":"Pesananmu sudah selesai. Terima kasih sudah memesan!",
+  "Dibatalkan":"Pesanan ini sudah dibatalkan."
+ }[activeOrder.status]||"Status pesananmu akan diperbarui oleh PAOYIN."):"";
+ const activeSummary=activeOrder?'<section class="customer-active-order" aria-label="Status pesanan aktif"><div class="customer-active-top"><span>PANTAU PESANAN</span><span class="customer-active-live"><i></i> PESANAN AKTIF</span></div><div class="customer-active-code">'+escapeHtml(activeOrder.order_code)+'</div><div class="customer-active-status">'+escapeHtml(activeOrder.status)+'</div><p>'+escapeHtml(activeStatusMessage)+'</p><small>'+new Date(activeOrder.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small></section>':'';
+ host.innerHTML=activeSummary+'<div class="customer-orders-list">'+data.map(order=>{
   const canCancel=["Baru","Dikonfirmasi","Disiapkan"].includes(order.status)&&!order.cancel_requested_at;
   const cancellation=order.status==="Dibatalkan"?'<p class="customer-cancel-note">Pesanan ini sudah dibatalkan.</p>':order.cancel_requested_at?'<p class="customer-cancel-note">Permintaan pembatalan sedang ditinjau PAOYIN.</p>':canCancel?'<button class="customer-cancel-button" type="button" data-cancel-order="'+escapeHtml(order.id)+'" data-cancel-status="'+escapeHtml(order.status)+'">Batalkan Pesanan</button>':"";
   const canDelete=order.status==="Dibatalkan"&&["Belum dibayar","Dikembalikan"].includes(order.payment_status);
@@ -220,7 +229,7 @@ async function loadCustomerOrders(){
   const reviewStatus=reviewed.get(order.id);
   const reviewAction=order.status==="Selesai"&&order.payment_status==="Lunas"?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
   return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+reviewAction+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
- }).join("");
+ }).join("")+"</div>";
 }
 function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
 $("#review-close")?.addEventListener("click",()=>$("#review-dialog").close());
