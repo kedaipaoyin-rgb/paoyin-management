@@ -403,15 +403,60 @@ function dana(){
  app.innerHTML+='<h2>Riwayat modal & pinjaman</h2>'+tbl(['Tanggal','Jenis','Orang','Nominal','Catatan','Aksi'],db.funding.filter(x=>x.type!=='Utang penggantian').slice().reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.personName)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.memo)+'</td><td><button class="btn" onclick="editFunding(\''+x.id+'\')">Edit</button> <button class="btn" onclick="deleteFunding(\''+x.id+'\')">Hapus</button></td></tr>'));
 }
 function akun(){app.innerHTML='';form('Tambah akun kas/rekening',[field('Nama akun','name','text','required'),sel('Jenis','type',['Kas','Bank','QRIS','E-wallet','Lainnya'].map(x=>'<option>'+x+'</option>').join('')),field('Saldo awal (Rp)','opening','number','min="0" value="0"')],d=>{const name=d.get('name').trim();if(db.accounts.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Nama akun sudah terdaftar.');db.accounts.push({id:id(),name,type:d.get('type'),opening:+d.get('opening')})});app.innerHTML+='<h2>Daftar akun</h2>'+tbl(['Nama','Jenis','Saldo awal','Saldo tercatat','Aksi'],db.accounts.map(x=>{const movement=db.ledger.filter(t=>t.accountId===x.id).reduce((s,t)=>s+(t.direction==='in'?t.amount:-t.amount),0);return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.type)+'</td><td>'+money(x.opening)+'</td><td>'+money(x.opening+movement)+rowActions('akun',x.id)+'</tr>'}))+'<h2>Riwayat kas & rekening</h2>'+tbl(['Tanggal','Akun','Keterangan','Masuk','Keluar','Aksi'],db.ledger.slice().reverse().map(t=>{const a=db.accounts.find(x=>x.id===t.accountId);return '<tr><td>'+t.date+'</td><td>'+esc(a?.name||'Akun dihapus')+'</td><td>'+esc(t.source)+'</td><td>'+(t.direction==='in'?money(t.amount):'-')+'</td><td>'+(t.direction==='out'?money(t.amount):'-')+'</td><td><button class="btn" onclick="editLedgerEntry(&#39;'+t.id+'&#39;)">Edit</button> <button class="btn" onclick="deleteLedgerEntry(&#39;'+t.id+'&#39;)">Hapus</button></td></tr>'}))}
-function kasir(){app.innerHTML=note('Kasir. Penjualan dicatat tanpa pemotongan stok otomatis. Resep dapat diatur nanti jika sudah siap.')+'<div class="pos-layout"><div class="panel"><h2>Pilih menu</h2><div class="products">'+db.products.filter(x=>x.active==='Aktif').map(x=>'<button class="product" onclick="addCart(\''+x.id+'\')">'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px">':'☕')+'<strong>'+esc(x.name)+'</strong><small>'+money(x.price)+'</small></button>').join('')+'</div></div><div class="panel"><h2>Pesanan</h2><div id="cart-lines"></div><p>Total: <b id="cart-total">'+money(0)+'</b></p><select class="field" id="method"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select><label>Akun penerimaan</label><select class="field" id="sale-account">'+opts(db.accounts)+'</select><button class="btn dark" onclick="checkout()">Simpan penjualan</button></div></div>';renderCart()}
-function addCart(pid){const p=db.products.find(x=>x.id===pid),c=cart.find(x=>x.id===pid);if(c)c.qty++;else if(p)cart.push({...p,qty:1});renderCart()}
-function renderCart(){if(!$('#cart-lines'))return;$('#cart-lines').innerHTML=cart.map(x=>'<p>'+esc(x.name)+' × '+x.qty+' — '+money(x.price*x.qty)+'</p>').join('')||'Keranjang kosong';$('#cart-total').textContent=money(cart.reduce((s,x)=>s+x.price*x.qty,0))}
+function kasir(){
+ app.innerHTML=note('Kasir terhubung dengan variasi menu yang sama seperti website pemesanan. Hot dibuat sebagai produk/menu terpisah di Produk & Menu; jangan dijadikan pilihan suhu.')+'<div class="pos-layout"><div class="panel"><h2>Pilih menu</h2><div class="products">'+db.products.filter(x=>x.active==='Aktif').map(x=>'<button class="product" onclick="addCart(\\''+x.id+'\\')">'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px">':'☕')+'<strong>'+esc(x.name)+'</strong><small>'+money(x.price)+'</small>'+(x.variations?.length?'<small>'+x.variations.length+' pilihan</small>':'')+'</button>').join('')+'</div></div><div class="panel"><h2>Pesanan</h2><div id="cart-lines"></div><p>Total: <b id="cart-total">'+money(0)+'</b></p><select class="field" id="method"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select><label>Akun penerimaan</label><select class="field" id="sale-account">'+opts(db.accounts)+'</select><button class="btn dark" onclick="checkout()">Simpan penjualan</button></div></div><dialog id="pos-options-dialog" class="pos-options-dialog"><form id="pos-options-form" onsubmit="savePosOptions(event)"><div class="section-head"><h2 id="pos-options-title">Kustomisasi menu</h2><button class="btn" type="button" onclick="closePosOptions()">Tutup</button></div><p class="muted" id="pos-options-base"></p><div id="pos-options-fields"></div><p>Total item: <b id="pos-options-total"></b></p><div class="actions"><button class="btn dark" type="submit">Tambah ke pesanan</button></div></form></dialog>';
+ renderCart();
+}
+let posSelectedProductId=null;
+function addCart(pid){
+ const p=db.products.find(x=>x.id===pid&&x.active==='Aktif');if(!p)return;
+ const groups=Array.isArray(p.variations)?p.variations:[];
+ if(!groups.length){addConfiguredPosProduct(p,{});return}
+ posSelectedProductId=p.id;
+ $('#pos-options-title').textContent=p.name;
+ $('#pos-options-base').textContent='Harga dasar '+money(p.price);
+ $('#pos-options-fields').innerHTML=groups.map((g,i)=>'<label class="variation-field">'+esc(g.name)+'<select name="pos_variation_'+i+'" required>'+(g.options||[]).map((o,j)=>'<option value="'+esc(o.name)+'" '+(j===0?'selected':'')+'>'+esc(o.name)+(Number(o.price)>0?' (+'+money(o.price)+')':'')+'</option>').join('')+'</select></label>').join('');
+ const form=$('#pos-options-form');form.dataset.productId=p.id;
+ form.onchange=updatePosOptionsTotal;
+ updatePosOptionsTotal();
+ $('#pos-options-dialog').showModal();
+}
+function calculatePosPrice(product,selected){
+ let price=Number(product.price)||0;
+ (product.variations||[]).forEach(g=>{const choice=(g.options||[]).find(o=>o.name===selected[g.name]);if(choice)price+=Number(choice.price)||0});
+ return price;
+}
+function updatePosOptionsTotal(){
+ const p=db.products.find(x=>x.id===posSelectedProductId);if(!p)return;
+ const data=new FormData($('#pos-options-form')),selected={};
+ (p.variations||[]).forEach((g,i)=>selected[g.name]=data.get('pos_variation_'+i));
+ $('#pos-options-total').textContent=money(calculatePosPrice(p,selected));
+}
+function closePosOptions(){const d=$('#pos-options-dialog');if(d?.open)d.close()}
+function savePosOptions(event){
+ event.preventDefault();const p=db.products.find(x=>x.id===posSelectedProductId);if(!p)return;
+ const data=new FormData(event.currentTarget),selected={};
+ (p.variations||[]).forEach((g,i)=>selected[g.name]=data.get('pos_variation_'+i));
+ closePosOptions();addConfiguredPosProduct(p,selected);posSelectedProductId=null;
+}
+function addConfiguredPosProduct(p,options){
+ const unitPrice=calculatePosPrice(p,options),lineKey=p.id+JSON.stringify(options);
+ const existing=cart.find(x=>(x.lineKey||x.id)===lineKey);
+ if(existing)existing.qty++;else cart.push({...p,options,unitPrice,lineKey,qty:1});
+ renderCart();
+}
+function renderCart(){
+ if(!$('#cart-lines'))return;
+ $('#cart-lines').innerHTML=cart.map(x=>'<div class="pos-cart-row"><div><b>'+esc(x.name)+'</b><small>× '+x.qty+' · '+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+esc(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><button class="btn" type="button" onclick="removePosCartItem(\\''+esc(x.lineKey||x.id)+'\\')">Hapus</button></div>').join('')||'Keranjang kosong';
+ $('#cart-total').textContent=money(cart.reduce((sum,x)=>sum+(x.unitPrice??x.price)*x.qty,0));
+}
+function removePosCartItem(key){cart=cart.filter(x=>(x.lineKey||x.id)!==key);renderCart()}
 
 function averageUnitCost(ingredientId){const rows=db.purchases.filter(x=>x.ingredientId===ingredientId&&x.qty>0);const qty=rows.reduce((s,x)=>s+x.qty,0);return qty?rows.reduce((s,x)=>s+x.total,0)/qty:0}
 function checkout(){
  if(!cart.length)return alert('Keranjang kosong');
  const activeShift=db.shifts.find(x=>x.status==='Berjalan');
- const sale={id:id(),date:today(),timestamp:new Date().toISOString(),shiftId:activeShift?.id||null,items:cart.map(x=>({id:x.id,name:x.name,price:x.price,qty:x.qty})),total:cart.reduce((s,x)=>s+x.price*x.qty,0),cogs:0,method:$('#method').value,accountId:$('#sale-account').value};
+ const sale={id:id(),date:today(),timestamp:new Date().toISOString(),shiftId:activeShift?.id||null,items:cart.map(x=>({id:x.id,name:x.name,price:x.unitPrice??x.price,basePrice:x.price,qty:x.qty,options:{...(x.options||{})},variantLabel:Object.entries(x.options||{}).map(([k,v])=>k+': '+v).join(', ')})),total:cart.reduce((s,x)=>s+(x.unitPrice??x.price)*x.qty,0),cogs:0,method:$('#method').value,accountId:$('#sale-account').value};
  db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan',reference:sale.id});
  cart=[];save();alert('Penjualan dicatat. Stok tidak dipotong otomatis karena resep belum diaktifkan.');page('dashboard');
 }
