@@ -1743,3 +1743,5 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .reviews-score-stars{color:#b38a00;letter-spacing:2px;font-size:15px}
 .reviews-score small{display:block;margin-top:4px;color:#777166;font-size:10px}
 @media(max-width:620px){.order-timeline{gap:2px;margin:16px 0 12px}.order-timeline li{gap:6px}.order-timeline-label{font-size:8px}.order-timeline-dot{width:23px;height:23px;font-size:9px}.order-timeline li:not(:last-child):after{top:11px;left:calc(50% + 12px);width:calc(100% - 18px)}.reviews-score{padding:12px 15px}.reviews-score>strong{font-size:32px}}
+
+.cart-promo-note{margin:12px 0;padding:13px 14px;border-radius:12px;background:#fff4b8;border:1px solid #f0d95a;display:grid;gap:4px;color:#191916}.cart-promo-note b{font-size:12px}.cart-promo-note span{font-size:11px;line-height:1.5}.voucher-dialog{max-width:420px}.voucher-dialog .success-mark{font-size:25px}.voucher-dialog h2{line-height:1.15}.voucher-dialog .checkout-button{width:100%}
