@@ -778,10 +778,28 @@ async function loadCustomerMemberTier(){
   const total=(transactions||[]).reduce((sum,row)=>sum+(row.source==='refund'||row.source==='member_tier_upgrade'?0:Math.max(0,Number(row.points_delta)||0)),0);
   let index=0;levels.forEach((level,i)=>{if(total>=Number(level.min_points||0))index=i});
   const current=levels[index]||{name:'Okelah',min_points:0},next=levels[index+1]||null,remaining=next?Math.max(0,Number(next.min_points)-total):0,span=next?Math.max(1,Number(next.min_points)-Number(current.min_points)):1;
-  customerMemberTier={name:current.name,total,next:next?.name||null,remaining,progress:next?Math.max(0,Math.min(100,((total-Number(current.min_points))/span)*100)):100};
+  customerMemberTier={name:current.name,total,next:next?.name||null,remaining,progress:next?Math.max(0,Math.min(100,((total-Number(current.min_points))/span)*100)):100,index,level:current,levels};
   if(badge){badge.className='account-member-tier-chip tier-'+(index+1);badge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 5 4 4-7 4 7 5-4-2 12H5L3 8Z"/><path d="M6 17h12"/></svg><span>'+escapeHtml(current.name)+'</span>';badge.hidden=false}
   if(profile){profile.hidden=false;profile.className='account-member-status tier-'+(index+1);profile.innerHTML='<div class="account-member-card-top"><span class="account-member-emblem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 5 4 4-7 4 7 5-4-2 12H5L3 8Z"/><path d="M6 17h12"/></svg></span><span class="account-member-tier-label">PAOYIN MEMBER</span><span class="account-member-level">LEVEL '+(index+1)+'</span></div><strong>'+escapeHtml(current.name)+'</strong><p>'+total.toLocaleString('id-ID')+' TOTAL POIN TERKUMPUL</p>'+(next?'<div class="account-member-progress"><span style="width:'+customerMemberTier.progress+'%"></span></div><small><b>'+remaining.toLocaleString('id-ID')+' poin lagi</b> menuju '+escapeHtml(next)+'</small>':'<div class="account-member-max"><b>TINGKAT TERTINGGI</b><span>Kamu sudah menjadi member paling istimewa!</span></div>')}
  }catch(error){console.warn('Status member belum dapat dimuat',error);if(profile)profile.hidden=true}
+}
+function openCustomerMemberCard(){
+ if(!currentUser){$("#account-open")?.click();return}
+ const dialog=$("#member-card-dialog"),host=$("#member-card-content");
+ if(!dialog||!host)return;
+ const tier=customerMemberTier||{},level=tier.level||{},rewards=level.rewards||{},name=savedCustomerProfile?.customer_name||currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||"Member PAOYIN";
+ const available=(memberVoucherList||[]).filter(v=>v.status==="available"&&new Date(v.expires_at).getTime()>Date.now());
+ const fmt=n=>Number(n||0).toLocaleString("id-ID");
+ const rewardItems=[];
+ if(rewards.monthly_voucher_enabled&&Number(rewards.monthly_voucher)>0)rewardItems.push('<li><b>Voucher bulanan</b><span>'+money(rewards.monthly_voucher)+'</span></li>');
+ if(Number(rewards.upgrade_points)>0)rewardItems.push('<li><b>Bonus naik tingkat</b><span>+'+fmt(rewards.upgrade_points)+' poin</span></li>');
+ if(rewards.birthday_free_menu)rewardItems.push('<li><b>Hadiah ulang tahun</b><span>1 menu gratis</span></li>');
+ if(rewards.exclusive_promo)rewardItems.push('<li><b>Promo eksklusif</b><span>Khusus member</span></li>');
+ const voucherHtml=available.length?available.map(v=>'<article class="member-card-voucher"><div><b>'+escapeHtml(v.tier_name||"Voucher Member")+'</b><small>Kode: '+escapeHtml(v.voucher_code)+'</small></div><strong>'+money(v.discount_amount)+'</strong><small>Berlaku sampai '+new Date(v.expires_at).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+'</small></article>').join(""):'<p class="member-card-empty">Belum ada voucher member aktif. Voucher bulanan akan muncul di sini saat tersedia.</p>';
+ const next=tier.next?'<div class="member-card-next"><div><span>PROGRESS TINGKAT BERIKUTNYA</span><b>'+fmt(tier.remaining)+' poin lagi menuju '+escapeHtml(tier.next)+'</b></div><div class="member-card-progress"><i style="width:'+Number(tier.progress||0)+'%"></i></div></div>':'<div class="member-card-next"><b>Kamu sudah mencapai tingkat tertinggi!</b></div>';
+ host.innerHTML='<section class="member-card-hero tier-'+(Number(tier.index||0)+1)+'"><div class="member-card-kicker"><span>✦ PAOYIN MEMBER</span><span>LEVEL '+(Number(tier.index||0)+1)+'</span></div><small>MEMBER CARD</small><h2>'+escapeHtml(tier.name||"Okelah")+'</h2><p>'+escapeHtml(name)+'</p><div class="member-card-points"><strong>'+fmt(tier.total)+' </strong><span>POIN TERKUMPUL</span></div>'+next+'</section><section class="member-card-section"><h3>Hadiah di tingkat '+escapeHtml(tier.name||"Okelah")+'</h3>'+(rewardItems.length?'<ul class="member-card-rewards">'+rewardItems.join("")+'</ul>':'<p class="member-card-empty">Belum ada hadiah khusus yang diatur untuk tingkat ini.</p>')+'</section><section class="member-card-section"><div class="member-card-section-head"><h3>Voucher Member Saya</h3><span>'+available.length+' aktif</span></div>'+voucherHtml+'</section>';
+ dialog.className="member-card-dialog tier-"+(Number(tier.index||0)+1);
+ if(!dialog.open)dialog.showModal();
 }
 async function loadCustomerPoints(){
  const button=$('#header-points-balance');
@@ -828,6 +846,9 @@ async function signInWithGoogle(){
  const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
  if(error){$("#account-error").textContent="Login Google belum aktif. Silakan coba lagi nanti.";console.error(error);$("#google-login").disabled=false;$("#google-login").textContent="Lanjutkan dengan Google"}
 }
+$("#member-card-close")?.addEventListener("click",()=>$("#member-card-dialog")?.close());
+$("#account-member-status")?.addEventListener("click",openCustomerMemberCard);
+$("#account-member-status")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openCustomerMemberCard()}});
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#voucher-dialog-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers();loadMemberTierRewards()}});
