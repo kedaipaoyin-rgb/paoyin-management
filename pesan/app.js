@@ -546,6 +546,7 @@ function renderAccount(){
  if(ordersLogin)ordersLogin.hidden=true;
  if(ordersNote){ordersNote.hidden=!!currentUser;ordersNote.textContent="Masuk melalui Alamatku di header untuk melihat riwayat dan status pesananmu.";}
  renderCustomerVouchers();
+ loadCustomerMemberTier();
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
  $("#account-signed-in").hidden=!currentUser;
@@ -758,6 +759,22 @@ async function loadWelcomeVoucher(showPopup=true){
 }
 
 let customerPointBalance=0;
+let customerMemberTier={name:'Okelah',total:0,next:null,remaining:100,progress:0};
+async function loadCustomerMemberTier(){
+ const badge=$('#account-member-tier'),profile=$('#account-member-status');
+ if(!currentUser){customerMemberTier={name:'Okelah',total:0,next:null,remaining:100,progress:0};if(badge){badge.textContent='Okelah';badge.hidden=true}if(profile)profile.hidden=true;return}
+ try{
+  const [{data:setting,error:settingError},{data:transactions,error:transactionError}]=await Promise.all([client.from('paoyin_loyalty_programs').select('enabled,rules').eq('program_key','member_tiers').maybeSingle(),client.from('paoyin_point_transactions').select('points_delta,source').eq('user_id',currentUser.id)]);
+  if(settingError)throw settingError;if(transactionError)throw transactionError;
+  const levels=(setting?.enabled&&Array.isArray(setting.rules?.levels)?setting.rules.levels:[{name:'Okelah',min_points:0},{name:'Ciamik',min_points:100},{name:'Haujek',min_points:300}]).slice().sort((x,y)=>Number(x.min_points)-Number(y.min_points));
+  const total=(transactions||[]).reduce((sum,row)=>sum+(row.source==='refund'?0:Math.max(0,Number(row.points_delta)||0)),0);
+  let index=0;levels.forEach((level,i)=>{if(total>=Number(level.min_points||0))index=i});
+  const current=levels[index]||{name:'Okelah',min_points:0},next=levels[index+1]||null,remaining=next?Math.max(0,Number(next.min_points)-total):0,span=next?Math.max(1,Number(next.min_points)-Number(current.min_points)):1;
+  customerMemberTier={name:current.name,total,next:next?.name||null,remaining,progress:next?Math.max(0,Math.min(100,((total-Number(current.min_points))/span)*100)):100};
+  if(badge){badge.textContent=current.name;badge.hidden=false}
+  if(profile){profile.hidden=false;profile.innerHTML='<div class="account-member-tier-label">STATUS MEMBER PAOYIN</div><strong>'+escapeHtml(current.name)+'</strong><p>Total poin terkumpul: '+total.toLocaleString('id-ID')+' poin</p>'+(next?'<div class="account-member-progress"><span style="width:'+customerMemberTier.progress+'%"></span></div><small>'+remaining.toLocaleString('id-ID')+' poin lagi menuju '+escapeHtml(next)+'</small>':'<small>Kamu sudah mencapai tingkatan tertinggi!</small>')}
+ }catch(error){console.warn('Status member belum dapat dimuat',error);if(profile)profile.hidden=true}
+}
 async function loadCustomerPoints(){
  const button=$('#header-points-balance');
  if(!currentUser){customerPointBalance=0;if(button)button.textContent='0';return}
