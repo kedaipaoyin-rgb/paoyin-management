@@ -1838,3 +1838,27 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .header-menu-panel{position:absolute!important;top:calc(100% + 10px)!important;right:0!important;z-index:20002!important;pointer-events:auto!important;display:block!important}
 .header-menu-panel[hidden]{display:none!important}
 .header-menu-panel button{position:relative!important;z-index:20003!important;display:flex!important;width:100%!important;min-height:46px!important;pointer-events:auto!important;cursor:pointer!important}
+
+
+/* Header final polish: avatar-only account shortcut and a crisp hamburger control */
+.site-header .account-open{gap:0!important;min-width:38px!important;width:38px!important;padding:0!important;justify-content:center!important}
+.site-header #account-button-label{display:none!important}
+.site-header .header-menu-wrap{display:flex;align-items:center;justify-content:center}
+.site-header .header-menu-toggle{
+ width:42px!important;height:42px!important;min-width:42px!important;
+ display:grid!important;place-items:center!important;
+ padding:0!important;margin:0!important;
+ border:2px solid #191916!important;border-radius:50%!important;
+ background:#FCDE0C!important;color:#191916!important;
+ box-shadow:0 2px 0 #191916,0 4px 10px #19191622!important;
+ transition:transform .16s ease,box-shadow .16s ease,background .16s ease!important
+}
+.site-header .header-menu-toggle svg{display:block!important;width:21px!important;height:21px!important;stroke:#191916!important;stroke-width:2.6!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.site-header .header-menu-toggle:hover{background:#ffe94d!important;transform:translateY(-1px)!important;box-shadow:0 3px 0 #191916,0 6px 12px #19191626!important}
+.site-header .header-menu-toggle:active{transform:translateY(1px)!important;box-shadow:0 1px 0 #191916,0 2px 5px #19191620!important}
+.site-header .header-menu-toggle:focus-visible{outline:3px solid #191916!important;outline-offset:3px!important}
+@media(max-width:520px){
+ .site-header .header-actions{gap:7px!important}
+ .site-header .header-menu-toggle{width:38px!important;height:38px!important;min-width:38px!important}
+ .site-header .account-open{width:34px!important;min-width:34px!important}
+}
