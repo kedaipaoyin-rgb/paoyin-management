@@ -1593,3 +1593,25 @@ button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible
  white-space:normal;
  text-align:center;
 }
+
+/* PAOYIN customer address book */
+.account-address-book{margin:18px 0 24px;padding:15px;border:1px solid #e8e1cf;border-radius:16px;background:#fffaf0}
+.account-address-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-address-title h3{margin:0!important}
+.account-address-title button,.customer-address-form-actions button{border:1px solid #191916;border-radius:22px;background:#FCDE0C;color:#191916;padding:9px 13px;font:700 11px "DM Sans";cursor:pointer}
+.saved-address-card{margin-top:10px;padding:12px;border:1px solid #e8e1cf;border-radius:12px;background:#fff}
+.saved-address-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.saved-address-head span{font-size:9px;font-weight:800;letter-spacing:.4px;color:#766000;background:#fff1a8;padding:5px 7px;border-radius:20px}
+.saved-address-card p{font-size:12px;line-height:1.5;color:#555;white-space:normal;overflow-wrap:anywhere;margin:8px 0}
+.saved-address-actions{display:flex;flex-wrap:wrap;gap:7px}
+.saved-address-actions button{border:1px solid #ded8c9;border-radius:20px;background:#fff;padding:7px 10px;font:700 10px "DM Sans";cursor:pointer}
+.saved-address-actions button:last-child{color:#a12d20}
+.customer-address-form{margin-top:12px;padding:13px;border-radius:12px;background:#fff;border:1px solid #e8e1cf}
+.customer-address-form[hidden]{display:none}
+.customer-address-form h4{margin:0 0 12px;font-size:14px}
+.customer-address-form label{display:block;margin:10px 0;font-size:12px;font-weight:700}
+.customer-address-form input,.customer-address-form textarea,#checkout-saved-address{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #ddd7c7;border-radius:9px;background:#fff;font:500 12px "DM Sans";color:#191916}
+.customer-address-form textarea{resize:vertical}
+.customer-address-form-actions{display:flex;justify-content:flex-end;gap:8px}
+.customer-address-form-actions button:first-child{background:#fff}
+#checkout-saved-address{margin:8px 0 10px}
