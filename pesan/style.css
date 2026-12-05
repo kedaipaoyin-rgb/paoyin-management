@@ -1774,3 +1774,24 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 /* Softer rounded corners for the promo voucher popup. */
 .voucher-dialog{border-radius:28px!important;overflow:hidden}
 @media(max-width:520px){.voucher-dialog{border-radius:24px!important}}
+
+/* PAOYIN Poin customer header and dialog */
+.header-icon-only{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:22px}
+.header-points-button{border:0;background:transparent;color:#191916;display:flex;align-items:center;gap:5px;padding:7px 5px;font:700 13px "DM Sans";cursor:pointer}
+.header-points-button span{font-size:20px}
+.point-dialog{max-width:500px}
+.point-balance-card{background:#191916;color:#fff;border-radius:18px;padding:18px;margin:14px 0}
+.point-balance-card span{display:block;color:#FCDE0C;font-size:10px;font-weight:800;letter-spacing:.1em}
+.point-balance-card strong{display:block;font-size:30px;margin:6px 0}
+.point-balance-card p{color:#eee;font-size:12px;margin:0}
+.point-rewards-section h3,.point-history-section h3{margin:18px 0 10px}
+.point-reward-card{border:1px solid #e8e1cf;border-radius:14px;background:#fff;padding:13px;margin:9px 0}
+.point-reward-card p{font-size:12px;color:#777;margin:5px 0}
+.point-reward-card>small{font-size:11px;color:#777}
+.point-reward-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+.point-reward-foot button{border:0;border-radius:20px;background:#FCDE0C;color:#191916;padding:9px 13px;font-weight:800;cursor:pointer}
+.point-reward-foot button:disabled{opacity:.45;cursor:not-allowed}
+.point-history-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee;font-size:12px}
+.point-history-row small{display:block;color:#888;margin-top:3px}
+.point-history-row .is-plus{color:#25834a}.point-history-row .is-minus{color:#a33}
+@media(max-width:520px){.header-actions{gap:5px}.header-icon-only{width:36px;height:36px}.header-points-button{font-size:12px}.header-points-button span{font-size:18px}}
