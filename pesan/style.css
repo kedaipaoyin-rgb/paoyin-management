@@ -1868,3 +1868,10 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .site-header .account-avatar-wrap{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important;overflow:hidden!important}
 .site-header .account-avatar-wrap img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
 .site-header .account-avatar-wrap .account-avatar-fallback{background:transparent!important}
+
+
+/* Final header avatar: transparent wrapper and no extra circular backing. */
+.site-header #account-open,.site-header .account-open{background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important}
+.site-header .account-avatar-wrap{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.site-header .account-avatar-wrap img{border-radius:50%!important;background:transparent!important}
+.site-header .account-avatar-fallback{background:transparent!important}
