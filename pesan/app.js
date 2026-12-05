@@ -762,15 +762,17 @@ async function loadCustomerPoints(){
  const button=$('#header-points-balance');
  if(!currentUser){customerPointBalance=0;if(button)button.textContent='0';return}
  try{
-  const [{data:wallet,error:walletError},{data:rewards,error:rewardError},{data:history,error:historyError}]=await Promise.all([
+  const [{data:wallet,error:walletError},{data:rewards,error:rewardError},{data:history,error:historyError},{data:redemptions,error:redemptionError}]=await Promise.all([
    client.from('paoyin_point_wallets').select('balance').eq('user_id',currentUser.id).maybeSingle(),
    client.from('paoyin_point_rewards').select('id,name,description,menu_items,points_cost,validity_days').eq('active',true).order('points_cost'),
-   client.from('paoyin_point_transactions').select('points_delta,description,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20)
+   client.from('paoyin_point_transactions').select('points_delta,description,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20),
+   client.from('paoyin_point_redemptions').select('reward_id').eq('user_id',currentUser.id).not('reward_id','is',null)
   ]);
-  if(walletError)throw walletError;if(rewardError)throw rewardError;if(historyError)throw historyError;
+  if(walletError)throw walletError;if(rewardError)throw rewardError;if(historyError)throw historyError;if(redemptionError)throw redemptionError;
+  const redeemedRewardIds=new Set((redemptions||[]).map(x=>x.reward_id));
   customerPointBalance=Number(wallet?.balance||0);if(button)button.textContent=String(customerPointBalance);
   $('#point-dialog-balance').textContent=customerPointBalance.toLocaleString('id-ID')+' Poin';
-  $('#point-rewards').innerHTML=(rewards||[]).map(r=>'<article class="point-reward-card"><b>'+escapeHtml(r.name)+'</b><p>'+escapeHtml(r.description||'')+'</p><div class="point-reward-foot"><strong>'+Number(r.points_cost).toLocaleString('id-ID')+' poin</strong><button type="button" data-point-redeem="'+r.id+'" '+(customerPointBalance<Number(r.points_cost)?'disabled':'')+'>Tukar Poin</button></div><small class="account-muted">Voucher berlaku '+Number(r.validity_days)+' hari setelah ditukar</small></article>').join('')||'<p class="account-muted">Belum ada voucher hadiah yang tersedia. Yuk, kumpulkan poinmu dulu!</p>';
+  $('#point-rewards').innerHTML=(rewards||[]).map(r=>{const alreadyRedeemed=redeemedRewardIds.has(r.id);return '<article class="point-reward-card"><b>'+escapeHtml(r.name)+'</b><p>'+escapeHtml(r.description||'')+'</p><div class="point-reward-foot"><strong>'+Number(r.points_cost).toLocaleString('id-ID')+' poin</strong><button type="button" data-point-redeem="'+r.id+'" '+(alreadyRedeemed||customerPointBalance<Number(r.points_cost)?'disabled':'')+'>'+(alreadyRedeemed?'Sudah Ditukar':'Tukar Poin')+'</button></div><small class="account-muted">'+(alreadyRedeemed?'Hadiah ini hanya bisa ditukar satu kali.':'Voucher berlaku '+Number(r.validity_days)+' hari setelah ditukar')+'</small></article>'}).join('')||'<p class="account-muted">Belum ada voucher hadiah yang tersedia. Yuk, kumpulkan poinmu dulu!</p>';
   $('#point-history').innerHTML=(history||[]).map(x=>'<div class="point-history-row"><span>'+escapeHtml(x.description||'Aktivitas poin')+'<small>'+new Date(x.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+'</small></span><b class="'+(x.points_delta>0?'is-plus':'is-minus')+'">'+(x.points_delta>0?'+':'')+Number(x.points_delta)+' poin</b></div>').join('')||'<p class="account-muted">Belum ada riwayat poin.</p>';
  }catch(error){console.warn('PAOYIN Poin belum dapat dimuat',error);$('#point-rewards').innerHTML='<p class="account-error">Poin belum dapat dimuat. Coba lagi nanti.</p>'}
 }
