@@ -1553,3 +1553,25 @@ button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible
 .address-search-results{display:grid;gap:5px;margin-top:7px;max-height:180px;overflow:auto}
 .address-search-result{padding:10px 12px;border:1px solid #ece8db;border-radius:8px;background:#fff;text-align:left;color:#333;font:500 11px/1.45 "DM Sans";cursor:pointer}
 .address-search-result:hover{background:#fff8d6}
+
+
+/* Compact delivery-location controls */
+.address-location-button{
+ width:auto!important;
+ max-width:100%;
+ min-height:34px;
+ padding:8px 11px!important;
+ border-radius:8px;
+ font-size:10px!important;
+ line-height:1.15;
+ white-space:nowrap;
+}
+.address-search-row{gap:7px;align-items:center}
+.address-search-row input{height:38px;padding:9px 11px}
+.address-search-row .address-location-button{flex:0 0 auto;min-width:58px}
+.address-map-actions .address-location-button{margin-top:8px}
+@media(max-width:480px){
+ .address-location-button{min-height:32px;padding:7px 10px!important;font-size:9px!important}
+ .address-search-row{gap:6px}
+ .address-search-row input{font-size:11px}
+}
