@@ -881,7 +881,17 @@ async function loadPaoyinPointRewards(){
  if(error){host.innerHTML=note('Gagal memuat hadiah: '+esc(error.message));return}
  const summary=r=>r.reward_type==='fixed_discount'?'Potongan langsung '+money(r.discount_amount):r.reward_type==='percent_discount'?'Potongan '+Number(r.discount_percent)+'% dari subtotal':r.reward_type==='free_menu'?'Gratis 1 menu: '+(r.menu_items||[]).map(x=>esc(x.name)).join(''): 'Gratis bundling: '+(r.menu_items||[]).map(x=>esc(x.name)+' ×'+Number(x.quantity||1)).join(' + ');
  const condition=r=>{const x=r.purchase_conditions||{type:'none'};return x.type==='minimum_items'?'Syarat: minimal '+Number(x.min_items||1)+' item':x.type==='minimum_spend'?'Syarat: minimal belanja '+money(x.min_spend):x.type==='specific_menu'?'Syarat: beli '+(x.menu_items||[]).map(m=>esc(m.name)+' ×'+Number(m.quantity||1)).join(' + '):'Tanpa syarat pembelian khusus'};
- host.innerHTML=(data||[]).map(r=>'<div class="panel" style="padding:12px;margin:10px 0"><div class="section-head"><b>'+esc(r.name)+'</b><span>'+(r.active?'Aktif':'Draft / Nonaktif')+'</span></div><p class="muted">'+esc(r.description||'')+'</p><p><b>'+Number(r.points_cost)+' poin</b> · berlaku '+Number(r.validity_days)+' hari</p><p class="muted"><b>Syarat:</b> '+condition(r)+'</p><p class="muted"><b>Hadiah:</b> '+summary(r)+'</p><button class="btn" type="button" onclick="togglePointReward(\''+r.id+'\','+(!r.active)+')">'+(r.active?'Nonaktifkan':'Aktifkan')+'</button></div>').join('')||note('Belum ada hadiah tukar poin.');
+ host.innerHTML=(data||[]).map(r=>'<div class="panel" style="padding:12px;margin:10px 0"><div class="section-head"><b>'+esc(r.name)+'</b><span>'+(r.active?'Aktif':'Draft / Nonaktif')+'</span></div><p class="muted">'+esc(r.description||'')+'</p><p><b>'+Number(r.points_cost)+' poin</b> · berlaku '+Number(r.validity_days)+' hari</p><p class="muted"><b>Syarat:</b> '+condition(r)+'</p><p class="muted"><b>Hadiah:</b> '+summary(r)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="togglePointReward(\''+r.id+'\','+(!r.active)+')">'+(r.active?'Nonaktifkan':'Aktifkan')+'</button><button class="btn" type="button" style="background:#b42318;color:#fff" onclick="deletePointReward(\''+r.id+'\',\''+esc(r.name).replace(/'/g,'&#39;')+'\')">Hapus</button></div></div>').join('')||note('Belum ada hadiah tukar poin.');
+}
+async function deletePointReward(id,name){
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Hanya Owner dan Manager yang dapat menghapus hadiah PAOYIN Poin.');
+ const ok=confirm('Hapus hadiah "'+name+'"? Voucher yang belum dipakai dan masih berlaku akan dibatalkan, lalu poin pelanggan dikembalikan. Voucher yang sudah kedaluwarsa tidak mendapat pengembalian poin. Voucher yang sudah dipakai tidak berubah. Tindakan ini tidak bisa dibatalkan.');
+ if(!ok)return;
+ const {data,error}=await cloud.from('paoyin_point_rewards').delete().eq('id',id).select('id').maybeSingle();
+ if(error)return alert('Gagal menghapus hadiah: '+error.message);
+ if(!data)return alert('Hadiah tidak terhapus. Periksa kembali akses akun kamu.');
+ alert('Hadiah berhasil dihapus. Voucher yang masih berlaku sudah dibatalkan dan poinnya dikembalikan. Voucher kedaluwarsa tidak mendapat pengembalian poin.');
+ loadPaoyinPointRewards();
 }
 async function togglePointReward(id,active){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Hanya Owner dan Manager yang dapat mengelola PAOYIN Poin.');
