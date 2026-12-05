@@ -252,8 +252,8 @@ async function makeCustomerReceiptFile(order){
  if(order.customer_name){ctx.textAlign="left";ctx.fillStyle="#8B887F";ctx.font="21px Arial";ctx.fillText("NAMA CUSTOMER",pad,y);ctx.textAlign="right";ctx.fillStyle="#333";ctx.font="bold 23px Arial";ctx.fillText(String(order.customer_name).slice(0,34),right,y);y+=54}
  ctx.textAlign="left";ctx.fillStyle="#191916";ctx.font="bold 30px Arial";ctx.fillText("RINCIAN PESANAN",pad,y+12);
  ctx.fillStyle="#FCDE0C";ctx.fillRect(pad,y+34,W-pad*2,5);y+=82;
- const listBottom=1240,rowH=Math.max(44,Math.min(86,(listBottom-y)/Math.max(items.length,1)));
- const nameFont=items.length>10?22:27,subFont=items.length>10?17:20;
+ const listBottom=1240,rowH=Math.max(24,Math.min(86,(listBottom-y)/Math.max(items.length,1)));
+ const nameFont=rowH<38?16:items.length>10?21:27,subFont=items.length>10?16:20;
  for(const item of items){
   const qty=Number(item.quantity??item.qty??1),price=Number(item.price??item.unitPrice??0);
   const option=String(item.variantLabel||Object.entries(item.options||{}).map(([k,v])=>k+": "+v).join(" · "));
