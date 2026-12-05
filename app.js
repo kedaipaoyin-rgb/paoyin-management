@@ -1247,7 +1247,7 @@ async function submitPaoyinMember(event){
 async function savePaoyinMember(email){
  if(cloudMember?.role!=='owner')return alert('Hanya Owner yang dapat mengatur akses.');
  const role=document.getElementById('member-role-'+email)?.value;
- if(!['manager','cashier','barista','viewer'].includes(role))return alert('Peran tidak valid.');
+ if(!['manager','operational','viewer'].includes(role))return alert('Peran tidak valid.');
  const {error}=await cloud.from('paoyin_members').update({role}).eq('email',email);
  if(error)return alert('Gagal mengubah peran: '+error.message);loadPaoyinMembers();
 }
