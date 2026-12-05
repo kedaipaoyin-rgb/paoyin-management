@@ -1662,3 +1662,62 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
  body:has(.cart-dock:not([hidden])) .cart-dock{width:calc(100% - 146px)}
  body:has(.cart-dock:not([hidden])) .cart-dock-label{display:none}
 }
+
+
+/* Refined delivery address actions */
+.address-map-actions.address-primary-actions{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:9px;
+ margin:12px 0 8px;
+}
+.address-primary-actions .address-location-button{
+ min-height:42px;
+ padding:10px 9px!important;
+ border-radius:11px;
+ font:700 11px/1.2 "DM Sans",sans-serif!important;
+ letter-spacing:.01em;
+ box-shadow:0 2px 5px rgba(25,25,22,.05);
+ transition:background .18s ease,transform .18s ease,border-color .18s ease;
+}
+.address-primary-actions #address-use-location{
+ border:1px solid #e5c900;
+ background:#FCDE0C;
+ color:#191916;
+}
+.address-primary-actions #address-open-map{
+ border:1px solid #ded9c8;
+ background:#fff;
+ color:#29271d;
+}
+.address-primary-actions .address-location-button:active{transform:scale(.98)}
+.address-search-row{
+ display:flex;
+ gap:7px;
+ margin-top:10px;
+}
+.address-search-row input{
+ min-height:42px;
+ border:1px solid #e4dfd0;
+ border-radius:11px;
+ background:#fff;
+}
+.address-search-row #address-search-button{
+ min-width:68px;
+ min-height:42px;
+ margin:0;
+ padding:9px 14px!important;
+ border:1px solid #191916;
+ border-radius:11px;
+ background:#191916;
+ color:#fff;
+ font:700 11px "DM Sans",sans-serif!important;
+}
+.address-search-row #address-search-button:hover{background:#35352e}
+.address-location-status{margin-top:8px;line-height:1.5}
+@media(max-width:480px){
+ .address-map-actions.address-primary-actions{gap:7px}
+ .address-primary-actions .address-location-button{min-height:40px;font-size:10px!important;padding:8px 6px!important}
+ .address-search-row input{height:42px;font-size:11px}
+ .address-search-row #address-search-button{min-width:58px;padding:8px 11px!important}
+}
