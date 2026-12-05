@@ -787,7 +787,7 @@ $("#orders-close").addEventListener("click",()=>{
  $("#orders-dialog").close();
  if(customerOrdersTimer){window.clearInterval(customerOrdersTimer);customerOrdersTimer=null}
 });
-$("#orders-google-login").addEventListener("click",signInWithGoogle);
+$("#orders-google-login")?.addEventListener("click",signInWithGoogle);
 
 $("#customer-vouchers-refresh")?.addEventListener("click",()=>loadWelcomeVoucher(false));
 $("#customer-address-add")?.addEventListener("click",()=>openCustomerAddressForm());
