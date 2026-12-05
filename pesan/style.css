@@ -1937,3 +1937,7 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 
 /* Tampilan ringkas tanggal ulang tahun yang sudah tersimpan */
 .customer-birthday-saved{margin:12px 0 4px;padding:14px 15px;border:1px solid #e9dfc5;border-radius:12px;background:#fffaf0}.customer-birthday-saved-label{display:block;margin-bottom:5px;color:#8a7950;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}.customer-birthday-saved strong{display:block;color:#191916;font-size:17px;font-weight:800}.customer-birthday-saved .account-muted{margin:8px 0 0}
+
+/* Pastikan form ulang tahun benar-benar hilang setelah data tersimpan */
+#customer-birthday-form[hidden]{display:none!important}
+#customer-birthday-saved[hidden]{display:none!important}
