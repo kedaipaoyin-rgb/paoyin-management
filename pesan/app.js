@@ -130,10 +130,9 @@ const deliveryMapEl=$("#delivery-location-map");
 function writeDeliveryPoint(lat,lon,addressText=""){
  const field=$('#checkout-form [name="delivery_address"]');
  const mapUrl="https://www.google.com/maps?q="+lat.toFixed(6)+","+lon.toFixed(6);
- const fallback="Lokasi pengantaran: "+lat.toFixed(6)+", "+lon.toFixed(6);
- const current=field.value.split("\\n").filter(line=>!/^Pin lokasi:|^Lokasi pengantaran:|^Alamat peta:/i.test(line)).join("\\n").trim();
- const address=addressText||current||fallback;
- field.value=address+"\\nLokasi pengantaran: "+lat.toFixed(6)+", "+lon.toFixed(6)+"\\nPin lokasi: "+mapUrl;
+ const current=field.value.split("\n").filter(line=>!/^Pin lokasi:|^Lokasi pengantaran:|^Alamat peta:/i.test(line)).join("\n").trim();
+ const address=addressText||current||("Lokasi pengantaran: "+lat.toFixed(6)+", "+lon.toFixed(6));
+ field.value=address+"\nLokasi pengantaran: "+lat.toFixed(6)+", "+lon.toFixed(6)+"\nPin lokasi: "+mapUrl;
 }
 async function reverseDeliveryPoint(lat,lon){
  const status=$("#address-map-hint");
@@ -165,36 +164,83 @@ function ensureDeliveryMap(lat,lon,zoom=17){
   deliveryMarker.setLatLng([lat,lon]);
  }
  $("#address-map-hint").hidden=false;
- $("#address-map-hint").textContent="Geser pin kuning atau ketuk peta untuk mengepaskan titik lokasi.";
  setTimeout(()=>deliveryMap.invalidateSize(),120);
  return true;
 }
+function setDeliveryMapVisible(show){
+ if(show){
+  deliveryMapEl.hidden=false;
+  $("#address-map-hint").hidden=false;
+  $("#address-open-map").textContent="Sembunyikan peta";
+  $("#address-open-map").setAttribute("aria-expanded","true");
+  if(deliveryMap)setTimeout(()=>deliveryMap.invalidateSize(),120);
+ }else{
+  deliveryMapEl.hidden=true;
+  $("#address-map-hint").hidden=true;
+  $("#address-open-map").textContent="⌖ Pilih titik di peta";
+  $("#address-open-map").setAttribute("aria-expanded","false");
+ }
+}
+async function searchDeliveryLocation(){
+ const input=$("#address-location-search"),button=$("#address-search-button"),results=$("#address-search-results");
+ const query=input.value.trim();
+ if(query.length<2){results.hidden=false;results.textContent="Ketik minimal 2 karakter untuk mencari lokasi.";return}
+ button.disabled=true;button.textContent="Mencari…";results.hidden=false;results.textContent="Mencari lokasi…";
+ try{
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=id&limit=5&q="+encodeURIComponent(query);
+  const response=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"id"}});
+  if(!response.ok)throw new Error("Pencarian lokasi gagal");
+  const places=await response.json();
+  results.replaceChildren();
+  if(!places.length){results.textContent="Lokasi tidak ditemukan. Coba nama kota, jalan, atau tempat lain.";return}
+  places.forEach(place=>{
+   const item=document.createElement("button");
+   item.type="button";item.className="address-search-result";item.textContent=place.display_name;
+   item.addEventListener("click",()=>{
+    const lat=Number(place.lat),lon=Number(place.lon);
+    if(!ensureDeliveryMap(lat,lon,Number(place.type==="city"?12:16)))return;
+    writeDeliveryPoint(lat,lon,place.display_name);
+    $("#address-map-hint").textContent="Lokasi ditemukan. Geser pin untuk mengepaskan titik pengantaran.";
+    results.hidden=true;setDeliveryMapVisible(true);
+    deliveryMap.setView([lat,lon],place.type==="city"?13:17);
+    deliveryMapEl.scrollIntoView({behavior:"smooth",block:"center"});
+   });
+   results.appendChild(item);
+  });
+ }catch(error){results.textContent="Pencarian gagal. Periksa koneksi internet lalu coba lagi."}
+ finally{button.disabled=false;button.textContent="Cari"}
+}
+$("#address-search-button")?.addEventListener("click",searchDeliveryLocation);
+$("#address-location-search")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchDeliveryLocation()}});
+$("#address-open-map")?.addEventListener("click",()=>{
+ const showing=!deliveryMapEl.hidden;
+ if(showing){setDeliveryMapVisible(false);return}
+ const field=$('#checkout-form [name="delivery_address"]');
+ const match=field.value.match(/Lokasi pengantaran:\s*(-?[0-9.]+),\s*(-?[0-9.]+)/);
+ const lat=match?Number(match[1]):-2.5,lon=match?Number(match[2]):118;
+ if(ensureDeliveryMap(lat,lon,match?17:5)){
+  setDeliveryMapVisible(true);
+  deliveryMapEl.scrollIntoView({behavior:"smooth",block:"center"});
+  $("#address-map-hint").textContent=match?"Geser pin atau ketuk peta untuk mengepaskan titik lokasi.":"Peta dibuka. Cari lokasi atau perbesar ke area tujuan, lalu ketuk untuk memasang pin.";
+ }
+});
 $("#address-use-location")?.addEventListener("click",()=>{
  const button=$("#address-use-location"),status=$("#address-location-status");
- if(!navigator.geolocation){status.textContent="Perangkat ini tidak mendukung deteksi lokasi. Pilih titik langsung pada peta.";return}
+ if(!navigator.geolocation){status.textContent="Perangkat ini tidak mendukung deteksi lokasi. Cari lokasi atau pilih titik pada peta.";return}
  button.disabled=true;button.textContent="Mencari lokasi…";status.textContent="Izinkan akses lokasi pada browser jika diminta.";
  navigator.geolocation.getCurrentPosition(async position=>{
   const lat=position.coords.latitude,lon=position.coords.longitude;
   if(ensureDeliveryMap(lat,lon,18)){
-   deliveryMapEl.scrollIntoView({behavior:"smooth",block:"center"});
+   setDeliveryMapVisible(true);deliveryMapEl.scrollIntoView({behavior:"smooth",block:"center"});
    await reverseDeliveryPoint(lat,lon);
    status.textContent="Lokasi GPS ditemukan. Geser pin atau ketuk peta untuk mengepaskan titiknya.";
   }else status.textContent="Peta belum dapat dimuat. Coba muat ulang halaman.";
   button.disabled=false;button.textContent="⌖ Gunakan Lokasi Saya";
  },error=>{
-  const messages={1:"Izin lokasi ditolak. Aktifkan izin lokasi pada browser atau pilih titik di peta.",2:"Lokasi belum dapat ditemukan. Coba lagi di tempat terbuka.",3:"Deteksi lokasi terlalu lama. Silakan coba lagi."};
+  const messages={1:"Izin lokasi ditolak. Aktifkan izin lokasi pada browser atau cari lokasi di peta.",2:"Lokasi belum dapat ditemukan. Coba lagi di tempat terbuka.",3:"Deteksi lokasi terlalu lama. Silakan coba lagi."};
   status.textContent=messages[error.code]||"Lokasi belum dapat diakses.";
   button.disabled=false;button.textContent="⌖ Gunakan Lokasi Saya";
  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
-});
-$("#address-open-map")?.addEventListener("click",()=>{
- const field=$('#checkout-form [name="delivery_address"]');
- const match=field.value.match(/Lokasi pengantaran:\\s*(-?[0-9.]+),\\s*(-?[0-9.]+)/);
- const lat=match?Number(match[1]):-2.5,lon=match?Number(match[2]):118;
- if(ensureDeliveryMap(lat,lon,match?17:5)){
-  deliveryMapEl.scrollIntoView({behavior:"smooth",block:"center"});
-  $("#address-map-hint").textContent=match?"Geser pin atau ketuk peta untuk mengepaskan titik lokasi.":"Peta dibuka. Perbesar ke area tujuan, lalu ketuk lokasi untuk memasang pin.";
- }
 });
 $("#checkout-form").addEventListener("submit",e=>{
  e.preventDefault();
