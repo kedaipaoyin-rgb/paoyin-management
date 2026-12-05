@@ -255,7 +255,7 @@ async function shareCustomerReceipt(orderId){
  try{const file=await makeCustomerReceiptFile(order);
   if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:"Nota PAOYIN "+(order.order_code||""),text:"Terima kasih sudah memesan di PAOYIN!"});return}
   const url=URL.createObjectURL(file),link=document.createElement("a");link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  window.open("https://wa.me/?text="+encodeURIComponent("Nota pesanan PAOYIN "+(order.order_code||"")+". Silakan lampirkan JPG yang baru diunduh."),"_blank","noopener");
+  const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;window.open("https://wa.me/"+wa+"?text="+encodeURIComponent("Nota pesanan PAOYIN "+(order.order_code||"")+". Silakan lampirkan JPG yang baru diunduh."),"_blank","noopener");
   alert("JPG sudah diunduh. Lampirkan gambar tersebut di WhatsApp.");
  }catch(err){if(err.name!=="AbortError")alert(err.message||"Nota belum berhasil dibagikan.")}
 }
