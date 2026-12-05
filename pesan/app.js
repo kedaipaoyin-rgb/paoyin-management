@@ -26,7 +26,7 @@ function renderOperatingStatus(){
 renderOperatingStatus();setInterval(renderOperatingStatus,30000);
 
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null;
+let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,promoPopupDismissed=false;
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
 function selectedUnitPrice(product,selected){
  let price=Number(product.price)||0;
@@ -692,7 +692,7 @@ async function loadWelcomeVoucher(showPopup=true){
    if(voucherState&&promo) voucherState={...voucherState,promo_name:promo.promo_name||"",reward_product_name:promo.reward_product_name||voucherState.reward_product_name};
   }
   renderCart();renderCustomerVouchers();
-  if(showPopup&&promoDateIsLive(promo)&&String(promo.promo_name||"").trim()){
+  if(showPopup&&!promoPopupDismissed&&promoDateIsLive(promo)&&String(promo.promo_name||"").trim()){
    const dialog=$("#voucher-dialog"),heading=$("#voucher-dialog h2"),detail=$("#voucher-dialog p");
    if(heading)heading.textContent=promo.promo_name;
    if(detail){
