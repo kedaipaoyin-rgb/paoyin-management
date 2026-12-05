@@ -68,7 +68,7 @@ function openVoucherPicker(){
  const choices=[];
  if(voucherState?.status==="available"&&voucherState?.promo_name?.trim()){
   const ready=count>=minimum;
-  choices.push('<button type="button" class="checkout-button" data-choose-voucher="buy3" '+(ready?'':'disabled')+'><b>🎁 '+escapeHtml(voucherState.promo_name)+'</b><small>'+(ready?'Voucher tersedia untuk pesanan ini.':'Tambah '+(minimum-count)+' item berbayar lagi.')+'</small></button>');
+  choices.push('<button type="button" class="checkout-button" data-choose-voucher="buy3" '+(ready?'':'disabled')+'><b>🎁 '+escapeHtml(voucherState.promo_name)+'</b><small>'+(ready?('Menu '+escapeHtml(voucherState.reward_product_name||'pilihan')+' gratis akan otomatis masuk keranjang.'):'Tambah '+(minimum-count)+' item berbayar lagi.')+'</small></button>');
  }
  if(buy2PromoActive()&&buy2PromoState?.promo_name?.trim()){
   const ready=buy2.count>=2&&buy2.discount>0;
