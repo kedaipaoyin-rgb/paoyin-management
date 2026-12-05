@@ -51,12 +51,13 @@ function renderProducts(){
 }
 function renderCart(){
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0);
- const promoReady=voucherState?.status==="available"&&itemCount>=3;
+ const promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),promoReward=voucherState?.reward_product_name||"Es Kopi Susu";
+ const promoReady=voucherState?.status==="available"&&itemCount>=promoMinimum;
  const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0));}
  const total=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
  const menuCartCount=$("#menu-cart-count");if(menuCartCount)menuCartCount.textContent=String(itemCount);
  $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=!cart.length;
- const promoNote=voucherState?.status==="available"?(promoReady?'<div class="cart-promo-note"><b>🎁 Voucher aktif!</b><span>1 Es Kopi Susu gratis akan ditambahkan ke pesananmu.</span></div>':'<div class="cart-promo-note"><b>🎁 Beli 3 Gratis 1</b><span>Tambah '+(3-itemCount)+' item lagi untuk mendapat Es Kopi Susu gratis.</span></div>'):"";
+ const promoNote=voucherState?.status==="available"?(promoReady?'<div class="cart-promo-note"><b>🎁 Voucher aktif!</b><span>1 '+escapeHtml(promoReward)+' gratis akan ditambahkan ke pesananmu.</span></div>':'<div class="cart-promo-note"><b>🎁 Beli '+promoMinimum+' Gratis 1</b><span>Tambah '+(promoMinimum-itemCount)+' item lagi untuk mendapat '+escapeHtml(promoReward)+' gratis.</span></div>'):"";
  $("#cart-items").innerHTML=(cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>')+promoNote;
  if(products.length)saveCart();
 }
@@ -278,9 +279,9 @@ $("#checkout-form").addEventListener("submit",e=>{
   const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
- const itemCount=cart.reduce((n,x)=>n+x.quantity,0),useVoucher=voucherState?.status==="available"&&itemCount>=3;
+ const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=voucherState?.status==="available"&&itemCount>=promoMinimum;
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
- if(useVoucher)cartSnapshot.push({id:"PYN-MX5VJSYR-0jb3",name:"Es Kopi Susu (GRATIS)",price:0,unitPrice:0,quantity:1,options:{Gula:"Less Sugar",Es:"Normal"}});
+ if(useVoucher)cartSnapshot.push({id:voucherState.reward_product_id||"PYN-MX5VJSYR-0jb3",name:(voucherState.reward_product_name||"Es Kopi Susu")+" (GRATIS)",price:0,unitPrice:0,quantity:1,options:{Gula:"Less Sugar",Es:"Normal"}});
  pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><div class="copy-account-wrap"><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div></div>').join("");
@@ -622,6 +623,7 @@ async function loadWelcomeVoucher(showPopup=true){
   const {data,error}=await client.rpc("paoyin_claim_welcome_voucher");
   if(error)throw error;
   voucherState=data||null;renderCart();
+  if(voucherState?.status==="available"){const detail=$("#voucher-dialog p");if(detail){const start=voucherState.start_date?new Date(voucherState.start_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"",end=voucherState.end_date?new Date(voucherState.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";detail.textContent="Terima kasih sudah bergabung dengan PAOYIN. Voucher tersimpan otomatis di akunmu. Belanja minimal "+(voucherState.min_items||3)+" item berbayar dan dapatkan 1 "+(voucherState.reward_product_name||"Es Kopi Susu")+" original gratis. Berlaku "+start+" sampai "+end+"."}}
   if(showPopup&&voucherState?.status==="available"&&!sessionStorage.getItem("paoyinVoucherShown:"+currentUser.id)){
    sessionStorage.setItem("paoyinVoucherShown:"+currentUser.id,"1");
    const dialog=$("#voucher-dialog");if(dialog&&!dialog.open)dialog.showModal();
