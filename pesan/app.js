@@ -226,28 +226,62 @@ function receiptText(ctx,text,x,y,maxWidth,lineHeight){
  if(line)lines.push(line);lines.forEach((part,index)=>ctx.fillText(part,x,y+index*lineHeight));return y+lines.length*lineHeight;
 }
 async function makeCustomerReceiptFile(order){
- const items=Array.isArray(order.items)?order.items:[],width=900,pad=64;
- const itemLines=items.reduce((sum,item)=>sum+1+(item.variantLabel||Object.keys(item.options||{}).length?1:0),0);
- const canvas=document.createElement("canvas");canvas.width=width;canvas.height=Math.max(760,520+itemLines*38+((order.delivery_fee||order.subtotal)?90:0));
- const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,width,canvas.height);
- ctx.fillStyle="#191916";ctx.textAlign="center";ctx.font="bold 54px Arial";ctx.fillText("PAOYIN",width/2,95);ctx.font="24px Arial";ctx.fillText("BUKTI PEMBAYARAN",width/2,138);
- ctx.strokeStyle="#dedede";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad,175);ctx.lineTo(width-pad,175);ctx.stroke();
- ctx.textAlign="left";ctx.fillStyle="#555";ctx.font="24px Arial";let y=225;
- y=receiptText(ctx,"No. Pesanan: "+(order.order_code||order.id),pad,y,width-pad*2,32);
- y=receiptText(ctx,"Tanggal: "+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}),pad,y,width-pad*2,32);
- y=receiptText(ctx,"Status: LUNAS",pad,y,width-pad*2,32);y+=60;
- ctx.font="bold 25px Arial";ctx.fillStyle="#191916";ctx.fillText("PESANAN",pad,y);y+=44;ctx.font="24px Arial";
+ const items=Array.isArray(order.items)?order.items:[],W=1240,H=1748,pad=92,right=W-pad;
+ const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext("2d");
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#FCDE0C";ctx.fillRect(0,0,W,24);
+ ctx.fillStyle="#191916";ctx.fillRect(0,24,W,330);
+ // Logo resmi PAOYIN dari aset brand website.
+ try{
+  const logo=new Image();logo.src="assets/brand/LOGO%20KUNING%20PAOYIN.png?v=20261203-10";
+  await new Promise((resolve,reject)=>{logo.onload=resolve;logo.onerror=reject});
+  const maxW=390,maxH=205,ratio=Math.min(maxW/logo.width,maxH/logo.height);
+  ctx.drawImage(logo,(W-logo.width*ratio)/2,62,logo.width*ratio,logo.height*ratio);
+ }catch(e){ctx.fillStyle="#FCDE0C";ctx.textAlign="center";ctx.font="bold 76px Arial";ctx.fillText("PAOYIN",W/2,190)}
+ ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold 38px Arial";ctx.fillText("NOTA PEMBAYARAN",W/2,292);
+ ctx.fillStyle="#FCDE0C";ctx.fillRect(pad,390,W-pad*2,4);
+ let y=455;
+ const orderCode=String(order.order_code||order.id||"-");
+ ctx.textAlign="left";ctx.fillStyle="#777";ctx.font="26px Arial";ctx.fillText("NOMOR PESANAN",pad,y);
+ ctx.textAlign="right";ctx.fillStyle="#191916";ctx.font="bold 32px Arial";ctx.fillText(orderCode,right,y);
+ y+=64;
+ ctx.textAlign="left";ctx.fillStyle="#777";ctx.font="25px Arial";ctx.fillText("TANGGAL",pad,y);
+ ctx.textAlign="right";ctx.fillStyle="#191916";ctx.font="26px Arial";
+ ctx.fillText(new Date(order.created_at||Date.now()).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"}),right,y);
+ y+=70;
+ ctx.fillStyle="#fff7c2";ctx.fillRect(pad,y-34,210,52);ctx.fillStyle="#191916";ctx.textAlign="center";ctx.font="bold 25px Arial";ctx.fillText("✓  LUNAS",pad+105,y);
+ y+=86;
+ ctx.textAlign="left";ctx.fillStyle="#191916";ctx.font="bold 30px Arial";ctx.fillText("RINCIAN PESANAN",pad,y);
+ ctx.fillStyle="#FCDE0C";ctx.fillRect(pad,y+18,W-pad*2,3);y+=66;
+ const available=H-y-390;
+ const rowBase=Math.max(66,Math.min(92,available/Math.max(items.length,1)));
+ const nameFont=items.length>10?25:29,subFont=items.length>10?21:23;
  for(const item of items){
   const qty=Number(item.quantity??item.qty??1),price=Number(item.price??item.unitPrice??0);
-  ctx.fillStyle="#191916";y=receiptText(ctx,(item.name||"Menu")+"  x"+qty,pad,y,width-pad*2,32);
-  if(item.variantLabel||Object.keys(item.options||{}).length){ctx.fillStyle="#777";y=receiptText(ctx,item.variantLabel||Object.entries(item.options||{}).map(([k,v])=>k+": "+v).join(", "),pad+18,y,width-pad*2-18,29)}
-  ctx.textAlign="right";ctx.fillStyle="#191916";ctx.fillText(money(price*qty),width-pad,y-8);ctx.textAlign="left";y+=12;
+  const option=String(item.variantLabel||Object.entries(item.options||{}).map(([k,v])=>k+": "+v).join(" · "));
+  ctx.textAlign="left";ctx.fillStyle="#191916";ctx.font="bold "+nameFont+"px Arial";
+  const name=String(item.name||"Menu"),maxNameW=right-pad-245;
+  let displayName=name;
+  while(ctx.measureText(displayName).width>maxNameW&&displayName.length>8)displayName=displayName.slice(0,-2)+"…";
+  ctx.fillText(displayName+"  ×"+qty,pad,y);
+  ctx.textAlign="right";ctx.font="bold "+nameFont+"px Arial";ctx.fillText(money(price*qty),right,y);
+  if(option){ctx.textAlign="left";ctx.fillStyle="#777";ctx.font=subFont+"px Arial";ctx.fillText(option.slice(0,65),pad+4,y+34)}
+  ctx.fillStyle="#eee";ctx.fillRect(pad,y+rowBase-12,W-pad*2,2);
+  y+=rowBase;
  }
- y+=60;ctx.font="bold 34px Arial";ctx.fillStyle="#191916";ctx.fillText("TOTAL",pad,y);ctx.textAlign="right";ctx.fillText(money(order.total),width-pad,y);ctx.textAlign="left";y+=64;
- ctx.font="24px Arial";ctx.fillStyle="#555";y=receiptText(ctx,"Pembayaran: "+(order.payment_method||"Terkonfirmasi"),pad,y,width-pad*2,32);
- y+=28;ctx.textAlign="center";ctx.font="bold 27px Arial";ctx.fillStyle="#191916";ctx.fillText("Terima kasih sudah memesan di PAOYIN!",width/2,y);
- const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Gagal membuat gambar nota.")),"image/jpeg",0.94));
- return new File([blob],"Nota-PAOYIN-"+(order.order_code||order.id)+".jpg",{type:"image/jpeg"});
+ y+=34;
+ const totalBlockY=Math.min(y,H-330);
+ ctx.fillStyle="#191916";ctx.fillRect(pad,totalBlockY,W-pad*2,210);
+ ctx.fillStyle="#FCDE0C";ctx.fillRect(pad,totalBlockY,12,210);
+ let ty=totalBlockY+58;
+ ctx.textAlign="left";ctx.fillStyle="#ddd";ctx.font="26px Arial";ctx.fillText("TOTAL PEMBAYARAN",pad+38,ty);
+ ctx.textAlign="right";ctx.fillStyle="#FCDE0C";ctx.font="bold 54px Arial";ctx.fillText(money(order.total),right-32,ty+76);
+ ty+=125;ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="24px Arial";ctx.fillText("Metode: "+String(order.payment_method||"Pembayaran terkonfirmasi"),pad+38,ty);
+ ctx.textAlign="center";ctx.fillStyle="#777";ctx.font="25px Arial";ctx.fillText("Terima kasih sudah memilih PAOYIN.",W/2,H-86);
+ ctx.fillStyle="#FCDE0C";ctx.fillRect(W/2-90,H-54,180,8);
+ const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Gagal membuat gambar nota.")),"image/jpeg",0.95));
+ return new File([blob],"Nota-PAOYIN-"+orderCode+".jpg",{type:"image/jpeg"});
 }
 async function downloadCustomerReceipt(orderId){
  const order=customerOrderCache.get(orderId);if(!order)return alert("Data nota tidak ditemukan. Muat ulang riwayat pesanan.");
