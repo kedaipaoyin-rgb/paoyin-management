@@ -2,6 +2,7 @@ const SUPABASE_URL="https://kamosaplgisyujtjqmgy.supabase.co";
 const SUPABASE_KEY="sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
+let customerOrderCache=new Map();
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 const operatingTimeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function getPaoyinOperatingStatus(date=new Date()){
@@ -90,6 +91,8 @@ document.addEventListener("click",async e=>{
  if(!storeWrap&&storePopover&&!storePopover.hidden){storePopover.hidden=true;$("#header-store-status")?.setAttribute("aria-expanded","false")}
  const copy=e.target.closest("[data-copy-account]");
  if(copy){const value=copy.dataset.copyAccount;try{await navigator.clipboard.writeText(value);const prior=copy.textContent;copy.textContent="Tersalin ✓";setTimeout(()=>copy.textContent=prior,1600)}catch(err){const field=document.createElement("textarea");field.value=value;document.body.appendChild(field);field.select();try{document.execCommand("copy");copy.textContent="Tersalin ✓";setTimeout(()=>copy.textContent="Salin nomor rekening",1600)}finally{field.remove()}}return}
+ const downloadReceipt=e.target.closest("[data-download-receipt]");if(downloadReceipt){downloadCustomerReceipt(downloadReceipt.dataset.downloadReceipt);return}
+ const shareReceipt=e.target.closest("[data-share-receipt]");if(shareReceipt){shareCustomerReceipt(shareReceipt.dataset.shareReceipt);return}
  const cancel=e.target.closest("[data-cancel-order]");
  if(cancel){cancelCustomerOrder(cancel.dataset.cancelOrder,cancel.dataset.cancelStatus);return}
  const removeOrder=e.target.closest("[data-delete-order]");
@@ -214,12 +217,55 @@ function renderAccount(){
 function hiddenCompletedOrdersKey(){return "paoyin_hidden_completed_orders_"+(currentUser?.id||"");}
 function getHiddenCompletedOrderIds(){try{const value=JSON.parse(localStorage.getItem(hiddenCompletedOrdersKey())||"[]");return new Set(Array.isArray(value)?value:[])}catch(e){return new Set()}}
 function setCompletedOrderHidden(orderId,hidden){const ids=getHiddenCompletedOrderIds();if(hidden)ids.add(orderId);else ids.delete(orderId);try{localStorage.setItem(hiddenCompletedOrdersKey(),JSON.stringify([...ids]))}catch(e){console.warn("Preferensi tampilan pesanan belum dapat disimpan",e)}}
+function receiptText(ctx,text,x,y,maxWidth,lineHeight){
+ const words=String(text??"").split(/\s+/);let line="",lines=[];
+ for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
+ if(line)lines.push(line);lines.forEach((part,index)=>ctx.fillText(part,x,y+index*lineHeight));return y+lines.length*lineHeight;
+}
+async function makeCustomerReceiptFile(order){
+ const items=Array.isArray(order.items)?order.items:[],width=900,pad=64;
+ const itemLines=items.reduce((sum,item)=>sum+1+(item.variantLabel||Object.keys(item.options||{}).length?1:0),0);
+ const canvas=document.createElement("canvas");canvas.width=width;canvas.height=Math.max(760,520+itemLines*38+((order.delivery_fee||order.subtotal)?90:0));
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,width,canvas.height);
+ ctx.fillStyle="#191916";ctx.textAlign="center";ctx.font="bold 54px Arial";ctx.fillText("PAOYIN",width/2,95);ctx.font="24px Arial";ctx.fillText("BUKTI PEMBAYARAN",width/2,138);
+ ctx.strokeStyle="#dedede";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad,175);ctx.lineTo(width-pad,175);ctx.stroke();
+ ctx.textAlign="left";ctx.fillStyle="#555";ctx.font="24px Arial";let y=225;
+ y=receiptText(ctx,"No. Pesanan: "+(order.order_code||order.id),pad,y,width-pad*2,32);
+ y=receiptText(ctx,"Tanggal: "+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}),pad,y,width-pad*2,32);
+ y=receiptText(ctx,"Status: LUNAS",pad,y,width-pad*2,32);y+=60;
+ ctx.font="bold 25px Arial";ctx.fillStyle="#191916";ctx.fillText("PESANAN",pad,y);y+=44;ctx.font="24px Arial";
+ for(const item of items){
+  const qty=Number(item.quantity??item.qty??1),price=Number(item.price??item.unitPrice??0);
+  ctx.fillStyle="#191916";y=receiptText(ctx,(item.name||"Menu")+"  x"+qty,pad,y,width-pad*2,32);
+  if(item.variantLabel||Object.keys(item.options||{}).length){ctx.fillStyle="#777";y=receiptText(ctx,item.variantLabel||Object.entries(item.options||{}).map(([k,v])=>k+": "+v).join(", "),pad+18,y,width-pad*2-18,29)}
+  ctx.textAlign="right";ctx.fillStyle="#191916";ctx.fillText(money(price*qty),width-pad,y-8);ctx.textAlign="left";y+=12;
+ }
+ y+=60;ctx.font="bold 34px Arial";ctx.fillStyle="#191916";ctx.fillText("TOTAL",pad,y);ctx.textAlign="right";ctx.fillText(money(order.total),width-pad,y);ctx.textAlign="left";y+=64;
+ ctx.font="24px Arial";ctx.fillStyle="#555";y=receiptText(ctx,"Pembayaran: "+(order.payment_method||"Terkonfirmasi"),pad,y,width-pad*2,32);
+ y+=28;ctx.textAlign="center";ctx.font="bold 27px Arial";ctx.fillStyle="#191916";ctx.fillText("Terima kasih sudah memesan di PAOYIN!",width/2,y);
+ const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Gagal membuat gambar nota.")),"image/jpeg",0.94));
+ return new File([blob],"Nota-PAOYIN-"+(order.order_code||order.id)+".jpg",{type:"image/jpeg"});
+}
+async function downloadCustomerReceipt(orderId){
+ const order=customerOrderCache.get(orderId);if(!order)return alert("Data nota tidak ditemukan. Muat ulang riwayat pesanan.");
+ try{const file=await makeCustomerReceiptFile(order),url=URL.createObjectURL(file),link=document.createElement("a");link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(err){alert(err.message||"Nota belum berhasil dibuat.")}
+}
+async function shareCustomerReceipt(orderId){
+ const order=customerOrderCache.get(orderId);if(!order)return alert("Data nota tidak ditemukan. Muat ulang riwayat pesanan.");
+ try{const file=await makeCustomerReceiptFile(order);
+  if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:"Nota PAOYIN "+(order.order_code||""),text:"Terima kasih sudah memesan di PAOYIN!"});return}
+  const url=URL.createObjectURL(file),link=document.createElement("a");link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  window.open("https://wa.me/?text="+encodeURIComponent("Nota pesanan PAOYIN "+(order.order_code||"")+". Silakan lampirkan JPG yang baru diunduh."),"_blank","noopener");
+  alert("JPG sudah diunduh. Lampirkan gambar tersebut di WhatsApp.");
+ }catch(err){if(err.name!=="AbortError")alert(err.message||"Nota belum berhasil dibagikan.")}
+}
 async function loadCustomerOrders(){
  const host=$("#customer-orders");if(!host)return;
  if(!currentUser){host.innerHTML='<p class="account-muted">Login untuk melihat pesananmu.</p>';return}
  host.innerHTML='<p class="account-muted">Memuat pesanan…</p>';
- const {data,error}=await client.from("paoyin_online_orders").select("id,order_code,fulfillment,total,status,payment_status,created_at,driver_service,driver_name,driver_phone,delivery_eta,delivery_note,cancel_requested_at,cancel_reason").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+ const {data,error}=await client.from("paoyin_online_orders").select("*").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
  if(error){host.innerHTML='<p class="account-error">Pesanan belum dapat dimuat. Coba lagi sebentar.</p>';console.error(error);return}
+ customerOrderCache=new Map(data.map(order=>[order.id,order]));
  if(!data?.length){host.innerHTML='<p class="account-muted">Belum ada pesanan. Yuk pilih menu favoritmu!</p>';return}
  const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id,status").eq("customer_user_id",currentUser.id).in("order_id",data.map(o=>o.id));
  if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
@@ -232,6 +278,7 @@ async function loadCustomerOrders(){
   return '<section class="customer-active-order" aria-label="Status pesanan"><div class="customer-active-top"><span>PANTAU PESANAN</span><span class="customer-active-live"><i></i> '+label+'</span></div><div class="customer-active-code">'+escapeHtml(summaryOrder.order_code)+'</div><div class="customer-active-status">'+escapeHtml(summaryOrder.status)+'</div><p>'+escapeHtml(message)+'</p><small>'+new Date(summaryOrder.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small></section>';
  })():"";
  const renderOrder=(order,isHidden=false)=>{
+  const receiptActions=order.payment_status==="Lunas"?'<div class="customer-receipt-actions"><button type="button" data-download-receipt="'+escapeHtml(order.id)+'">↓ Unduh Nota</button><button type="button" data-share-receipt="'+escapeHtml(order.id)+'">↗ Bagikan WhatsApp</button></div>':"";
   const canCancel=["Baru","Dikonfirmasi","Disiapkan"].includes(order.status)&&!order.cancel_requested_at;
   const cancellation=order.status==="Dibatalkan"?'<p class="customer-cancel-note">Pesanan ini sudah dibatalkan.</p>':order.cancel_requested_at?'<p class="customer-cancel-note">Permintaan pembatalan sedang ditinjau PAOYIN.</p>':canCancel?'<button class="customer-cancel-button" type="button" data-cancel-order="'+escapeHtml(order.id)+'" data-cancel-status="'+escapeHtml(order.status)+'">Batalkan Pesanan</button>':"";
   const canDelete=order.status==="Dibatalkan"&&["Belum dibayar","Dikembalikan"].includes(order.payment_status);
@@ -240,7 +287,7 @@ async function loadCustomerOrders(){
   const reviewStatus=reviewed.get(order.id);
   const reviewAction=order.status==="Selesai"&&order.payment_status==="Lunas"?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
   const visibility=order.status==="Selesai"?(isHidden?'<button class="customer-hide-order-button" type="button" data-restore-completed-order="'+escapeHtml(order.id)+'">Tampilkan kembali</button>':'<button class="customer-hide-order-button" type="button" data-hide-completed-order="'+escapeHtml(order.id)+'">Sembunyikan</button>'):"";
-  return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+reviewAction+visibility+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
+  return '<article class="customer-order"><div class="customer-order-head"><b>'+escapeHtml(order.order_code)+'</b><span>'+escapeHtml(order.status)+'</span></div><small>'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small><strong>'+money(order.total)+'</strong><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi transfer":"Menunggu pembayaran")+'</p>'+cancellation+deletion+refund+receiptActions+reviewAction+visibility+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</article>';
  };
  const history=visibleOrders.length?'<div class="customer-orders-list">'+visibleOrders.map(o=>renderOrder(o,false)).join("")+'</div>':'<p class="account-muted">Tidak ada pesanan yang ditampilkan.</p>';
  const hiddenSection=hiddenOrders.length?'<details class="customer-hidden-orders"><summary>Pesanan selesai disembunyikan ('+hiddenOrders.length+')</summary><div class="customer-hidden-orders-head"><small>Pesanan ini disimpan di sini dan bisa ditampilkan kembali kapan saja. Riwayat transaksi PAOYIN tetap tersimpan.</small></div><div class="customer-orders-list">'+hiddenOrders.map(o=>renderOrder(o,true)).join("")+'</div></details>':"";
