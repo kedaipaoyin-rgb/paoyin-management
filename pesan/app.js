@@ -84,6 +84,7 @@ function renderCart(){
  const buy2=getBuy2Deal(),buy3Ready=voucherState?.status==="available"&&itemCount>=Math.max(1,Number(voucherState?.min_items)||3);
  if(selectedVoucherKey==="buy3"&&!buy3Ready)selectedVoucherKey=null;
  if(selectedVoucherKey==="buy2_fixed"&&(!buy2PromoActive()||buy2.count<2||buy2.discount<=0))selectedVoucherKey=null;
+ if(selectedVoucherKey!=="buy3"&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
  const discount=selectedVoucherKey==="buy2_fixed"?buy2.discount:0,total=normalTotal-discount;
  const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(total);}
  const menuCartCount=$("#menu-cart-count");if(menuCartCount)menuCartCount.textContent=String(itemCount);
@@ -318,7 +319,7 @@ $("#checkout-form").addEventListener("submit",e=>{
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=selectedVoucherKey==="buy3"&&voucherState?.status==="available"&&itemCount>=promoMinimum,promoKey=selectedVoucherKey==="buy2_fixed"?"buy2_fixed":null;
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
- if(useVoucher)cartSnapshot.push({id:voucherState.reward_product_id||"PYN-MX5VJSYR-0jb3",name:(voucherState.reward_product_name||"Es Kopi Susu")+" (GRATIS)",price:0,unitPrice:0,quantity:1,options:{Gula:"Less Sugar",Es:"Normal"}});
+
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
  pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
