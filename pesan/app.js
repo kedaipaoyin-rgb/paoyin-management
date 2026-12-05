@@ -825,7 +825,7 @@ async function loadCustomerMemberTier(){
   const [{data:setting,error:settingError},{data:transactions,error:transactionError}]=await Promise.all([client.from('paoyin_loyalty_programs').select('enabled,rules').eq('program_key','member_tiers').maybeSingle(),client.from('paoyin_point_transactions').select('points_delta,source').eq('user_id',currentUser.id)]);
   if(settingError)throw settingError;if(transactionError)throw transactionError;
   const levels=(setting?.enabled&&Array.isArray(setting.rules?.levels)?setting.rules.levels:[{name:'Okelah',min_points:0},{name:'Ciamik',min_points:100},{name:'Haujek',min_points:300}]).slice().sort((x,y)=>Number(x.min_points)-Number(y.min_points));
-  const total=(transactions||[]).reduce((sum,row)=>sum+(row.source==='refund'||row.source==='member_tier_upgrade'?0:Math.max(0,Number(row.points_delta)||0)),0);
+  const total=(transactions||[]).reduce((sum,row)=>{const delta=Number(row.points_delta)||0;if(row.source==='member_tier_upgrade')return sum;if(row.source==='refund')return sum+Math.min(0,delta);return sum+Math.max(0,delta)},0);
   let index=0;levels.forEach((level,i)=>{if(total>=Number(level.min_points||0))index=i});
   const current=levels[index]||{name:'Okelah',min_points:0},next=levels[index+1]||null,remaining=next?Math.max(0,Number(next.min_points)-total):0,span=next?Math.max(1,Number(next.min_points)-Number(current.min_points)):1;
   customerMemberTier={name:current.name,total,next:next?.name||null,remaining,progress:next?Math.max(0,Math.min(100,((total-Number(current.min_points))/span)*100)):100,index,level:current,levels};
