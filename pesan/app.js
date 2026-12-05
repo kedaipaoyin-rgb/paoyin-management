@@ -830,14 +830,14 @@ async function signInWithGoogle(){
 }
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#voucher-dialog-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
-$("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
+$("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers();loadMemberTierRewards()}});
 
 const headerMenuToggle=$("#header-menu-toggle"),headerMenuPanel=$("#header-menu-panel");
 headerMenuToggle?.addEventListener("click",()=>{const opening=headerMenuPanel.hidden;headerMenuPanel.hidden=!opening;headerMenuToggle.setAttribute("aria-expanded",String(opening))});
 document.addEventListener("click",e=>{if(headerMenuPanel&&!headerMenuPanel.hidden&&!e.target.closest(".header-menu-wrap")){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}});
 function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}} $("#header-address-open")?.addEventListener("click",()=>{closeHeaderMenu();$("#account-open")?.click()}); 
 
-$("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}closeHeaderMenu();renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
+$("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}closeHeaderMenu();renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers();loadMemberTierRewards()}});
 
 function openPaoyinPointsDialog(){closeHeaderMenu();const dialog=$("#point-dialog");if(dialog&&!dialog.open)dialog.showModal();(async()=>{try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount();const signedIn=!!currentUser;$("#point-login-hint").hidden=signedIn;if(signedIn){await loadCustomerPoints()}else{$("#point-dialog-balance").textContent="0 Poin";$("#point-rewards").innerHTML='<p class="account-muted">Masuk melalui Alamatku untuk melihat saldo dan menukar poin.</p>';$("#point-history").innerHTML="";}}catch(e){console.warn("Saldo PAOYIN Poin belum dapat dimuat",e);$("#point-rewards").innerHTML='<p class="account-error">Poin belum dapat dimuat. Silakan coba lagi.</p>';}})()}
 $("#header-points-open")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openPaoyinPointsDialog()});
@@ -855,7 +855,7 @@ $("#orders-close").addEventListener("click",()=>{
 });
 $("#orders-google-login")?.addEventListener("click",signInWithGoogle);
 
-$("#customer-vouchers-refresh")?.addEventListener("click",()=>loadWelcomeVoucher(false));
+$("#customer-vouchers-refresh")?.addEventListener("click",()=>{loadWelcomeVoucher(false);loadMemberTierRewards()});
 $("#customer-address-add")?.addEventListener("click",()=>openCustomerAddressForm());
 $("#customer-address-form")?.addEventListener("submit",saveCustomerAddressForm);
 $("#customer-address-form-cancel")?.addEventListener("click",()=>{const form=$("#customer-address-form");form.hidden=true;form.reset();editingCustomerAddressId=null});
