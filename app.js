@@ -550,12 +550,14 @@ function retur(){
   sel('Uang refund keluar dari akun','accountId',opts(db.accounts)),
   sel('Alasan','reason',['Pesanan salah','Paople membatalkan','Kualitas produk','Pembayaran ganda','Lainnya'].map(x=>'<option>'+x+'</option>').join('')),
   field('Catatan','memo')
- ],d=>{
+ ],async d=>{
   const sale=db.sales.find(x=>x.id===d.get('saleId'));
   if(!sale||sale.refunded)throw Error('Transaksi tidak ditemukan atau sudah direfund.');
   if(!db.accounts.some(x=>x.id===d.get('accountId')))throw Error('Pilih akun refund.');
+  const {data:loyaltyResult,error:loyaltyError}=await cloud.rpc('paoyin_refund_cashier_sale_points',{p_sale_id:sale.id});
+  if(loyaltyError)throw Error('Refund dibatalkan karena penyesuaian poin belum berhasil: '+loyaltyError.message);
   sale.refunded=true;sale.refundedAt=new Date().toISOString();
-  const r={id:id(),saleId:sale.id,date:d.get('date'),amount:+sale.total,accountId:d.get('accountId'),reason:d.get('reason'),memo:d.get('memo')};
+  const r={id:id(),saleId:sale.id,date:d.get('date'),amount:+sale.total,accountId:d.get('accountId'),reason:d.get('reason'),memo:d.get('memo'),loyaltyReversed:!loyaltyResult?.no_loyalty_record,loyaltyPointsReversed:Number(loyaltyResult?.reversed)||0};
   db.refunds.push(r);
   db.ledger.push({id:id(),date:r.date,accountId:r.accountId,direction:'out',amount:r.amount,source:'Refund penjualan',reference:r.id});
  });
@@ -606,6 +608,7 @@ function editRefund(rid){
 function deleteRefund(rid){
  const x=db.refunds.find(z=>z.id===rid);if(!x)return;
  const led=db.ledger.filter(z=>z.reference===rid&&z.source==='Refund penjualan');if(led.length!==1)return alert('Catatan kas refund tidak dapat diidentifikasi dengan aman.');
+ if(x.loyaltyReversed)return alert('Refund ini sudah membalik poin pelanggan dan menjadi bagian dari riwayat audit. Refund tidak dapat dihapus. Jika ada kesalahan, hubungi Owner untuk koreksi.');
  if(!confirm('Hapus refund ini? Status penjualan akan dikembalikan dan catatan kas refund dihapus.'))return;
  const sale=db.sales.find(z=>z.id===x.saleId);if(sale){sale.refunded=false;delete sale.refundedAt}
  db.ledger=db.ledger.filter(z=>z!==led[0]);db.refunds=db.refunds.filter(z=>z.id!==rid);
@@ -1166,6 +1169,7 @@ async function editOnlineDriverInfo(orderId){
 }
 async function updateOnlinePaymentStatus(orderId,payment_status){
  if(!['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].includes(payment_status))return;
+ if(payment_status==='Dikembalikan'&&!confirm('Tandai pembayaran sebagai Dikembalikan? Jika poin sudah diberikan, PAOYIN akan membalik poin transaksi dan bonus terkait secara otomatis.')){pesanan();return}
  const patch={payment_status,updated_at:new Date().toISOString(),payment_confirmed_at:payment_status==='Lunas'?new Date().toISOString():null};
  const {error}=await cloud.from('paoyin_online_orders').update(patch).eq('id',orderId);
  if(error){alert('Gagal memperbarui pembayaran: '+error.message);return}pesanan();
