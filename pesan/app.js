@@ -458,7 +458,10 @@ function renderAccount(){
   else avatar.removeAttribute("src");
  }
  if(label)label.textContent=currentUser?"Akun":"Masuk";
- if(button)button.setAttribute("aria-label",currentUser?"Buka Pesanan Saya":"Masuk dengan Google");
+ if(button)button.setAttribute("aria-label",currentUser?"Buka Akun PAOYIN":"Masuk dengan Google");
+ const ordersLogin=$("#orders-google-login"),ordersNote=$("#orders-account-note");
+ if(ordersLogin)ordersLogin.hidden=!!currentUser;
+ if(ordersNote)ordersNote.hidden=!!currentUser;
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
  $("#account-signed-in").hidden=!currentUser;
@@ -623,19 +626,21 @@ async function signInWithGoogle(){
  const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
  if(error){$("#account-error").textContent="Login Google belum aktif. Silakan coba lagi nanti.";console.error(error);$("#google-login").disabled=false;$("#google-login").textContent="Lanjutkan dengan Google"}
 }
-$("#account-open").addEventListener("click",()=>{
- $("#account-dialog").showModal();
- if(currentUser){
-  loadCustomerOrders();
-  if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);
-  customerOrdersTimer=window.setInterval(()=>{if($("#account-dialog").open&&currentUser)loadCustomerOrders()},15000);
- }
+$("#account-open").addEventListener("click",()=>$("#account-dialog").showModal());
+$("#account-close").addEventListener("click",()=>$("#account-dialog").close());
+$("#orders-fab").addEventListener("click",()=>{
+ if(!currentUser){$("#account-dialog").showModal();return}
+ $("#orders-dialog").showModal();
+ loadCustomerOrders();
+ if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);
+ customerOrdersTimer=window.setInterval(()=>{if($("#orders-dialog").open&&currentUser)loadCustomerOrders()},15000);
 });
-$("#account-close").addEventListener("click",()=>{
- $("#account-dialog").close();
+$("#orders-close").addEventListener("click",()=>{
+ $("#orders-dialog").close();
  if(customerOrdersTimer){window.clearInterval(customerOrdersTimer);customerOrdersTimer=null}
 });
-$("#google-login").addEventListener("click",signInWithGoogle);
+$("#orders-google-login").addEventListener("click",signInWithGoogle);
+
 $("#customer-address-add")?.addEventListener("click",()=>openCustomerAddressForm());
 $("#customer-address-form")?.addEventListener("submit",saveCustomerAddressForm);
 $("#customer-address-form-cancel")?.addEventListener("click",()=>{const form=$("#customer-address-form");form.hidden=true;form.reset();editingCustomerAddressId=null});
