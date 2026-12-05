@@ -856,7 +856,8 @@ $("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#ac
 const headerMenuToggle=$("#header-menu-toggle"),headerMenuPanel=$("#header-menu-panel");
 headerMenuToggle?.addEventListener("click",()=>{const opening=headerMenuPanel.hidden;headerMenuPanel.hidden=!opening;headerMenuToggle.setAttribute("aria-expanded",String(opening))});
 document.addEventListener("click",e=>{if(headerMenuPanel&&!headerMenuPanel.hidden&&!e.target.closest(".header-menu-wrap")){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}});
-function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}} $("#header-address-open")?.addEventListener("click",()=>{closeHeaderMenu();$("#account-open")?.click()}); 
+function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}} $("#header-address-open")?.addEventListener("click",()=>{closeHeaderMenu();const dialog=$("#customer-address-dialog");if(dialog&&!dialog.open)dialog.showModal()});
+$("#customer-address-close")?.addEventListener("click",()=>$("#customer-address-dialog")?.close()); 
 
 $("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}closeHeaderMenu();renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers();loadMemberTierRewards()}});
 
