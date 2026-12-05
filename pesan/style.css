@@ -1745,3 +1745,15 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 @media(max-width:620px){.order-timeline{gap:2px;margin:16px 0 12px}.order-timeline li{gap:6px}.order-timeline-label{font-size:8px}.order-timeline-dot{width:23px;height:23px;font-size:9px}.order-timeline li:not(:last-child):after{top:11px;left:calc(50% + 12px);width:calc(100% - 18px)}.reviews-score{padding:12px 15px}.reviews-score>strong{font-size:32px}}
 
 .cart-promo-note{margin:12px 0;padding:13px 14px;border-radius:12px;background:#fff4b8;border:1px solid #f0d95a;display:grid;gap:4px;color:#191916}.cart-promo-note b{font-size:12px}.cart-promo-note span{font-size:11px;line-height:1.5}.voucher-dialog{max-width:420px}.voucher-dialog .success-mark{font-size:25px}.voucher-dialog h2{line-height:1.15}.voucher-dialog .checkout-button{width:100%}
+
+.customer-vouchers-section{margin:18px 0 24px;padding:15px;border:1px solid #e8e1cf;border-radius:16px;background:#fffaf0}
+.customer-vouchers-section .account-address-title h3{margin:0!important}
+.customer-vouchers-section .account-address-title button{border:1px solid #ded8c9;border-radius:22px;background:#fff;padding:8px 11px;font:700 10px "DM Sans";cursor:pointer}
+.customer-voucher-card{margin-top:10px;padding:13px;border:1px solid #e8e1cf;border-radius:12px;background:#fff}
+.customer-voucher-head{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.customer-voucher-head b{font-size:12px}
+.customer-voucher-head span{font-size:10px;font-weight:800;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.customer-voucher-head .is-available{background:#e5f5e9;color:#236b39}
+.customer-voucher-head .is-used{background:#eee;color:#666}
+.customer-voucher-card p{margin:8px 0 5px;font-size:12px;line-height:1.5;color:#555}
+.customer-voucher-card>small{font-size:10px;color:#777}
