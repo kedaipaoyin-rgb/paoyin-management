@@ -1545,3 +1545,11 @@ button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible
 .address-map-actions{margin-top:2px}
 .leaflet-container{font:12px "DM Sans",sans-serif;background:#f4f1e7}
 .leaflet-control-attribution{font-size:9px!important}
+
+.address-search-row{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+.address-search-row input{min-width:0;flex:1;padding:11px 12px;border:1px solid #ddd8c8;border-radius:9px;background:#fff;color:#191916;font:500 12px "DM Sans"}
+.address-search-row input:focus{outline:2px solid #fcde0c;outline-offset:1px}
+.address-search-row .address-location-button{margin-top:0;white-space:nowrap}
+.address-search-results{display:grid;gap:5px;margin-top:7px;max-height:180px;overflow:auto}
+.address-search-result{padding:10px 12px;border:1px solid #ece8db;border-radius:8px;background:#fff;text-align:left;color:#333;font:500 11px/1.45 "DM Sans";cursor:pointer}
+.address-search-result:hover{background:#fff8d6}
