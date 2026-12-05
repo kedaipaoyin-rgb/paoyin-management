@@ -26,7 +26,7 @@ function renderOperatingStatus(){
 renderOperatingStatus();setInterval(renderOperatingStatus,30000);
 
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null;
+let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null;
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
 function selectedUnitPrice(product,selected){
  let price=Number(product.price)||0;
@@ -49,16 +49,48 @@ function renderProducts(){
  const visible=category==="Semua"?products:products.filter(p=>(p.category||"Lainnya")===category);
   $("#menu-grid").innerHTML=visible.length?visible.map(productCard).join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
 }
+function buy2PromoActive(){
+ if(!buy2PromoState?.launched_at||buy2PromoState?.stopped_at)return false;
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+ return !!buy2PromoState.start_date&&!!buy2PromoState.end_date&&today>=buy2PromoState.start_date&&today<=buy2PromoState.end_date;
+}
+function getBuy2Deal(){
+ const ids=buy2PromoState?.eligible_product_ids||[],eligible=cart.filter(x=>ids.includes(String(x.id)));
+ const count=eligible.reduce((n,x)=>n+x.quantity,0),total=eligible.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ const minUnit=eligible.length?Math.min(...eligible.map(x=>Number(x.unitPrice??x.price)||0)):0;
+ const bundle=Number(buy2PromoState?.bundle_price)||19000;
+ const target=Math.min(total,Math.floor(count/2)*bundle+(count%2?minUnit:0));
+ return {count,total,discount:Math.max(0,total-target),eligible};
+}
+function openVoucherPicker(){
+ const host=$("#voucher-picker-options");if(!host)return;
+ const count=cart.reduce((n,x)=>n+x.quantity,0),minimum=Math.max(1,Number(voucherState?.min_items)||3),buy2=getBuy2Deal();
+ const choices=[];
+ if(voucherState?.status==="available"){
+  const ready=count>=minimum;
+  choices.push('<button type="button" class="checkout-button" data-choose-voucher="buy3" '+(ready?'':'disabled')+'><b>🎁 Beli '+minimum+' Gratis 1 Es Kopi Susu</b><small>'+(ready?'Voucher tersedia untuk pesanan ini.':'Tambah '+(minimum-count)+' item berbayar lagi.')+'</small></button>');
+ }
+ if(buy2PromoActive()){
+  const ready=buy2.count>=2&&buy2.discount>0;
+  choices.push('<button type="button" class="checkout-button" data-choose-voucher="buy2_fixed" '+(ready?'':'disabled')+'><b>🎟️ Beli 2 Cuma '+money(buy2PromoState.bundle_price)+'</b><small>'+(ready?'Diskon '+money(buy2.discount)+' untuk menu pilihan promo.':'Tambahkan minimal 2 item dari menu promo.')+'</small></button>');
+ }
+ choices.push('<button type="button" class="account-signout" data-choose-voucher="none">Tidak memakai voucher</button>');
+ host.innerHTML=choices.length?choices.join(""):'<p class="account-muted">Belum ada voucher yang tersedia saat ini.</p>';
+ const dialog=$("#voucher-picker-dialog");if(dialog&&!dialog.open)dialog.showModal();
+}
 function renderCart(){
- const itemCount=cart.reduce((n,x)=>n+x.quantity,0);
- const promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),promoReward=voucherState?.reward_product_name||"Es Kopi Susu";
- const promoReady=voucherState?.status==="available"&&itemCount>=promoMinimum;
- const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0));}
- const total=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ const itemCount=cart.reduce((n,x)=>n+x.quantity,0),normalTotal=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ const buy2=getBuy2Deal(),buy3Ready=voucherState?.status==="available"&&itemCount>=Math.max(1,Number(voucherState?.min_items)||3);
+ if(selectedVoucherKey==="buy3"&&!buy3Ready)selectedVoucherKey=null;
+ if(selectedVoucherKey==="buy2_fixed"&&(!buy2PromoActive()||buy2.count<2||buy2.discount<=0))selectedVoucherKey=null;
+ const discount=selectedVoucherKey==="buy2_fixed"?buy2.discount:0,total=normalTotal-discount;
+ const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(total);}
  const menuCartCount=$("#menu-cart-count");if(menuCartCount)menuCartCount.textContent=String(itemCount);
  $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=!cart.length;
- const promoNote=voucherState?.status==="available"?(promoReady?'<div class="cart-promo-note"><b>🎁 Voucher aktif!</b><span>1 '+escapeHtml(promoReward)+' gratis akan ditambahkan ke pesananmu.</span></div>':'<div class="cart-promo-note"><b>🎁 Beli '+promoMinimum+' Gratis 1</b><span>Tambah '+(promoMinimum-itemCount)+' item lagi untuk mendapat '+escapeHtml(promoReward)+' gratis.</span></div>'):"";
- $("#cart-items").innerHTML=(cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>')+promoNote;
+ const voucherLabel=selectedVoucherKey==="buy3"?"Voucher Beli 3 Gratis 1 dipakai":selectedVoucherKey==="buy2_fixed"?"Voucher Beli 2 dipakai — hemat "+money(discount):"";
+ const promoNote=selectedVoucherKey?'<div class="cart-promo-note"><b>✓ '+escapeHtml(voucherLabel)+'</b><span>Hanya satu voucher dapat dipakai dalam satu pesanan.</span><button type="button" class="account-signout" id="clear-cart-voucher">Hapus voucher</button></div>':'';
+ const voucherButton=cart.length?'<button type="button" class="checkout-button" id="open-cart-vouchers">🎟️ '+(selectedVoucherKey?'Ganti Voucher':'Pakai Voucher')+'</button>':'';
+ $("#cart-items").innerHTML=(cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>')+voucherButton+promoNote;
  if(products.length)saveCart();
 }
 function addConfiguredProduct(product,options={}){
@@ -87,6 +119,10 @@ async function loadMenu(){
  }catch(e){$("#menu-grid").innerHTML='<div class="empty-menu">Menu belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';console.error(e)}
 }
 document.addEventListener("click",async e=>{
+ const voucherOpen=e.target.closest("#open-cart-vouchers");if(voucherOpen){openVoucherPicker();return}
+ const voucherClear=e.target.closest("#clear-cart-voucher");if(voucherClear){selectedVoucherKey=null;renderCart();return}
+ const voucherChoice=e.target.closest("[data-choose-voucher]");if(voucherChoice){const key=voucherChoice.dataset.chooseVoucher;selectedVoucherKey=key==="none"?null:key;$("#voucher-picker-dialog")?.close();renderCart();return}
+
  const storeToggle=e.target.closest("#header-store-status");
  const storeWrap=e.target.closest(".header-store-wrap");
  const storePopover=$("#header-store-popover");
@@ -279,10 +315,11 @@ $("#checkout-form").addEventListener("submit",e=>{
   const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
- const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=voucherState?.status==="available"&&itemCount>=promoMinimum;
+ const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=selectedVoucherKey==="buy3"&&voucherState?.status==="available"&&itemCount>=promoMinimum,promoKey=selectedVoucherKey==="buy2_fixed"?"buy2_fixed":null;
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
  if(useVoucher)cartSnapshot.push({id:voucherState.reward_product_id||"PYN-MX5VJSYR-0jb3",name:(voucherState.reward_product_name||"Es Kopi Susu")+" (GRATIS)",price:0,unitPrice:0,quantity:1,options:{Gula:"Less Sugar",Es:"Normal"}});
- pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,wa};
+ if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
+ pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><div class="copy-account-wrap"><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div></div>').join("");
  $("#payment-total").textContent=$("#checkout-total").textContent;
@@ -310,13 +347,13 @@ $("#payment-confirm").addEventListener("click",async()=>{
   const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
    p_customer_name:order.customer_name,p_customer_phone:order.customer_phone,
    p_fulfillment:order.fulfillment,p_delivery_address:order.delivery_address,
-   p_customer_notes:order.customer_notes,p_items:order.items,p_use_voucher:!!order.useVoucher
+   p_customer_notes:order.customer_notes,p_items:order.items,p_use_voucher:!!order.useVoucher,p_promo_key:order.promoKey||null
   });
   if(rpcError)throw rpcError;
   const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total??estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
   const confirmedWaUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(confirmedWaMessage);
   if(waWindow)waWindow.location.href=confirmedWaUrl;
-  if(result.promo_applied){voucherState={...(voucherState||{}),status:"used"};renderCart()}
+  if(order.useVoucher){voucherState={...(voucherState||{}),status:"used"};selectedVoucherKey=null;renderCart()}else if(order.promoKey){selectedVoucherKey=null;renderCart()}
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
   // Keep the original PAOYIN tab on a clear confirmed-order state when the customer returns from WhatsApp.
@@ -616,6 +653,10 @@ async function deleteCancelledCustomerOrder(orderId){
  if(error){alert("Pesanan belum berhasil dihapus: "+error.message);return}
  if(!data){alert("Pesanan tidak bisa dihapus. Pastikan statusnya Dibatalkan dan belum ada pembayaran yang diverifikasi.");await loadCustomerOrders();return}
  await loadCustomerOrders();
+}
+async function loadBuy2Promo(){
+ try{const {data,error}=await client.from("paoyin_buy2_promo").select("*").eq("id",1).maybeSingle();if(error)throw error;buy2PromoState=data||null;renderCart()}
+ catch(error){console.warn("Voucher Beli 2 belum dapat dimuat",error)}
 }
 async function loadWelcomeVoucher(showPopup=true){
  if(!currentUser)return;
