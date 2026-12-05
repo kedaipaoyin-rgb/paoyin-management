@@ -1875,3 +1875,5 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .site-header .account-avatar-wrap{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 .site-header .account-avatar-wrap img{border-radius:50%!important;background:transparent!important}
 .site-header .account-avatar-fallback{background:transparent!important}
+
+.customer-receipt-actions button[data-share-receipt]{display:inline-flex;align-items:center;justify-content:center;gap:8px}.whatsapp-share-icon{display:block;width:17px;height:17px;flex:0 0 17px}
