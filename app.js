@@ -809,27 +809,60 @@ async function kontenwebsite(){
 
 async function loadPromoSettings(){
  const host=document.querySelector('#promo-settings-panel');if(!host)return;
- host.innerHTML='<h2>Promo Beli 3 Gratis 1</h2><p class="muted">Memuat pengaturan promo…</p>';
+ host.innerHTML='<h2>Voucher PAOYIN</h2><p class="muted">Memuat pengaturan voucher…</p>';
  try{
-  const {data,error}=await cloud.from('paoyin_promo_settings').select('*').eq('id',1).single();if(error)throw error;
-  const start=data.start_date||'',end=data.end_date||'';
-  const state=data.enabled&&start&&end?'Siap dijadwalkan':'Belum aktif';
-  host.innerHTML='<h2>Promo Beli 3 Gratis 1</h2><p class="muted">Atur masa berlaku promo langsung dari PAOYIN MANAGEMENT. Promo hanya berjalan pada tanggal mulai sampai tanggal berakhir (Waktu Indonesia Barat).</p><form id="promo-settings-form" class="entry-form" onsubmit="savePromoSettings(event)"><label class="check-row"><input type="checkbox" name="enabled" '+(data.enabled?'checked':'')+'> Aktifkan promo</label><div class="grid"><div><label>Tanggal mulai</label><input class="field" type="date" name="start_date" value="'+esc(start)+'" required></div><div><label>Tanggal berakhir</label><input class="field" type="date" name="end_date" value="'+esc(end)+'" required></div></div><label>Minimal item berbayar dalam satu pesanan</label><input class="field" type="number" name="min_items" min="1" max="100" step="1" value="'+Number(data.min_items||3)+'" required><label>Hadiah</label><input class="field" value="1 Es Kopi Susu original (gratis)" readonly><p class="muted">Hadiah sudah ditetapkan sesuai keputusan PAOYIN. Satu voucher hanya dapat dipakai satu kali per akun.</p><p id="promo-settings-status" class="muted">Status: '+state+'</p><button class="btn dark" type="submit">Simpan Pengaturan Promo</button></form>';
- }catch(err){host.innerHTML='<h2>Promo Beli 3 Gratis 1</h2><p class="muted">Pengaturan promo belum dapat dimuat: '+esc(err.message)+'</p>'}
+  const [{data:buy3,error:e3},{data:buy2,error:e2},{data:state,error:es}]=await Promise.all([
+   cloud.from('paoyin_promo_settings').select('*').eq('id',1).single(),
+   cloud.from('paoyin_buy2_promo').select('*').eq('id',1).single(),
+   cloud.from('paoyin_state').select('payload').eq('id','paoyin_main').single()
+  ]);
+  if(e3)throw e3;if(e2)throw e2;if(es)throw es;
+  const products=Array.isArray(state?.payload?.products)?state.payload.products.filter(p=>p.active==='Aktif'): [];
+  const dateState=(row)=>{const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});if(row.stopped_at)return 'Dihentikan';if(!row.launched_at)return 'Draft';if(row.end_date&&today>row.end_date)return 'Selesai';if(row.start_date&&today<row.start_date)return 'Terjadwal';return 'Sedang Berlangsung'};
+  const buy3Status=dateState(buy3),buy2Status=dateState(buy2);
+  const productChoices=products.map(p=>'<label class="check-row" style="display:flex;gap:9px;align-items:center;padding:7px 0"><input type="checkbox" name="eligible_product_ids" value="'+esc(p.id)+'" '+((buy2.eligible_product_ids||[]).includes(p.id)?'checked':'')+'> '+esc(p.name)+' <span class="muted">('+money(Number(p.price)||0)+')</span></label>').join('')||'<p class="muted">Belum ada menu aktif.</p>';
+  host.innerHTML='<h2>Voucher PAOYIN</h2><p class="muted">Atur voucher di sini. Menyimpan pengaturan hanya membuat Draft. Voucher baru tampil kepada pelanggan setelah kamu menekan LAUNCH PROMO. Periode berjalan otomatis sesuai tanggal (WIB).</p>'+
+   '<section class="panel" style="padding:14px;margin:14px 0"><h3>🎁 Beli 3 Gratis 1 Es Kopi Susu</h3><p class="muted">Status: <b>'+buy3Status+'</b></p><form id="promo-settings-form" class="entry-form" onsubmit="savePromoSettings(event)"><div class="grid"><div><label>Tanggal mulai</label><input class="field" type="date" name="start_date" value="'+esc(buy3.start_date||'')+'" required></div><div><label>Tanggal berakhir</label><input class="field" type="date" name="end_date" value="'+esc(buy3.end_date||'')+'" required></div></div><label>Minimal item berbayar</label><input class="field" type="number" name="min_items" min="1" max="100" value="'+Number(buy3.min_items||3)+'" required><label>Hadiah</label><input class="field" value="1 Es Kopi Susu original (gratis)" readonly><p id="promo-settings-status" class="muted">Simpan sebagai Draft sebelum meluncurkan.</p><button class="btn dark" type="submit">Simpan Draft</button> <button class="btn dark" type="button" onclick="launchPromo(\'buy3\')">LAUNCH PROMO</button> <button class="btn" type="button" onclick="endPromo(\'buy3\')">Akhiri Promo</button></form></section>'+
+   '<section class="panel" style="padding:14px;margin:14px 0"><h3>🎟️ Beli 2 Harga Khusus</h3><p class="muted">Status: <b>'+buy2Status+'</b>. Dua item boleh berbeda, asalkan keduanya termasuk menu yang dicentang.</p><form id="buy2-promo-form" class="entry-form" onsubmit="saveBuy2PromoSettings(event)"><div class="grid"><div><label>Tanggal mulai</label><input class="field" type="date" name="start_date" value="'+esc(buy2.start_date||'')+'" required></div><div><label>Tanggal berakhir</label><input class="field" type="date" name="end_date" value="'+esc(buy2.end_date||'')+'" required></div></div><label>Harga untuk setiap 2 item (Rp)</label><input class="field" type="number" name="bundle_price" min="1" step="500" value="'+Number(buy2.bundle_price||19000)+'" required><label>Menu yang ikut voucher</label><div style="border:1px solid #ddd;border-radius:10px;padding:10px;max-height:260px;overflow:auto">'+productChoices+'</div><p class="muted">Pilih minimal satu menu. Pelanggan boleh menggabungkan dua menu berbeda dari pilihan ini.</p><p id="buy2-promo-status" class="muted">Simpan sebagai Draft sebelum meluncurkan.</p><button class="btn dark" type="submit">Simpan Draft</button> <button class="btn dark" type="button" onclick="launchPromo(\'buy2\')">LAUNCH PROMO</button> <button class="btn" type="button" onclick="endPromo(\'buy2\')">Akhiri Promo</button></form></section>';
+ }catch(err){host.innerHTML='<h2>Voucher PAOYIN</h2><p class="muted">Pengaturan voucher belum dapat dimuat: '+esc(err.message)+'</p>'}
 }
 async function savePromoSettings(event){
- event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]'),status=form.querySelector('#promo-settings-status');
- if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengubah promo.');return}
- const start=form.elements.start_date.value,end=form.elements.end_date.value,min=Number(form.elements.min_items.value),enabled=form.elements.enabled.checked;
- if(!start||!end||end<start||!Number.isInteger(min)||min<1||min>100){alert('Periksa tanggal mulai, tanggal berakhir, dan jumlah minimal item.');return}
- button.disabled=true;button.textContent='Menyimpan…';if(status)status.textContent='Menyimpan pengaturan…';
- try{
-  const {error}=await cloud.from('paoyin_promo_settings').upsert({id:1,enabled,start_date:start,end_date:end,min_items:min,reward_product_id:'PYN-MX5VJSYR-0jb3',reward_product_name:'Es Kopi Susu',updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null},{onConflict:'id'});
-  if(error)throw error;
-  if(status)status.textContent='Berhasil disimpan. Website pemesanan akan mengikuti periode promo ini.';
-  alert('Pengaturan promo berhasil disimpan.');
- }catch(err){if(status)status.textContent='Gagal menyimpan: '+err.message;alert('Pengaturan promo gagal disimpan: '+err.message)}
- finally{button.disabled=false;button.textContent='Simpan Pengaturan Promo'}
+ event.preventDefault();const form=event.currentTarget,status=form.querySelector('#promo-settings-status');
+ if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengubah voucher.');return}
+ const start=form.elements.start_date.value,end=form.elements.end_date.value,min=Number(form.elements.min_items.value);
+ if(!start||!end||end<start||!Number.isInteger(min)||min<1||min>100){alert('Periksa tanggal dan minimal item.');return}
+ const button=form.querySelector('[type="submit"]');button.disabled=true;
+ try{const {error}=await cloud.from('paoyin_promo_settings').update({enabled:false,launched_at:null,stopped_at:null,start_date:start,end_date:end,min_items:min,updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null}).eq('id',1);if(error)throw error;if(status)status.textContent='Draft tersimpan. Tekan LAUNCH PROMO jika sudah siap.';alert('Draft voucher Beli 3 Gratis 1 tersimpan.')}
+ catch(err){if(status)status.textContent='Gagal menyimpan: '+err.message;alert('Gagal menyimpan: '+err.message)}
+ finally{button.disabled=false}
+}
+async function saveBuy2PromoSettings(event){
+ event.preventDefault();const form=event.currentTarget,status=form.querySelector('#buy2-promo-status');
+ if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengubah voucher.');return}
+ const start=form.elements.start_date.value,end=form.elements.end_date.value,price=Number(form.elements.bundle_price.value),ids=[...form.querySelectorAll('input[name="eligible_product_ids"]:checked')].map(x=>x.value);
+ if(!start||!end||end<start||!Number.isInteger(price)||price<1||!ids.length){alert('Isi periode, harga paket, dan pilih minimal satu menu promo.');return}
+ const button=form.querySelector('[type="submit"]');button.disabled=true;
+ try{const {error}=await cloud.from('paoyin_buy2_promo').update({bundle_price:price,eligible_product_ids:ids,start_date:start,end_date:end,launched_at:null,stopped_at:null,updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null}).eq('id',1);if(error)throw error;if(status)status.textContent='Draft tersimpan. Tekan LAUNCH PROMO jika sudah siap.';alert('Draft voucher Beli 2 tersimpan.')}
+ catch(err){if(status)status.textContent='Gagal menyimpan: '+err.message;alert('Gagal menyimpan: '+err.message)}
+ finally{button.disabled=false}
+}
+async function launchPromo(key){
+ if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat meluncurkan voucher.');return}
+ if(!confirm('Luncurkan voucher ini? Pelanggan akan dapat melihatnya sesuai tanggal mulai.'))return;
+ const now=new Date().toISOString();let result;
+ if(key==='buy3')result=await cloud.from('paoyin_promo_settings').update({enabled:true,launched_at:now,stopped_at:null,updated_at:now}).eq('id',1);
+ else result=await cloud.from('paoyin_buy2_promo').update({launched_at:now,stopped_at:null,updated_at:now}).eq('id',1);
+ if(result.error){alert('Voucher gagal diluncurkan: '+result.error.message);return}
+ alert('Voucher berhasil diluncurkan!');loadPromoSettings();
+}
+async function endPromo(key){
+ if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengakhiri voucher.');return}
+ if(!confirm('Akhiri voucher ini sekarang?'))return;
+ const now=new Date().toISOString();let result;
+ if(key==='buy3')result=await cloud.from('paoyin_promo_settings').update({enabled:false,stopped_at:now,updated_at:now}).eq('id',1);
+ else result=await cloud.from('paoyin_buy2_promo').update({stopped_at:now,updated_at:now}).eq('id',1);
+ if(result.error){alert('Voucher gagal diakhiri: '+result.error.message);return}
+ alert('Voucher sudah dihentikan.');loadPromoSettings();
 }
 function pengaturan(){
  const user=cloudUser?.email||'Tidak masuk',payment=db.payment||{};
