@@ -604,7 +604,7 @@ async function initCustomerAuth(){
  if(error)console.warn("Sesi Paople belum dapat dibaca",error);
  currentSession=data?.session||null;currentUser=currentSession?.user||null;
  renderAccount();
- if(currentUser)loadCustomerOrders();
+ if(currentUser){loadCustomerOrders();loadCustomerProfile()}
  client.auth.onAuthStateChange((event,session)=>{
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
