@@ -1575,3 +1575,21 @@ button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible
  .address-search-row{gap:6px}
  .address-search-row input{font-size:11px}
 }
+
+
+/* Place GPS and map-pin actions side by side */
+.address-map-actions.address-primary-actions{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:10px 0 0;
+}
+.address-primary-actions .address-location-button{
+ flex:1 1 0;
+ justify-content:center;
+ min-width:0;
+ margin:0!important;
+ padding:9px 8px!important;
+ white-space:normal;
+ text-align:center;
+}
