@@ -815,11 +815,11 @@ async function initCustomerAuth(){
  if(error)console.warn("Sesi Paople belum dapat dibaca",error);
  currentSession=data?.session||null;currentUser=currentSession?.user||null;
  renderAccount();
- if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(true);loadCustomerPoints();loadCustomerPointVouchers()}else{loadWelcomeVoucher(true);loadCustomerPoints()}
+ if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(true);loadCustomerPoints();loadCustomerPointVouchers();loadMemberTierRewards()}else{loadWelcomeVoucher(true);loadCustomerPoints()}
  client.auth.onAuthStateChange((event,session)=>{
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
-  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();loadCustomerPointVouchers();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}else if(event==="SIGNED_OUT"){loadCustomerPoints();loadCustomerOrders()}
+  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();loadCustomerPointVouchers();loadMemberTierRewards();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}else if(event==="SIGNED_OUT"){memberVoucherList=[];selectedMemberVoucherCode="";renderCart();loadCustomerPoints();loadCustomerOrders()}
  });
 }
 async function signInWithGoogle(){
