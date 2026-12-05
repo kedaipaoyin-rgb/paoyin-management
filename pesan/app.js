@@ -765,9 +765,15 @@ async function signInWithGoogle(){
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#voucher-dialog-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
-$("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
 
-$("#header-points-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(e){console.warn(e)}}if(!currentUser){$("#point-login").hidden=false}else{$("#point-login").hidden=true;await loadCustomerPoints()}$("#point-dialog").showModal()});
+const headerMenuToggle=$("#header-menu-toggle"),headerMenuPanel=$("#header-menu-panel");
+headerMenuToggle?.addEventListener("click",()=>{const opening=headerMenuPanel.hidden;headerMenuPanel.hidden=!opening;headerMenuToggle.setAttribute("aria-expanded",String(opening))});
+document.addEventListener("click",e=>{if(headerMenuPanel&&!headerMenuPanel.hidden&&!e.target.closest(".header-menu-wrap")){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}});
+function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}}
+
+$("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}closeHeaderMenu();renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
+
+$("#header-points-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(e){console.warn(e)}}if(!currentUser){$("#point-login").hidden=false}else{$("#point-login").hidden=true;await loadCustomerPoints()}closeHeaderMenu();$("#point-dialog").showModal()});
 $("#point-dialog-close")?.addEventListener("click",()=>$("#point-dialog").close());
 $("#point-login")?.addEventListener("click",signInWithGoogle);
 $("#point-rewards")?.addEventListener("click",e=>{const b=e.target.closest("[data-point-redeem]");if(b)redeemCustomerPoints(b.dataset.pointRedeem)});
