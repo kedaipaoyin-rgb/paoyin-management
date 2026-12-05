@@ -167,6 +167,9 @@ $("#payment-confirm").addEventListener("click",async()=>{
    p_customer_notes:order.customer_notes,p_items:order.items
   });
   if(rpcError)throw rpcError;
+  const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total??estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
+  const confirmedWaUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(confirmedWaMessage);
+  if(waWindow)waWindow.location.href=confirmedWaUrl;
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
   // Keep the original PAOYIN tab on a clear confirmed-order state when the customer returns from WhatsApp.
