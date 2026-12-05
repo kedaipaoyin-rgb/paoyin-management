@@ -506,8 +506,8 @@ function renderAccount(){
  if(label)label.textContent=currentUser?"Alamatku":"Masuk";
  if(button)button.setAttribute("aria-label",currentUser?"Buka Akun PAOYIN":"Masuk dengan Google");
  const ordersLogin=$("#orders-google-login"),ordersNote=$("#orders-account-note");
- if(ordersLogin)ordersLogin.hidden=!!currentUser;
- if(ordersNote)ordersNote.hidden=!!currentUser;
+ if(ordersLogin)ordersLogin.hidden=true;
+ if(ordersNote){ordersNote.hidden=!!currentUser;ordersNote.textContent="Masuk melalui Alamatku di header untuk melihat riwayat dan status pesananmu.";}
  renderCustomerVouchers();
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
@@ -595,7 +595,7 @@ async function shareCustomerReceipt(orderId){
 function renderOrderTimeline(order){if(order.status==="Dibatalkan")return '<div class="order-timeline-cancelled">Pesanan ini dibatalkan.</div>';const delivery=order.fulfillment==="delivery",deliveryStep=["Mencari driver","Driver ditemukan"].includes(order.status)?"Menyiapkan pengantaran":"Dalam perjalanan",steps=["Pesanan diterima","Dikonfirmasi","Disiapkan",delivery?deliveryStep:order.fulfillment==="dine_in"?"Siap disajikan":"Siap diambil","Selesai"];const index=order.status==="Baru"?0:order.status==="Dikonfirmasi"?1:order.status==="Disiapkan"?2:["Siap diambil","Mencari driver","Driver ditemukan","Dalam perjalanan"].includes(order.status)?3:order.status==="Selesai"?4:0;return '<ol class="order-timeline" aria-label="Tahapan pesanan">'+steps.map((label,i)=>'<li class="'+(i<index?'is-done':i===index?'is-current':'')+'"><span class="order-timeline-dot">'+(i<index?'✓':String(i+1))+'</span><span class="order-timeline-label">'+label+'</span></li>').join("")+'</ol>'}
 async function loadCustomerOrders(){
  const host=$("#customer-orders");if(!host)return;
- if(!currentUser){host.innerHTML='<p class="account-muted">Login untuk melihat pesananmu.</p>';return}
+ if(!currentUser){host.innerHTML='<p class="account-muted">Silakan masuk melalui tombol profil di header (Alamatku) untuk melihat riwayat pesananmu. Tidak perlu login ulang dari halaman Pesanan Saya.</p>';return}
  host.innerHTML='<p class="account-muted">Memuat pesanan…</p>';
  const {data,error}=await client.from("paoyin_online_orders").select("*").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
  if(error){host.innerHTML='<p class="account-error">Pesanan belum dapat dimuat. Coba lagi sebentar.</p>';console.error(error);return}
@@ -781,7 +781,7 @@ $("#point-rewards")?.addEventListener("click",e=>{const b=e.target.closest("[dat
 $("#customer-vouchers-close")?.addEventListener("click",()=>$("#customer-vouchers-dialog").close());
 $("#customer-vouchers-login")?.addEventListener("click",signInWithGoogle);
 $("#account-close").addEventListener("click",()=>$("#account-dialog").close());
-async function openCustomerOrders(){try{const {data,error}=await client.auth.getSession();if(error)throw error;currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}if(!currentUser){$("#account-dialog").showModal();return}$("#orders-dialog").showModal();loadCustomerOrders();if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);customerOrdersTimer=window.setInterval(()=>{if($("#orders-dialog").open&&currentUser)loadCustomerOrders()},15000)}
+async function openCustomerOrders(){try{const {data,error}=await client.auth.getSession();if(error)throw error;currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}$("#orders-dialog").showModal();loadCustomerOrders();if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);customerOrdersTimer=window.setInterval(()=>{if($("#orders-dialog").open&&currentUser)loadCustomerOrders()},15000)}
 $("#header-orders-open")?.addEventListener("click",()=>{closeHeaderMenu();openCustomerOrders()});
 $("#orders-close").addEventListener("click",()=>{
  $("#orders-dialog").close();
