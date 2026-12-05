@@ -1757,3 +1757,8 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .customer-voucher-head .is-used{background:#eee;color:#666}
 .customer-voucher-card p{margin:8px 0 5px;font-size:12px;line-height:1.5;color:#555}
 .customer-voucher-card>small{font-size:10px;color:#777}
+
+/* Header shortcut for the customer's voucher wallet */
+.header-voucher-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border:1px solid #e4d79a;border-radius:22px;background:#fff9df;color:#191916;font:800 11px "DM Sans",sans-serif;white-space:nowrap;cursor:pointer}
+.header-voucher-button>span:first-child{font-size:14px}.header-voucher-button:hover{background:#fff0a8}.customer-vouchers-dialog{max-width:460px}.customer-vouchers-dialog .customer-vouchers-section{margin-top:18px}
+@media(max-width:520px){.site-header .header-actions{gap:6px}.header-voucher-button{min-height:29px;padding:0 8px;gap:4px;font-size:9px}.header-voucher-button>span:first-child{font-size:12px}.site-header .header-store-status{width:23px;height:23px;flex-basis:23px}}
