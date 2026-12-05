@@ -457,7 +457,7 @@ function renderAccount(){
   if(validAvatar){if(avatar.src!==avatarUrl)avatar.src=avatarUrl;avatar.onerror=()=>{avatar.hidden=true;fallback.hidden=false}}
   else avatar.removeAttribute("src");
  }
- if(label)label.textContent=currentUser?"Akun":"Masuk";
+ if(label)label.textContent=currentUser?"Alamatku":"Masuk";
  if(button)button.setAttribute("aria-label",currentUser?"Buka Akun PAOYIN":"Masuk dengan Google");
  const ordersLogin=$("#orders-google-login"),ordersNote=$("#orders-account-note");
  if(ordersLogin)ordersLogin.hidden=!!currentUser;
