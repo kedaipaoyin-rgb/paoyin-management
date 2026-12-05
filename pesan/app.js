@@ -187,31 +187,40 @@ async function searchDeliveryLocation(){
  if(query.length<2){results.hidden=false;results.textContent="Ketik minimal 2 karakter untuk mencari lokasi.";return}
  button.disabled=true;button.textContent="Mencari…";results.hidden=false;results.textContent="Mencari lokasi…";
  try{
-  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=id&limit=5&q="+encodeURIComponent(query);
   let places=[];
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
   try{
-   const response=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"id"}});
+   const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=id&limit=6&q="+encodeURIComponent(query);
+   const response=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"id"},signal:controller.signal});
    if(response.ok)places=await response.json();
-  }catch(error){console.warn("Nominatim tidak tersedia, mencoba pencarian alternatif.",error)}
+  }catch(error){console.warn("Pencarian Nominatim gagal, beralih ke Photon.",error)}
+  finally{clearTimeout(timeout)}
   if(!Array.isArray(places)||!places.length){
-   const fallbackUrl="https://photon.komoot.io/api/?q="+encodeURIComponent(query)+"&limit=8&lat=-7.15&lon=112.65&lang=id";
-   const fallbackResponse=await fetch(fallbackUrl,{headers:{"Accept":"application/json"}});
-   if(!fallbackResponse.ok)throw new Error("Semua layanan pencarian lokasi gagal");
-   const fallbackData=await fallbackResponse.json();
-   places=(fallbackData.features||[]).filter(feature=>(feature.properties?.country||"").toLowerCase().includes("indonesia")).map(feature=>{
-    const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-    return {lat:coords[1],lon:coords[0],display_name:[p.name,p.street,p.district,p.city,p.county,p.state,p.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", "),type:p.type==="city"||p.city?"city":p.type};
-   }).filter(place=>Number.isFinite(Number(place.lat))&&Number.isFinite(Number(place.lon)));
+   const fallbackController=new AbortController(),fallbackTimeout=setTimeout(()=>fallbackController.abort(),12000);
+   try{
+    const fallbackUrl="https://photon.komoot.io/api/?q="+encodeURIComponent(query)+"&limit=10&lat=-7.15&lon=112.65&lang=id";
+    const fallbackResponse=await fetch(fallbackUrl,{headers:{"Accept":"application/json"},signal:fallbackController.signal});
+    if(!fallbackResponse.ok)throw new Error("Photon HTTP "+fallbackResponse.status);
+    const fallbackData=await fallbackResponse.json();
+    places=(fallbackData.features||[]).map(feature=>{
+     const p=feature.properties||{},coords=feature.geometry?.coordinates||[],lat=Number(coords[1]),lon=Number(coords[0]);
+     const inIndonesia=lat>=-11.5&&lat<=6.5&&lon>=95&&lon<=141;
+     if(!inIndonesia)return null;
+     const label=[p.name,p.street,p.district,p.city,p.county,p.state,p.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", ");
+     return {lat,lon,display_name:label||query,type:p.type==="city"||p.city?"city":p.type};
+    }).filter(place=>place&&Number.isFinite(place.lat)&&Number.isFinite(place.lon));
+   }finally{clearTimeout(fallbackTimeout)}
   }
   results.replaceChildren();
-  if(!places.length){results.textContent="Lokasi belum ditemukan. Coba nama kecamatan, jalan, atau nama tempat yang lebih lengkap.";return}
+  if(!places.length){results.textContent="Lokasi tidak ditemukan. Coba nama kecamatan, jalan, atau tempat yang lebih spesifik.";return}
   places.forEach(place=>{
    const item=document.createElement("button");
-   item.type="button";item.className="address-search-result";item.textContent=place.display_name;
+   item.type="button";item.className="address-search-result";item.textContent=place.display_name||"Lokasi ditemukan";
    item.addEventListener("click",()=>{
     const lat=Number(place.lat),lon=Number(place.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)){results.textContent="Titik lokasi tidak valid. Coba hasil pencarian lain.";return}
     if(!ensureDeliveryMap(lat,lon,Number(place.type==="city"?12:16)))return;
-    writeDeliveryPoint(lat,lon,place.display_name);
+    writeDeliveryPoint(lat,lon,place.display_name||query);
     $("#address-map-hint").textContent="Lokasi ditemukan. Geser pin untuk mengepaskan titik pengantaran.";
     results.hidden=true;setDeliveryMapVisible(true);
     deliveryMap.setView([lat,lon],place.type==="city"?13:17);
@@ -219,8 +228,10 @@ async function searchDeliveryLocation(){
    });
    results.appendChild(item);
   });
- }catch(error){results.textContent="Pencarian gagal. Periksa koneksi internet lalu coba lagi."}
- finally{button.disabled=false;button.textContent="Cari"}
+ }catch(error){
+  console.error("Pencarian alamat gagal:",error);
+  results.textContent=error.name==="AbortError"?"Pencarian terlalu lama. Coba lagi sebentar.":"Pencarian lokasi sedang bermasalah. Coba nama jalan atau kecamatan yang lebih spesifik.";
+ }finally{button.disabled=false;button.textContent="Cari"}
 }
 $("#address-search-button")?.addEventListener("click",searchDeliveryLocation);
 $("#address-location-search")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchDeliveryLocation()}});
