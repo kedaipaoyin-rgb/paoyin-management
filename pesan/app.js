@@ -724,6 +724,7 @@ async function signInWithGoogle(){
  if(error){$("#account-error").textContent="Login Google belum aktif. Silakan coba lagi nanti.";console.error(error);$("#google-login").disabled=false;$("#google-login").textContent="Lanjutkan dengan Google"}
 }
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
+$("#voucher-dialog-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
 $("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
 $("#customer-vouchers-close")?.addEventListener("click",()=>$("#customer-vouchers-dialog").close());
