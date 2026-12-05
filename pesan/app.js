@@ -466,7 +466,8 @@ async function loadBirthdayReward(){
    host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Menu pilihanmu: <strong>'+escapeHtml(birthdayClaim.product_name)+'</strong></p><p>Kode hadiah: <strong>'+escapeHtml(birthdayClaim.voucher_code)+'</strong></p><button type="button" class="checkout-button" id="birthday-use-reward">Gunakan hadiah di pesanan ini</button></div>';
    return;
   }
-  const options=products.filter(p=>p.active==="Aktif").map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
+  if(!products.length)await loadMenu();
+  const options=products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
   host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Pilih satu menu apa pun dari PAOYIN. Harga menu tidak dibatasi.</p><label for="birthday-reward-product">Menu pilihanmu</label><select id="birthday-reward-product" class="field"><option value="">Pilih menu…</option>'+options+'</select><button type="button" class="checkout-button" id="birthday-claim-reward" '+(options?'':'disabled')+'>Pilih menu hadiah</button><p id="birthday-reward-error" class="account-error" role="alert"></p></div>';
  }catch(error){host.innerHTML='<p class="account-muted">Hadiah ulang tahun belum dapat dimuat: '+escapeHtml(error.message||"Coba lagi nanti.")+'</p>'}
 }
