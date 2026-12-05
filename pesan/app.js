@@ -353,12 +353,12 @@ $("#checkout-form").addEventListener("submit",e=>{
  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=selectedVoucherKey==="buy3"&&voucherState?.status==="available"&&itemCount>=promoMinimum,promoKey=selectedVoucherKey==="buy2_fixed"?"buy2_fixed":null;
- const pointVoucherCode=String(data.get("point_voucher_code")||"").trim();
- if(pointVoucherCode&&(useVoucher||promoKey)){error.textContent="Satu pesanan hanya bisa memakai satu voucher. Hapus voucher promo di keranjang atau kosongkan kode voucher PAOYIN Poin.";return}
+ const pointVoucherCode=String(data.get("point_voucher_code")||"").trim(),memberVoucherCode=selectedMemberVoucherCode;
+ if(pointVoucherCode&&(useVoucher||promoKey||memberVoucherCode)||memberVoucherCode&&(useVoucher||promoKey||pointVoucherCode)){error.textContent="Satu pesanan hanya bisa memakai satu voucher. Hapus voucher lain di keranjang.";return}
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
 
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
- pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,wa};
+ pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,memberVoucherCode,wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><div class="copy-account-wrap"><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div></div>').join("");
  $("#payment-total").textContent=$("#checkout-total").textContent;
