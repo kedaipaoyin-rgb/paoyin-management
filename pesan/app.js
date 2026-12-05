@@ -769,7 +769,7 @@ $("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#ac
 const headerMenuToggle=$("#header-menu-toggle"),headerMenuPanel=$("#header-menu-panel");
 headerMenuToggle?.addEventListener("click",()=>{const opening=headerMenuPanel.hidden;headerMenuPanel.hidden=!opening;headerMenuToggle.setAttribute("aria-expanded",String(opening))});
 document.addEventListener("click",e=>{if(headerMenuPanel&&!headerMenuPanel.hidden&&!e.target.closest(".header-menu-wrap")){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}});
-function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}} $("#header-address-open")?.addEventListener("click",()=>{closeHeaderMenu();$("#account-open")?.click()}); $("#header-orders-open")?.addEventListener("click",()=>{closeHeaderMenu();$("#orders-fab")?.click()});
+function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;headerMenuToggle?.setAttribute("aria-expanded","false")}} $("#header-address-open")?.addEventListener("click",()=>{closeHeaderMenu();$("#account-open")?.click()}); 
 
 $("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}closeHeaderMenu();renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
 
@@ -781,13 +781,8 @@ $("#point-rewards")?.addEventListener("click",e=>{const b=e.target.closest("[dat
 $("#customer-vouchers-close")?.addEventListener("click",()=>$("#customer-vouchers-dialog").close());
 $("#customer-vouchers-login")?.addEventListener("click",signInWithGoogle);
 $("#account-close").addEventListener("click",()=>$("#account-dialog").close());
-$("#orders-fab").addEventListener("click",()=>{
- if(!currentUser){$("#account-dialog").showModal();return}
- $("#orders-dialog").showModal();
- loadCustomerOrders();
- if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);
- customerOrdersTimer=window.setInterval(()=>{if($("#orders-dialog").open&&currentUser)loadCustomerOrders()},15000);
-});
+function openCustomerOrders(){if(!currentUser){$("#account-dialog").showModal();return}$("#orders-dialog").showModal();loadCustomerOrders();if(customerOrdersTimer)window.clearInterval(customerOrdersTimer);customerOrdersTimer=window.setInterval(()=>{if($("#orders-dialog").open&&currentUser)loadCustomerOrders()},15000)}
+$("#header-orders-open")?.addEventListener("click",()=>{closeHeaderMenu();openCustomerOrders()});
 $("#orders-close").addEventListener("click",()=>{
  $("#orders-dialog").close();
  if(customerOrdersTimer){window.clearInterval(customerOrdersTimer);customerOrdersTimer=null}
