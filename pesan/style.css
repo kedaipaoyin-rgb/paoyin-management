@@ -1915,3 +1915,17 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 @media(prefers-reduced-motion:reduce){.member-card-hero:after{animation:none}}
 
 .customer-referral-share{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:12px 0;padding:0;border:0;background:transparent}.customer-referral-share .checkout-button{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;white-space:normal;text-align:center}.customer-referral-share small{display:block;line-height:1.5;margin:0}
+
+
+/* Rapikan tombol di panel profil: aksi yang berkaitan sejajar dan konsisten. */
+.account-dialog .customer-profile-settings{min-width:0}
+.account-dialog .customer-profile-settings form{display:flex;flex-direction:column;gap:10px}
+.account-dialog .customer-profile-settings form>label{display:block;width:100%}
+.account-dialog .customer-profile-settings form>button,
+.account-dialog .customer-profile-settings>button{width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0}
+.customer-referral-share{display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.customer-referral-actions{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(105px,.8fr);align-items:stretch;gap:9px;width:100%}
+.customer-referral-actions button{width:100%;min-width:0;min-height:46px;margin:0;padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;line-height:1.25}
+.customer-referral-actions .customer-referral-copy{border:1px solid #191916;border-radius:30px;background:#fffdf6;color:#191916;font:700 13px "DM Sans",sans-serif;cursor:pointer}
+.customer-referral-share small{display:block;line-height:1.5;margin:0}
+@media(max-width:380px){.customer-referral-actions{grid-template-columns:minmax(0,1.35fr) minmax(95px,.8fr);gap:7px}.customer-referral-actions button{font-size:11px;padding:9px 7px}}
