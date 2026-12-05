@@ -703,7 +703,7 @@ app.addEventListener('submit',e=>{
   e.preventDefault();const d=new FormData(e.target);db.payment=db.payment||{};db.payment.whatsapp=String(d.get('whatsapp')||'').trim();save();alert('Nomor WhatsApp tujuan berhasil disimpan.');page('pengaturan');
  }
 });
-function rolePages(){const role=String(cloudMember?.role||'viewer').toLowerCase();const common=['kontenwebsite','studiokonten'];return role==='owner'?['dashboard','promo','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan','pengaturan']:role==='manager'?['dashboard','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan']:(role==='cashier'||role==='barista')?['dashboard','barista','kasir','riwayat','pesanan','produk','akun','tutupkasir',...common]:['dashboard','laporan',...common]}
+function rolePages(){const role=String(cloudMember?.role||'viewer').toLowerCase();const common=['kontenwebsite','studiokonten'];return role==='owner'?['dashboard','promo','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan','pengaturan']:role==='manager'?['dashboard','promo','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan']:(role==='cashier'||role==='barista')?['dashboard','barista','kasir','riwayat','pesanan','produk','akun','tutupkasir',...common]:['dashboard','laporan',...common]}
 function canOpenPage(p){return p==='kontenwebsite'||p==='studiokonten'||!cloudMember||rolePages().includes(p)}
 function applyRoleNavigation(){const allowed=new Set(rolePages());document.querySelectorAll('.nav[data-page]').forEach(b=>{b.hidden=!allowed.has(b.dataset.page)});document.querySelectorAll('.nav-group').forEach(g=>{const visible=[...g.querySelectorAll('.nav[data-page]')].some(b=>!b.hidden)||[...g.querySelectorAll('a.nav')].length>0;g.hidden=!visible});}
 const siteContentDefaults={"loadingEyebrow":"","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN Kedai","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","introEyebrow":"HELLO, GOOD PEOPLE","introText":"Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN Kedai","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
@@ -829,7 +829,7 @@ async function loadPromoSettings(){
 }
 async function savePromoSettings(event){
  event.preventDefault();const form=event.currentTarget,status=form.querySelector('#promo-settings-status');
- if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengubah voucher.');return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){alert('Hanya Owner dan Manager yang dapat mengelola promo.');return}
  const promoName=form.elements.promo_name.value.trim(),start=form.elements.start_date.value,end=form.elements.end_date.value,min=Number(form.elements.min_items.value),rewardId=form.elements.reward_product_id.value;
  if(!promoName||promoName.length>80||!start||!end||end<start||!Number.isInteger(min)||min<1||min>100||!rewardId){alert('Isi Nama Promo, periode, minimal item, dan pilih menu gratis.');return}
  const button=form.querySelector('[type="submit"]');button.disabled=true;
@@ -840,7 +840,7 @@ async function savePromoSettings(event){
 }
 async function saveBuy2PromoSettings(event){
  event.preventDefault();const form=event.currentTarget,status=form.querySelector('#buy2-promo-status');
- if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengubah voucher.');return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){alert('Hanya Owner dan Manager yang dapat mengelola promo.');return}
  const promoName=form.elements.promo_name.value.trim(),start=form.elements.start_date.value,end=form.elements.end_date.value,price=Number(form.elements.bundle_price.value),ids=[...form.querySelectorAll('input[name="eligible_product_ids"]:checked')].map(x=>x.value);
  if(!promoName||promoName.length>80||!start||!end||end<start||!Number.isInteger(price)||price<1||!ids.length){alert('Isi Nama Promo, periode, harga paket, dan pilih minimal satu menu promo.');return}
  const button=form.querySelector('[type="submit"]');button.disabled=true;
@@ -849,7 +849,7 @@ async function saveBuy2PromoSettings(event){
  finally{button.disabled=false}
 }
 async function launchPromo(key){
- if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat meluncurkan voucher.');return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){alert('Hanya Owner dan Manager yang dapat mengelola promo.');return}
  if(!confirm('Luncurkan voucher ini? Pelanggan akan dapat melihatnya sesuai tanggal mulai.'))return;
  const table=key==='buy3'?'paoyin_promo_settings':'paoyin_buy2_promo';const {data:promo,error:readError}=await cloud.from(table).select('promo_name').eq('id',1).single();if(readError||!promo?.promo_name?.trim()){alert(readError?'Nama promo belum dapat diperiksa: '+readError.message:'Isi dan simpan Nama Promo terlebih dahulu.');return}
  const now=new Date().toISOString();let result;
@@ -859,7 +859,7 @@ async function launchPromo(key){
  alert('Voucher berhasil diluncurkan!');loadPromoSettings();
 }
 async function endPromo(key){
- if(cloudMember?.role!=='owner'){alert('Hanya Owner yang dapat mengakhiri voucher.');return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){alert('Hanya Owner dan Manager yang dapat mengelola promo.');return}
  if(!confirm('Akhiri voucher ini sekarang?'))return;
  const now=new Date().toISOString();let result;
  if(key==='buy3')result=await cloud.from('paoyin_promo_settings').update({enabled:false,stopped_at:now,updated_at:now}).eq('id',1);
@@ -868,7 +868,7 @@ async function endPromo(key){
  alert('Voucher sudah dihentikan.');loadPromoSettings();
 }
 function promo(){
- if(cloudMember?.role!=='owner'){app.innerHTML='<div class="panel"><h2>Promo</h2><p class="muted">Hanya Owner yang dapat mengatur promo PAOYIN.</p></div>';return}
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML='<div class="panel"><h2>Promo</h2><p class="muted">Hanya Owner dan Manager yang dapat mengatur promo PAOYIN.</p></div>';return}
  app.innerHTML='<div class="panel" id="promo-settings-panel"><h2>Promo PAOYIN</h2><p class="muted">Memuat pengaturan promo…</p></div>';
  loadPromoSettings();
 }
