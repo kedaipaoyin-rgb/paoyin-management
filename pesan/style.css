@@ -1721,3 +1721,25 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
  .address-search-row input{height:42px;font-size:11px}
  .address-search-row #address-search-button{min-width:58px;padding:8px 11px!important}
 }
+
+/* Menu Favorit Paople */
+.favorite-menu-badge{display:inline-flex;align-items:center;align-self:flex-start;margin:12px 18px 0;padding:6px 10px;border-radius:30px;background:#fcde0c;color:#191916;font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
+.favorite-menu-badge+.menu-info{padding-top:10px}
+/* Customer order progress timeline */
+.order-timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;list-style:none;margin:20px 0 13px;padding:0}
+.order-timeline li{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0}
+.order-timeline li:not(:last-child):after{content:"";position:absolute;z-index:0;top:12px;left:calc(50% + 14px);width:calc(100% - 23px);height:2px;background:#19191626}
+.order-timeline li.is-done:not(:last-child):after{background:#191916}
+.order-timeline-dot{position:relative;z-index:1;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;border:1px solid #19191645;background:#fff;color:#191916;font-size:10px;font-weight:900}
+.order-timeline li.is-done .order-timeline-dot,.order-timeline li.is-current .order-timeline-dot{background:#191916;border-color:#191916;color:#fcde0c}
+.order-timeline li.is-current .order-timeline-dot{box-shadow:0 0 0 4px #19191620}
+.order-timeline-label{max-width:100%;font-size:9px;line-height:1.25;font-weight:700;color:#19191680}
+.order-timeline li.is-done .order-timeline-label,.order-timeline li.is-current .order-timeline-label{color:#191916}
+.order-timeline-cancelled{margin:14px 0;padding:10px 12px;border-radius:10px;background:#fff0ed;color:#9b3026;font-size:12px;font-weight:700}
+/* Public review rating summary */
+.reviews-summary{margin:25px 0 0}
+.reviews-score{display:inline-flex;align-items:center;gap:14px;padding:14px 18px;border:1px solid #e8e3d7;background:#fff}
+.reviews-score>strong{font:700 36px/1 var(--serif);color:#191916}
+.reviews-score-stars{color:#b38a00;letter-spacing:2px;font-size:15px}
+.reviews-score small{display:block;margin-top:4px;color:#777166;font-size:10px}
+@media(max-width:620px){.order-timeline{gap:2px;margin:16px 0 12px}.order-timeline li{gap:6px}.order-timeline-label{font-size:8px}.order-timeline-dot{width:23px;height:23px;font-size:9px}.order-timeline li:not(:last-child):after{top:11px;left:calc(50% + 12px);width:calc(100% - 18px)}.reviews-score{padding:12px 15px}.reviews-score>strong{font-size:32px}}
