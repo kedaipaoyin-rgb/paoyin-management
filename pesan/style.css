@@ -1941,3 +1941,5 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 /* Pastikan form ulang tahun benar-benar hilang setelah data tersimpan */
 #customer-birthday-form[hidden]{display:none!important}
 #customer-birthday-saved[hidden]{display:none!important}
+
+.birthday-reward-panel{margin-top:14px}.customer-birthday-reward{padding:14px;border:1px solid #e8d77b;border-radius:14px;background:#fffdf0;display:grid;gap:9px}.customer-birthday-reward p{margin:0;color:#555;font-size:13px;line-height:1.5}.customer-birthday-reward label{font-weight:700;font-size:13px}.customer-birthday-reward-status{font-size:12px;font-weight:700;color:#777}.customer-birthday-reward .field{width:100%;min-width:0}
