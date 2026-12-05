@@ -446,7 +446,7 @@ async function loadCustomerProfile(){
   if(!currentUser||currentUser.id!==userId)return;
   savedCustomerProfile=data||null;
   const birthdayForm=$("#customer-birthday-form");
-  if(birthdayForm){const monthField=birthdayForm.elements.namedItem("birthday_month"),dayField=birthdayForm.elements.namedItem("birthday_day"),saveButton=$("#customer-birthday-save"),locked=Boolean(data?.birthday_month&&data?.birthday_day);monthField.value=data?.birthday_month?String(data.birthday_month):"";dayField.value=data?.birthday_day?String(data.birthday_day):"";monthField.disabled=locked;dayField.disabled=locked;if(saveButton){saveButton.hidden=locked;saveButton.disabled=locked}const lockNote=$("#customer-birthday-locked");if(lockNote)lockNote.hidden=!locked;}
+  if(birthdayForm){const monthField=birthdayForm.elements.namedItem("birthday_month"),dayField=birthdayForm.elements.namedItem("birthday_day"),locked=Boolean(data?.birthday_month&&data?.birthday_day),savedView=$("#customer-birthday-saved"),savedDate=$("#customer-birthday-saved-date"),monthNames=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];monthField.value=data?.birthday_month?String(data.birthday_month):"";dayField.value=data?.birthday_day?String(data.birthday_day):"";birthdayForm.hidden=locked;if(savedView)savedView.hidden=!locked;if(savedDate&&locked)savedDate.textContent=Number(data.birthday_day)+" "+monthNames[Number(data.birthday_month)-1];}
   const ownReferral=$("#customer-own-referral-code");if(ownReferral)ownReferral.value=data?.referral_code||"Kode belum tersedia";
   const referralForm=$("#customer-referral-form");if(referralForm){const input=referralForm.elements.namedItem("referral_code"),button=$("#customer-referral-save");if(data?.referred_by){input.disabled=true;button.disabled=true;input.placeholder="Kode teman sudah digunakan";button.textContent="Kode sudah digunakan"}else{input.disabled=false;button.disabled=false;button.textContent="Gunakan kode teman"}}
   const form=$("#checkout-form");
@@ -498,8 +498,8 @@ document.querySelector("#customer-birthday-form")?.addEventListener("submit",asy
   const {error}=await client.from("paoyin_customer_profiles").upsert({user_id:currentUser.id,birthday_month,birthday_day,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;
   savedCustomerProfile={...(savedCustomerProfile||{}),user_id:currentUser.id,birthday_month,birthday_day};
-  form.elements.namedItem("birthday_month").disabled=true;form.elements.namedItem("birthday_day").disabled=true;button.hidden=true;$("#customer-birthday-locked").hidden=false;
-  alert("Tanggal ulang tahun berhasil disimpan dan dikunci. Jika ada kesalahan, hubungi Owner PAOYIN.");
+  form.hidden=true;$("#customer-birthday-saved").hidden=false;$("#customer-birthday-saved-date").textContent=birthday_day+" "+["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][birthday_month-1];
+  alert("Tanggal ulang tahun berhasil disimpan dan dikunci. Jika ada kesalahan, hubungi Admin PAOYIN.");
  }catch(error){$("#customer-birthday-error").textContent=error.message||"Tanggal ulang tahun belum berhasil disimpan."}
  finally{button.disabled=false;button.textContent="Simpan tanggal ulang tahun"}
 });
