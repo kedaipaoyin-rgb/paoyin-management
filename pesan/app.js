@@ -47,7 +47,7 @@ function productCard(p,i,badgeText=""){return '<article class="menu-card"><div c
 async function renderFeatured(){const host=$("#featured-grid");if(!host)return;host.innerHTML='<div class="loading">Memilih menu favorit Paople…</div>';try{const {data,error}=await client.rpc("paoyin_public_favorite_menu");if(error)throw error;const rank=new Map((Array.isArray(data)?data:[]).map(row=>[String(row.product_id),Number(row.sold_count)||0]));const featured=products.filter(p=>rank.has(String(p.id))&&rank.get(String(p.id))>0).sort((a,b)=>(rank.get(String(b.id))||0)-(rank.get(String(a.id))||0)).slice(0,4);host.innerHTML=featured.length?featured.map((p,i)=>productCard(p,i,"Favorit Paople")).join(""):'<div class="empty-menu">Menu favorit Paople akan tampil di sini setelah ada transaksi yang tercatat.</div>'}catch(err){host.innerHTML='<div class="empty-menu">Menu favorit belum dapat dimuat saat ini.</div>';console.warn("Menu favorit gagal dimuat",err)}}
 function renderProducts(){
  const visible=category==="Semua"?products:products.filter(p=>(p.category||"Lainnya")===category);
-  $("#menu-grid").innerHTML=visible.length?visible.map(productCard).join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
+  $("#menu-grid").innerHTML=visible.length?visible.map((p,i)=>productCard(p,i)).join(""):'<div class="empty-menu">Belum ada menu pada kategori ini.</div>';
 }
 function buy2PromoActive(){
  if(!buy2PromoState?.launched_at||buy2PromoState?.stopped_at)return false;
