@@ -1021,7 +1021,6 @@ async function loyalitas(){
   form.reset();
   alert('Berhasil! '+Number(result?.awarded||points).toLocaleString('id-ID')+' poin ditambahkan. Saldo terbaru: '+Number(result?.balance||0).toLocaleString('id-ID')+' poin.');
  });
- });
  if(String(cloudMember?.role||'').toLowerCase()==='owner'){
   app.insertAdjacentHTML('beforeend','<section class="panel" id="birthday-correction-panel"><div class="section-head"><h2>Koreksi Ulang Tahun Pelanggan</h2><p class="muted">Khusus Owner. Pelanggan tidak dapat mengubah tanggal yang sudah disimpan; koreksi di sini akan mengganti tanggal resmi di akun pelanggan.</p></div><input class="field" id="birthday-correction-search" type="search" placeholder="Cari nama atau nomor HP pelanggan"><div id="birthday-correction-list">Memuat data ulang tahun…</div></section>');
   const birthdayHost=document.querySelector('#birthday-correction-list');
