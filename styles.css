@@ -280,3 +280,18 @@ button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible
  .entry-form{grid-template-columns:minmax(0,1fr)}
  .entry-form>.form-field-wide,.entry-form>.entry-submit{grid-column:1}
 }
+
+
+/* PAOYIN Management — final alignment and icon-size polish */
+button:not(.nav):not(.mobile-nav-backdrop){display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+button:not(.nav):not(.mobile-nav-backdrop) svg{width:16px;height:16px;max-width:16px;max-height:16px;flex:0 0 16px;display:block}
+.btn{align-items:center;justify-content:center;gap:7px;line-height:1.25;text-align:center}
+.btn svg,.btn img{width:15px;height:15px;max-width:15px;max-height:15px;flex:0 0 15px;object-fit:contain}
+.card svg,.panel svg{max-width:20px;max-height:20px}
+.card .metric-icon,.panel .metric-icon{width:18px;height:18px;flex:0 0 18px}
+.nav-icon svg,.group-icon svg{width:16px;height:16px}
+.nav,.nav-group summary{align-items:center}
+.nav-icon,.group-icon{align-self:center}
+.table td button,.table td .btn{min-height:32px;padding:7px 10px;margin:2px}
+input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c9a500}
+@media(max-width:700px){.btn svg,.btn img{width:14px;height:14px;max-width:14px;max-height:14px;flex-basis:14px}button:not(.nav):not(.mobile-nav-backdrop) svg{width:15px;height:15px;max-width:15px;max-height:15px;flex-basis:15px}}
