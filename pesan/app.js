@@ -512,6 +512,7 @@ function renderAccount(){
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
  $("#account-signed-in").hidden=!currentUser;
+ const voucherLogin=$("#customer-vouchers-login");if(voucherLogin)voucherLogin.hidden=!!currentUser;
  $("#account-error").textContent="";
  if(currentUser){
   const meta=currentUser.user_metadata||{};
@@ -724,6 +725,9 @@ async function signInWithGoogle(){
 }
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
+$("#header-voucher-open")?.addEventListener("click",()=>{renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
+$("#customer-vouchers-close")?.addEventListener("click",()=>$("#customer-vouchers-dialog").close());
+$("#customer-vouchers-login")?.addEventListener("click",signInWithGoogle);
 $("#account-close").addEventListener("click",()=>$("#account-dialog").close());
 $("#orders-fab").addEventListener("click",()=>{
  if(!currentUser){$("#account-dialog").showModal();return}
