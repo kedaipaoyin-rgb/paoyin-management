@@ -463,7 +463,7 @@ async function loadCustomerProfile(){
   const code=$("#customer-own-referral-code")?.value||"";
   if(!code||code==="Memuat kode…"||code==="Kode belum tersedia"){alert("Kode referral belum tersedia. Coba buka ulang akunmu.");return}
   const pageUrl="https://tinyurl.com/kedaiPaoyin";
-  const message=["Hai! Aku mau ngajak kamu pesan di PAOYIN ☕","Lihat menu dan pesan di sini: "+pageUrl,"Saat sudah masuk ke akun PAOYIN, buka Akun > Ajak Teman lalu masukkan kode referral ini: "+code,"Kamu dapat 10 poin dan aku dapat 20 poin setelah transaksi pertamamu selesai dan lunas.","Sampai ketemu di PAOYIN!"].join("\n");
+  const message=["Hai! Aku mau ngajak kamu pesan di PAOYIN ☕","Lihat menu dan pesan di sini: "+pageUrl,"Saat sudah masuk ke akun PAOYIN, buka Akun > Masukkan kode teman lalu masukkan kode referral ini: "+code,"Dapatkan poin setelah transaksi pertamamu","Sampai ketemu di PAOYIN!"].join("\n");
   const url="https://wa.me/?text="+encodeURIComponent(message);
   window.open(url,"_blank","noopener,noreferrer");
  });
