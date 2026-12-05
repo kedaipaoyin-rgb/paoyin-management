@@ -1831,3 +1831,10 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 
 /* All customer shortcuts now live in the hamburger; let the cart dock use the full mobile width. */
 @media(max-width:700px){body:has(.cart-dock:not([hidden])) .cart-dock{left:12px;right:12px;width:auto;}}
+
+/* Reliable hamburger stacking: keep dropdown anchored to its own wrapper on desktop and mobile. */
+.site-header{position:sticky!important;z-index:20000!important;overflow:visible!important}
+.site-header .header-actions,.header-menu-wrap{position:relative!important;z-index:20001!important;overflow:visible!important}
+.header-menu-panel{position:absolute!important;top:calc(100% + 10px)!important;right:0!important;z-index:20002!important;pointer-events:auto!important;display:block!important}
+.header-menu-panel[hidden]{display:none!important}
+.header-menu-panel button{position:relative!important;z-index:20003!important;display:flex!important;width:100%!important;min-height:46px!important;pointer-events:auto!important;cursor:pointer!important}
