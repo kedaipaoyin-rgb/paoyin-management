@@ -1532,3 +1532,9 @@ button[aria-label="Edit"] svg,button[aria-label="Hapus"] svg,button[aria-label="
 button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible,button[aria-label="Hapus pesanan"]:focus-visible,button[aria-label="Hapus Pesanan"]:focus-visible{outline:2px solid #191916;outline-offset:2px}
 
 .customer-receipt-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.customer-receipt-actions button{border:1px solid #191916;border-radius:10px;background:#fff;color:#191916;padding:10px 14px;font:600 13px Arial,sans-serif;cursor:pointer}.customer-receipt-actions button:last-child{background:#191916;color:#fff}.customer-receipt-actions button:focus-visible{outline:2px solid #FCDE0C;outline-offset:2px}
+
+/* Saved delivery address and optional device location */
+.address-location-button{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:10px 13px;border:1px solid #d9c85c;border-radius:9px;background:#fff8d6;color:#29271d;font:800 10px "DM Sans";cursor:pointer}
+.address-location-button:disabled{opacity:.55;cursor:wait}
+.address-location-status,.address-location-credit{display:block;margin-top:8px;color:#77756d;font-size:10px;line-height:1.5;font-weight:500}
+.address-location-credit{font-size:9px;color:#999}
