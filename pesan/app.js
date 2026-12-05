@@ -62,18 +62,43 @@ function getBuy2Deal(){
  const target=Math.min(total,Math.floor(count/2)*bundle+(count%2?minUnit:0));
  return {count,total,discount:Math.max(0,total-target),eligible};
 }
+function pointRewardConditionStatus(reward){
+ const condition=reward?.purchase_conditions||{type:"none"};
+ const paidCart=cart.filter(item=>!item.isVoucherReward);
+ if(condition.type==="minimum_items"){
+  const required=Math.max(1,Number(condition.min_items)||1),count=paidCart.reduce((sum,item)=>sum+Number(item.quantity||0),0);
+  return {ready:count>=required,message:count>=required?"Syarat jumlah item terpenuhi.":"Butuh minimal "+required+" item (saat ini "+count+")."};
+ }
+ if(condition.type==="minimum_spend"){
+  const required=Math.max(1,Number(condition.min_spend)||1),total=paidCart.reduce((sum,item)=>sum+(Number(item.unitPrice??item.price)||0)*Number(item.quantity||0),0);
+  return {ready:total>=required,message:total>=required?"Syarat minimal belanja terpenuhi.":"Butuh belanja minimal "+money(required)+" (saat ini "+money(total)+")."};
+ }
+ if(condition.type==="specific_menu"){
+  const missing=(condition.menu_items||[]).filter(required=>{
+   const count=paidCart.filter(item=>(item.id||item.product_id)===required.id).reduce((sum,item)=>sum+Number(item.quantity||0),0);
+   return count<Math.max(1,Number(required.quantity)||1);
+  });
+  return {ready:missing.length===0,message:missing.length===0?"Syarat menu terpenuhi.":"Wajib membeli "+missing.map(item=>item.name+" ×"+Number(item.quantity||1)).join(", ")+"."};
+ }
+ return {ready:true,message:"Tidak ada syarat pembelian khusus."};
+}
+function pointRewardConditionSummary(reward){
+ const c=reward?.purchase_conditions||{type:"none"};
+ if(c.type==="minimum_items")return "Syarat: minimal "+Number(c.min_items||1)+" item.";
+ if(c.type==="minimum_spend")return "Syarat: minimal belanja "+money(c.min_spend)+".";
+ if(c.type==="specific_menu")return "Syarat: beli "+(c.menu_items||[]).map(x=>x.name+" ×"+Number(x.quantity||1)).join(" + ")+".";
+ return "Tanpa syarat pembelian khusus.";
+}
 function pointRewardSummary(reward){
- const type=reward?.reward_type||'bundle',items=reward?.menu_items||[];
- if(type==='fixed_discount')return 'Potongan langsung '+money(Number(reward.discount_amount)||0)+' dari total pesanan.';
- if(type==='percent_discount')return 'Potongan '+Number(reward.discount_percent||0)+'% dari total menu.';
- if(type==='free_menu')return 'Gratis 1 menu: '+(items.map(x=>x.name).join(', ')||'menu pilihan')+'. Menu otomatis ditambahkan.';
- return 'Gratis bundling: '+(items.map(x=>x.name).join(' + ')||'menu pilihan')+'. Semua menu otomatis ditambahkan.';
+ const type=reward?.reward_type||"bundle",items=reward?.menu_items||[];
+ const benefit=type==="fixed_discount"?"Potongan langsung "+money(Number(reward.discount_amount)||0)+" dari total pesanan.":type==="percent_discount"?"Potongan "+Number(reward.discount_percent||0)+"% dari total menu.":type==="free_menu"?"Gratis 1 menu: "+(items.map(x=>x.name).join(", ")||"menu pilihan")+". Menu otomatis ditambahkan.":"Gratis bundling: "+(items.map(x=>x.name+" ×"+Number(x.quantity||1)).join(" + ")||"menu pilihan")+". Menu otomatis ditambahkan.";
+ return pointRewardConditionSummary(reward)+" "+benefit;
 }
 function openVoucherPicker(){
  const host=$("#voucher-picker-options");if(!host)return;
  const count=cart.reduce((n,x)=>n+x.quantity,0),minimum=Math.max(1,Number(voucherState?.min_items)||3),buy2=getBuy2Deal();
  const choices=[];
- pointVoucherList.filter(v=>v.status==="available"&&new Date(v.expires_at).getTime()>=Date.now()).forEach(v=>{choices.push('<button type="button" class="checkout-button" data-choose-point-voucher="'+escapeHtml(v.voucher_code)+'"><b>🎁 '+escapeHtml(v.reward_snapshot?.name||"Hadiah PAOYIN Poin")+'</b><small>'+escapeHtml(pointRewardSummary(v.reward_snapshot))+' Kode: '+escapeHtml(v.voucher_code)+'</small></button>')});
+ pointVoucherList.filter(v=>v.status==="available"&&new Date(v.expires_at).getTime()>=Date.now()).forEach(v=>{const status=pointRewardConditionStatus(v.reward_snapshot);choices.push('<button type="button" class="checkout-button" data-choose-point-voucher="'+escapeHtml(v.voucher_code)+'" '+(status.ready?'':'disabled')+'><b>🎁 '+escapeHtml(v.reward_snapshot?.name||"Hadiah PAOYIN Poin")+'</b><small>'+escapeHtml(pointRewardSummary(v.reward_snapshot))+' '+(status.ready?'Syarat terpenuhi.':status.message)+' Kode: '+escapeHtml(v.voucher_code)+'</small></button>')});
  if(voucherState?.status==="available"&&voucherState?.promo_name?.trim()){
   const ready=count>=minimum;
   choices.push('<button type="button" class="checkout-button" data-choose-voucher="buy3" '+(ready?'':'disabled')+'><b>🎁 '+escapeHtml(voucherState.promo_name)+'</b><small>'+(ready?('Menu '+escapeHtml(voucherState.reward_product_name||'pilihan')+' gratis akan otomatis masuk keranjang.'):'Tambah '+(minimum-count)+' item berbayar lagi.')+'</small></button>');
