@@ -333,7 +333,22 @@ document.querySelectorAll("[data-online-fulfillment]").forEach(b=>b.addEventList
 document.querySelectorAll("[data-fulfillment-start]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.fulfillmentStart)));
 
 
-let currentSession=null,currentUser=null,customerOrdersTimer=null,savedCustomerProfile=null;
+let currentSession=null,currentUser=null,customerOrdersTimer=null,savedCustomerProfile=null,savedCustomerAddresses=[],editingCustomerAddressId=null;
+async function loadCustomerAddresses(){
+ if(!currentUser)return;
+ const userId=currentUser.id;
+ const {data,error}=await client.from("paoyin_customer_addresses").select("id,label,address_text,is_primary,created_at").eq("user_id",userId).order("is_primary",{ascending:false}).order("created_at",{ascending:true});
+ if(error)throw error;
+ if(!currentUser||currentUser.id!==userId)return;
+ savedCustomerAddresses=data||[];
+ renderCustomerAddresses();
+ const primary=savedCustomerAddresses.find(item=>item.is_primary)||savedCustomerAddresses[0];
+ const select=$("#checkout-saved-address");
+ if(select){
+  select.innerHTML='<option value="">Pilih alamat tersimpan…</option>'+savedCustomerAddresses.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.label)+(item.is_primary?' · Alamat utama':'')+'</option>').join("");
+  if(primary){select.value=primary.id;const field=$('#checkout-form [name="delivery_address"]');if(field)field.value=primary.address_text}
+ }
+}
 async function loadCustomerProfile(){
  if(!currentUser)return;
  const userId=currentUser.id;
@@ -343,12 +358,71 @@ async function loadCustomerProfile(){
   if(!currentUser||currentUser.id!==userId)return;
   savedCustomerProfile=data||null;
   const form=$("#checkout-form");
-  if(!form)return;
-  const name=form.elements.namedItem("customer_name"),phone=form.elements.namedItem("customer_phone"),address=form.elements.namedItem("delivery_address");
-  if(data?.customer_name&&name)name.value=data.customer_name;
-  if(data?.customer_phone&&phone)phone.value=data.customer_phone;
-  if(data?.saved_delivery_address&&address)address.value=data.saved_delivery_address;
- }catch(error){console.warn("Profil customer PAOYIN belum dapat dimuat",error)}
+  if(form){
+   const name=form.elements.namedItem("customer_name"),phone=form.elements.namedItem("customer_phone"),address=form.elements.namedItem("delivery_address");
+   if(data?.customer_name&&name)name.value=data.customer_name;
+   if(data?.customer_phone&&phone)phone.value=data.customer_phone;
+   if(data?.saved_delivery_address&&address&&!savedCustomerAddresses.length)address.value=data.saved_delivery_address;
+  }
+  await loadCustomerAddresses();
+ }catch(error){console.warn("Profil atau alamat customer PAOYIN belum dapat dimuat",error)}
+}
+function renderCustomerAddresses(){
+ const host=$("#customer-address-list");if(!host)return;
+ if(!savedCustomerAddresses.length){host.innerHTML='<p class="account-muted">Belum ada alamat tersimpan. Tambahkan alamat rumah, kantor, atau alamat lainnya.</p>';return}
+ host.innerHTML=savedCustomerAddresses.map(item=>'<article class="saved-address-card"><div class="saved-address-head"><b>'+escapeHtml(item.label)+'</b>'+(item.is_primary?'<span>ALAMAT UTAMA</span>':'')+'</div><p>'+escapeHtml(item.address_text).replace(/\n/g,"<br>")+'</p><div class="saved-address-actions">'+(!item.is_primary?'<button type="button" data-address-primary="'+escapeHtml(item.id)+'">Jadikan utama</button>':'')+'<button type="button" data-address-edit="'+escapeHtml(item.id)+'">Edit</button><button type="button" data-address-delete="'+escapeHtml(item.id)+'" aria-label="Hapus alamat">Hapus</button></div></article>').join("");
+}
+function openCustomerAddressForm(item=null){
+ const form=$("#customer-address-form");if(!form)return;
+ editingCustomerAddressId=item?.id||null;form.hidden=false;
+ form.elements.namedItem("label").value=item?.label||"Rumah";
+ form.elements.namedItem("address_text").value=item?.address_text||"";
+ $("#customer-address-form-title").textContent=item?"Edit alamat":"Tambah alamat";
+ $("#customer-address-form-save").textContent=item?"Simpan perubahan":"Simpan alamat";
+ $("#customer-address-form-error").textContent="";
+ form.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function saveCustomerAddressForm(event){
+ event.preventDefault();if(!currentUser)return;
+ const form=event.currentTarget,button=$("#customer-address-form-save"),data=new FormData(form);
+ const label=String(data.get("label")||"").trim()||"Alamat",address_text=String(data.get("address_text")||"").trim();
+ if(address_text.length<5){$("#customer-address-form-error").textContent="Masukkan alamat yang lebih lengkap.";return}
+ button.disabled=true;button.textContent="Menyimpan…";$("#customer-address-form-error").textContent="";
+ try{
+  if(editingCustomerAddressId){
+   const {error}=await client.from("paoyin_customer_addresses").update({label,address_text,updated_at:new Date().toISOString()}).eq("id",editingCustomerAddressId).eq("user_id",currentUser.id);
+   if(error)throw error;
+  }else{
+   const hasPrimary=savedCustomerAddresses.some(item=>item.is_primary);
+   const {error}=await client.from("paoyin_customer_addresses").insert({user_id:currentUser.id,label,address_text,is_primary:!hasPrimary});
+   if(error)throw error;
+  }
+  form.hidden=true;form.reset();editingCustomerAddressId=null;
+  await loadCustomerAddresses();
+  const primary=savedCustomerAddresses.find(item=>item.is_primary);
+  if(primary)await client.from("paoyin_customer_profiles").upsert({user_id:currentUser.id,saved_delivery_address:primary.address_text,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ }catch(error){$("#customer-address-form-error").textContent=error.message||"Alamat belum berhasil disimpan."}
+ finally{button.disabled=false;button.textContent=editingCustomerAddressId?"Simpan perubahan":"Simpan alamat"}
+}
+async function setCustomerAddressPrimary(id){
+ if(!currentUser)return;
+ try{
+  const {error:clearError}=await client.from("paoyin_customer_addresses").update({is_primary:false,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("is_primary",true);
+  if(clearError)throw clearError;
+  const {error}=await client.from("paoyin_customer_addresses").update({is_primary:true,updated_at:new Date().toISOString()}).eq("id",id).eq("user_id",currentUser.id);
+  if(error)throw error;
+  await loadCustomerAddresses();
+  const primary=savedCustomerAddresses.find(item=>item.is_primary);
+  if(primary)await client.from("paoyin_customer_profiles").upsert({user_id:currentUser.id,saved_delivery_address:primary.address_text,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ }catch(error){alert(error.message||"Alamat utama belum berhasil diubah.");await loadCustomerAddresses()}
+}
+async function deleteCustomerAddress(id){
+ if(!currentUser||!window.confirm("Hapus alamat ini dari akunmu?"))return;
+ const wasPrimary=savedCustomerAddresses.some(item=>item.id===id&&item.is_primary);
+ const {error}=await client.from("paoyin_customer_addresses").delete().eq("id",id).eq("user_id",currentUser.id);
+ if(error){alert(error.message||"Alamat belum berhasil dihapus.");return}
+ await loadCustomerAddresses();
+ if(wasPrimary&&savedCustomerAddresses.length)await setCustomerAddressPrimary(savedCustomerAddresses[0].id);
 }
 async function saveCustomerProfile(order){
  if(!currentUser)return;
@@ -357,6 +431,15 @@ async function saveCustomerProfile(order){
  const {error}=await client.from("paoyin_customer_profiles").upsert(profile,{onConflict:"user_id"});
  if(error)throw error;
  savedCustomerProfile=profile;
+ if(order.fulfillment==="delivery"&&nextAddress){
+  const existing=savedCustomerAddresses.find(item=>item.address_text.trim()===nextAddress);
+  if(!existing){
+   const hasPrimary=savedCustomerAddresses.some(item=>item.is_primary);
+   const {error:addressError}=await client.from("paoyin_customer_addresses").insert({user_id:currentUser.id,label:"Alamat",address_text:nextAddress,is_primary:!hasPrimary});
+   if(addressError)console.warn("Alamat belum otomatis tersimpan",addressError);
+  }
+  await loadCustomerAddresses();
+ }
 }
 function renderAccount(){
  const button=$("#account-open");
@@ -369,7 +452,7 @@ function renderAccount(){
   if(validAvatar){if(avatar.src!==avatarUrl)avatar.src=avatarUrl;avatar.onerror=()=>{avatar.hidden=true;fallback.hidden=false}}
   else avatar.removeAttribute("src");
  }
- if(label)label.textContent=currentUser?"Pesanan Saya":"Masuk";
+ if(label)label.textContent=currentUser?"Akun":"Masuk";
  if(button)button.setAttribute("aria-label",currentUser?"Buka Pesanan Saya":"Masuk dengan Google");
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
@@ -525,7 +608,7 @@ async function initCustomerAuth(){
  client.auth.onAuthStateChange((event,session)=>{
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
-  if(currentUser){loadCustomerOrders();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}
+  if(currentUser){loadCustomerOrders();loadCustomerProfile();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}
   else if(event==="SIGNED_OUT")loadCustomerOrders();
  });
 }
@@ -548,6 +631,19 @@ $("#account-close").addEventListener("click",()=>{
  if(customerOrdersTimer){window.clearInterval(customerOrdersTimer);customerOrdersTimer=null}
 });
 $("#google-login").addEventListener("click",signInWithGoogle);
+$("#customer-address-add")?.addEventListener("click",()=>openCustomerAddressForm());
+$("#customer-address-form")?.addEventListener("submit",saveCustomerAddressForm);
+$("#customer-address-form-cancel")?.addEventListener("click",()=>{const form=$("#customer-address-form");form.hidden=true;form.reset();editingCustomerAddressId=null});
+$("#customer-address-list")?.addEventListener("click",event=>{
+ const primary=event.target.closest("[data-address-primary]"),edit=event.target.closest("[data-address-edit]"),remove=event.target.closest("[data-address-delete]");
+ if(primary)setCustomerAddressPrimary(primary.dataset.addressPrimary);
+ if(edit)openCustomerAddressForm(savedCustomerAddresses.find(item=>item.id===edit.dataset.addressEdit));
+ if(remove)deleteCustomerAddress(remove.dataset.addressDelete);
+});
+$("#checkout-saved-address")?.addEventListener("change",event=>{
+ const item=savedCustomerAddresses.find(address=>address.id===event.target.value);
+ if(item){const field=$('#checkout-form [name="delivery_address"]');if(field)field.value=item.address_text}
+});
 $("#account-signout").addEventListener("click",async()=>{
  const {error}=await client.auth.signOut();
  if(error)$("#account-error").textContent="Belum berhasil keluar. Coba lagi.";
