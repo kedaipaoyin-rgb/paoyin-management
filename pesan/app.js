@@ -117,7 +117,7 @@ function renderCart(){
  const buy2=getBuy2Deal(),buy3Ready=voucherState?.status==="available"&&itemCount>=Math.max(1,Number(voucherState?.min_items)||3);
  if(selectedVoucherKey==="buy3"&&!buy3Ready)selectedVoucherKey=null;
  if(selectedVoucherKey==="buy2_fixed"&&(!buy2PromoActive()||buy2.count<2||buy2.discount<=0))selectedVoucherKey=null;
- if(selectedVoucherKey!=="buy3"&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
+ if(selectedVoucherKey!=="buy3"&&!selectedPointVoucherCode&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
  const discount=selectedVoucherKey==="buy2_fixed"?buy2.discount:0,total=normalTotal-discount;
  const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0;$("#cart-dock-count").textContent=itemCount+" item"+(itemCount===1?"":"");$("#cart-dock-total").textContent=money(total);}
  const menuCartCount=$("#menu-cart-count");if(menuCartCount)menuCartCount.textContent=String(itemCount);
