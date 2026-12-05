@@ -439,6 +439,11 @@ async function saveCustomerProfile(order){
    if(addressError)console.warn("Alamat belum otomatis tersimpan",addressError);
   }
   await loadCustomerAddresses();
+  const primary=savedCustomerAddresses.find(item=>item.is_primary);
+  if(primary){
+   const {error:syncError}=await client.from("paoyin_customer_profiles").upsert({user_id:currentUser.id,customer_name:order.customer_name,customer_phone:order.customer_phone,saved_delivery_address:primary.address_text,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+   if(!syncError)savedCustomerProfile={...profile,saved_delivery_address:primary.address_text};
+  }
  }
 }
 function renderAccount(){
