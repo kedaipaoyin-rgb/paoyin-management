@@ -295,3 +295,15 @@ button:not(.nav):not(.mobile-nav-backdrop) svg{width:16px;height:16px;max-width:
 .table td button,.table td .btn{min-height:32px;padding:7px 10px;margin:2px}
 input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c9a500}
 @media(max-width:700px){.btn svg,.btn img{width:14px;height:14px;max-width:14px;max-height:14px;flex-basis:14px}button:not(.nav):not(.mobile-nav-backdrop) svg{width:15px;height:15px;max-width:15px;max-height:15px;flex-basis:15px}}
+
+/* Consistent form column alignment and label spacing */
+.entry-form{align-items:start;column-gap:14px;row-gap:9px}
+.entry-form>.form-field{width:100%;align-items:stretch}
+.entry-form>.form-field>label{display:block;width:100%;text-align:left;margin:0 0 2px;line-height:1.4}
+.entry-form>.form-field>.field{display:block;width:100%;max-width:100%;margin:4px 0 2px}
+.entry-form>.form-field>small{display:block;width:100%;text-align:left}
+.entry-form>.entry-submit{justify-self:center;text-align:center}
+.data-form label,.filter-row label{display:block;text-align:left;line-height:1.4}
+.data-form .field,.filter-row .field{display:block;width:100%;max-width:100%}
+.panel>h2,.card>h2{line-height:1.35}
+@media(max-width:700px){.entry-form{column-gap:9px;row-gap:8px}.entry-form>.form-field>label{font-size:10px}.entry-form>.entry-submit{justify-self:stretch}}
