@@ -658,7 +658,7 @@ async function deleteCancelledCustomerOrder(orderId){
  await loadCustomerOrders();
 }
 async function loadBuy2Promo(){
- try{const {data,error}=await client.from("paoyin_buy2_promo").select("*").eq("id",1).maybeSingle();if(error)throw error;buy2PromoState=data||null;renderCart()}
+ try{const {data,error}=await client.from("paoyin_buy2_promo").select("*").eq("id",1).maybeSingle();if(error)throw error;buy2PromoState=data||null;renderCart();renderCustomerVouchers()}
  catch(error){console.warn("Voucher Beli 2 belum dapat dimuat",error)}
 }
 function promoDateIsLive(promo){
@@ -708,7 +708,7 @@ async function initCustomerAuth(){
  if(error)console.warn("Sesi Paople belum dapat dibaca",error);
  currentSession=data?.session||null;currentUser=currentSession?.user||null;
  renderAccount();
- if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(true)}
+ if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(true)}else{loadWelcomeVoucher(true)}
  client.auth.onAuthStateChange((event,session)=>{
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
