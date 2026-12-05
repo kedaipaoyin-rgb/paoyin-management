@@ -995,13 +995,15 @@ async function loyalitas(){
  referral:{intro:'Setiap pelanggan memiliki kode ajak teman. Bonus baru diberikan setelah teman menyelesaikan transaksi pertamanya.',fields:[['referrer_points','Poin untuk pemberi kode','number'],['new_customer_points','Poin untuk teman baru','number']],hint:'Satu akun teman baru hanya boleh menghasilkan bonus referral satu kali.'},
  visits:{intro:'Bonus diberikan berdasarkan transaksi yang berstatus selesai dalam satu bulan kalender.',fields:[['completed_orders','Target transaksi selesai','number'],['points','Bonus poin','number']],hint:'Target dihitung ulang setiap awal bulan.'},
  loyal_customer:{intro:'Apresiasi tambahan saat pelanggan mencapai target transaksi selesai.',fields:[['completed_orders','Target transaksi selesai','number'],['points','Bonus poin','number']],hint:'Target awal berlaku sepanjang masa akun pelanggan; bisa diubah.'},
- manual:{intro:'Owner/Manager dapat memberi poin khusus dan wajib mencatat alasan pemberian.',fields:[],hint:'Jumlah poin ditentukan saat admin memberikan poin kepada pelanggan.'}
+ manual:{intro:'Owner/Manager dapat memberi poin khusus dan wajib mencatat alasan pemberian.',fields:[],hint:'Jumlah poin ditentukan saat admin memberikan poin kepada pelanggan.'},
+ member_tiers:{intro:'Tingkatan member dihitung dari total poin positif yang pernah dikumpulkan. Penukaran poin tidak menurunkan status.',fields:[],hint:'Atur nama dan batas minimal poin. Poin refund tidak dihitung sebagai poin baru.'}
  };
  host.innerHTML=(data||[]).map(p=>{
   const cfg=configs[p.program_key];if(!cfg)return '';
   const rules=p.rules||{};
   const fields=cfg.fields.map(([key,label,type])=>'<label>'+label+'</label><input class="field loyalty-rule" data-key="'+key+'" type="'+type+'" min="0" step="1" value="'+Number(key==='points'?p.points:(rules[key]??0))+'" required>').join('');
-  return '<section class="panel loyalty-card" data-program="'+esc(p.program_key)+'"><div class="section-head"><div><h2>'+esc(p.name)+'</h2><p class="muted">'+esc(p.description)+'</p></div><label class="check-row"><input class="loyalty-enabled" type="checkbox" '+(p.enabled?'checked':'')+'> Aktif</label></div><p>'+esc(cfg.intro)+'</p><div class="entry-form">'+fields+'</div><p class="muted">'+esc(cfg.hint)+'</p><div class="actions"><button class="btn dark" type="button" onclick="saveLoyaltyProgram(\''+esc(p.program_key)+'\')">Simpan Pengaturan</button></div></section>';
+  const tierFields=p.program_key==='member_tiers'?(rules.levels||[{name:'Okelah',min_points:0},{name:'Ciamik',min_points:100},{name:'Haujek',min_points:300}]).map((level,index)=>'<div class="loyalty-tier-row"><label>Nama Tingkat '+(index+1)+'</label><input class="field loyalty-tier-name" maxlength="30" value="'+esc(level.name)+'" required><label>Minimal total poin</label><input class="field loyalty-tier-min" type="number" min="0" step="1" value="'+Number(level.min_points)+'" required></div>').join(''):' ';
+  return '<section class="panel loyalty-card" data-program="'+esc(p.program_key)+'"><div class="section-head"><div><h2>'+esc(p.name)+'</h2><p class="muted">'+esc(p.description)+'</p></div><label class="check-row"><input class="loyalty-enabled" type="checkbox" '+(p.enabled?'checked':'')+'> Aktif</label></div><p>'+esc(cfg.intro)+'</p><div class="entry-form">'+fields+(tierFields||'')+'</div><p class="muted">'+esc(cfg.hint)+'</p><div class="actions"><button class="btn dark" type="button" onclick="saveLoyaltyProgram(\''+esc(p.program_key)+'\')">Simpan Pengaturan</button></div></section>';
  }).join('');
 }
 async function saveLoyaltyProgram(key){
@@ -1018,6 +1020,7 @@ async function saveLoyaltyProgram(key){
  if(key==='review'&&points<1)return alert('Poin per bintang minimal 1.');
  if(['visits','loyal_customer'].includes(key)&&(!Number.isInteger(rules.completed_orders)||rules.completed_orders<1))return alert('Target transaksi minimal 1.');
  if(key==='referral'&&(!Number.isInteger(rules.referrer_points)||!Number.isInteger(rules.new_customer_points)))return alert('Isi bonus untuk pemberi kode dan teman baru.');
+ if(key==='member_tiers'){const names=[...card.querySelectorAll('.loyalty-tier-name')].map(x=>x.value.trim());const mins=[...card.querySelectorAll('.loyalty-tier-min')].map(x=>Number(x.value));if(names.length!==3||names.some(x=>!x)||new Set(names.map(x=>x.toLowerCase())).size!==3||mins.some((x,i)=>!Number.isSafeInteger(x)||x<0||(i>0&&x<=mins[i-1])))return alert('Isi tiga nama tingkat yang berbeda dan batas poin yang terus meningkat.');rules.levels=names.map((name,i)=>({name,min_points:mins[i]}));}
  const {error}=await cloud.from('paoyin_loyalty_programs').update({enabled:card.querySelector('.loyalty-enabled').checked,points,rules,updated_at:new Date().toISOString()}).eq('program_key',key);
  if(error)return alert('Pengaturan gagal disimpan: '+error.message);
  alert('Pengaturan '+existing.name+' berhasil disimpan.');await loyalitas();
