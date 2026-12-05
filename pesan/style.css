@@ -1795,3 +1795,17 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .point-history-row small{display:block;color:#888;margin-top:3px}
 .point-history-row .is-plus{color:#25834a}.point-history-row .is-minus{color:#a33}
 @media(max-width:520px){.header-actions{gap:5px}.header-icon-only{width:36px;height:36px}.header-points-button{font-size:12px}.header-points-button span{font-size:18px}}
+
+/* Simplified customer header with hamburger menu */
+.site-header .header-actions{gap:12px}
+.header-menu-wrap{position:relative;display:flex;align-items:center}
+.header-menu-toggle{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#191916;cursor:pointer}
+.header-menu-toggle:hover{background:#f3eedc}
+.header-menu-toggle svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.header-menu-panel{position:absolute;z-index:1000;right:0;top:calc(100% + 12px);width:205px;padding:7px;background:#fff;border:1px solid #eee5ce;border-radius:15px;box-shadow:0 12px 32px #19191624}
+.header-menu-panel[hidden]{display:none}
+.header-menu-panel button{width:100%;display:flex;align-items:center;gap:10px;padding:12px;border:0;border-radius:10px;background:transparent;color:#191916;text-align:left;font:700 13px "DM Sans",sans-serif;cursor:pointer}
+.header-menu-panel button:hover{background:#fff7d5}
+.header-menu-panel button span{font-size:18px}
+.header-menu-panel button b{margin-left:auto;border-radius:20px;background:#FCDE0C;padding:3px 8px;font-size:11px}
+@media(max-width:520px){.site-header .header-actions{gap:8px}.header-menu-toggle{width:34px;height:34px}.header-menu-panel{top:calc(100% + 9px)}}
