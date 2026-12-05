@@ -321,7 +321,7 @@ $("#checkout-form").addEventListener("submit",e=>{
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
 
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
- pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,wa};
+ pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode:String(data.get("point_voucher_code")||"").trim(),wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><div class="copy-account-wrap"><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div></div>').join("");
  $("#payment-total").textContent=$("#checkout-total").textContent;
@@ -346,10 +346,10 @@ $("#payment-confirm").addEventListener("click",async()=>{
  button.disabled=true;button.textContent="Menyimpan pesanan…";
  $("#payment-error").textContent="";
  try{
-  const {data:result,error:rpcError}=await client.rpc("paoyin_place_order",{
+  const {data:result,error:rpcError}=await client.rpc("paoyin_place_order_with_point_voucher",{
    p_customer_name:order.customer_name,p_customer_phone:order.customer_phone,
    p_fulfillment:order.fulfillment,p_delivery_address:order.delivery_address,
-   p_customer_notes:order.customer_notes,p_items:order.items,p_use_voucher:!!order.useVoucher,p_promo_key:order.promoKey||null
+   p_customer_notes:order.customer_notes,p_items:order.items,p_use_voucher:!!order.useVoucher,p_promo_key:order.promoKey||null,p_point_voucher_code:order.pointVoucherCode||null
   });
   if(rpcError)throw rpcError;
   const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total??estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
