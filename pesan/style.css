@@ -1913,3 +1913,5 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .member-card-voucher{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:8px;padding:12px;border:1px solid #e7dfc8;border-radius:12px;background:#fff}.member-card-voucher b{font-size:11px}.member-card-voucher strong{font-size:14px;color:#80600e}.member-card-voucher small{font-size:9px;color:#777}.member-card-voucher small:last-child{grid-column:1/-1}
 .member-card-empty{margin:0;padding:12px;border-radius:11px;background:#f0eee8;color:#777;font-size:11px;line-height:1.6}
 @media(prefers-reduced-motion:reduce){.member-card-hero:after{animation:none}}
+
+.customer-referral-share{display:grid;gap:10px;margin:14px 0;padding:14px;border:1px solid var(--line,#e8e3dc);border-radius:14px;background:var(--surface,#fff)}.customer-referral-share>label{font-weight:700}.customer-referral-share small{line-height:1.5}
