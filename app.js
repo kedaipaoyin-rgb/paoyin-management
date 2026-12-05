@@ -983,6 +983,7 @@ async function savePointReward(event){
  f.reset();togglePointRewardFields('fixed_discount');togglePointRewardConditions('none');f.querySelector('[name="reward_id"]').value='';document.querySelector('#point-reward-submit').textContent='Simpan Hadiah sebagai Draft';document.querySelector('#point-reward-cancel').hidden=true;alert(editingId?'Perubahan draft hadiah berhasil disimpan.':'Hadiah PAOYIN Poin tersimpan sebagai Draft. Aktifkan saat siap ditampilkan.');loadPaoyinPointRewards();
 }
 
+// Member tier rewards are configurable from the Loyalty management page.
 async function loyalitas(){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML='<div class="panel"><h2>Loyalitas Pelanggan</h2><p class="muted">Hanya Owner dan Manager yang dapat mengelola program loyalitas.</p></div>';return}
  app.innerHTML=note('Atur cara pelanggan mendapatkan PAOYIN Poin. Program di sini terpisah dari penukaran hadiah PAOYIN Poin dan promo/voucher. Perubahan pengaturan tersimpan di database PAOYIN.')+'<div id="loyalty-program-list">Memuat program loyalitas…</div>';
