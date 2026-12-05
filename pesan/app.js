@@ -125,6 +125,30 @@ document.querySelectorAll('input[name="fulfillment"]').forEach(el=>el.addEventLi
 let publicPaymentInfo={};
 async function loadPublicPaymentInfo(){try{const {data,error}=await client.rpc("paoyin_public_payment_info");if(!error&&data)publicPaymentInfo=data}catch(e){console.warn("Info pembayaran belum tersedia",e)}}
 let pendingCheckout=null;
+$("#address-use-location")?.addEventListener("click",()=>{
+ const button=$("#address-use-location"),status=$("#address-location-status"),field=$('#checkout-form [name="delivery_address"]');
+ if(!navigator.geolocation){status.textContent="Perangkat ini tidak mendukung deteksi lokasi.";return}
+ button.disabled=true;button.textContent="Mencari lokasi…";status.textContent="Izinkan akses lokasi pada browser jika diminta.";
+ navigator.geolocation.getCurrentPosition(async position=>{
+  const lat=position.coords.latitude,lon=position.coords.longitude;
+  const mapUrl="https://www.google.com/maps?q="+lat+","+lon;
+  try{
+   const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=18&addressdetails=1",{headers:{"Accept":"application/json","Accept-Language":"id"}});
+   if(!response.ok)throw new Error("Alamat otomatis belum tersedia");
+   const result=await response.json();
+   const address=result.display_name||("Koordinat lokasi: "+lat.toFixed(6)+", "+lon.toFixed(6));
+   field.value=address+"\nPin lokasi: "+mapUrl;
+   status.textContent="Lokasi ditemukan. Periksa dan lengkapi alamat atau patokan sebelum memesan.";
+  }catch(error){
+   field.value="Lokasi saya: "+lat.toFixed(6)+", "+lon.toFixed(6)+"\nPin lokasi: "+mapUrl;
+   status.textContent="Pin lokasi berhasil diambil. Tambahkan nama jalan, nomor rumah, atau patokan agar kurir mudah menemukan alamat.";
+  }finally{button.disabled=false;button.textContent="⌖ Gunakan Lokasi Saya"}
+ },error=>{
+  const messages={1:"Izin lokasi ditolak. Aktifkan izin lokasi pada browser.",2:"Lokasi belum dapat ditemukan. Coba lagi di tempat terbuka.",3:"Deteksi lokasi terlalu lama. Silakan coba lagi."};
+  status.textContent=messages[error.code]||"Lokasi belum dapat diakses.";
+  button.disabled=false;button.textContent="⌖ Gunakan Lokasi Saya";
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+});
 $("#checkout-form").addEventListener("submit",e=>{
  e.preventDefault();
  const form=e.currentTarget,error=$("#form-error");
@@ -192,7 +216,31 @@ document.querySelectorAll("[data-online-fulfillment]").forEach(b=>b.addEventList
 document.querySelectorAll("[data-fulfillment-start]").forEach(b=>b.addEventListener("click",()=>selectFulfillmentAndOpenMenu(b.dataset.fulfillmentStart)));
 
 
-let currentSession=null,currentUser=null,customerOrdersTimer=null;
+let currentSession=null,currentUser=null,customerOrdersTimer=null,savedCustomerProfile=null;
+async function loadCustomerProfile(){
+ if(!currentUser)return;
+ const userId=currentUser.id;
+ try{
+  const {data,error}=await client.from("paoyin_customer_profiles").select("customer_name,customer_phone,saved_delivery_address").eq("user_id",userId).maybeSingle();
+  if(error)throw error;
+  if(!currentUser||currentUser.id!==userId)return;
+  savedCustomerProfile=data||null;
+  const form=$("#checkout-form");
+  if(!form)return;
+  const name=form.elements.namedItem("customer_name"),phone=form.elements.namedItem("customer_phone"),address=form.elements.namedItem("delivery_address");
+  if(data?.customer_name&&name)name.value=data.customer_name;
+  if(data?.customer_phone&&phone)phone.value=data.customer_phone;
+  if(data?.saved_delivery_address&&address)address.value=data.saved_delivery_address;
+ }catch(error){console.warn("Profil customer PAOYIN belum dapat dimuat",error)}
+}
+async function saveCustomerProfile(order){
+ if(!currentUser)return;
+ const nextAddress=order.fulfillment==="delivery"&&order.delivery_address.trim()?order.delivery_address.trim():(savedCustomerProfile?.saved_delivery_address||null);
+ const profile={user_id:currentUser.id,customer_name:order.customer_name,customer_phone:order.customer_phone,saved_delivery_address:nextAddress,updated_at:new Date().toISOString()};
+ const {error}=await client.from("paoyin_customer_profiles").upsert(profile,{onConflict:"user_id"});
+ if(error)throw error;
+ savedCustomerProfile=profile;
+}
 function renderAccount(){
  const button=$("#account-open");
  const avatar=$("#account-avatar"),fallback=$("#account-avatar-fallback"),label=$("#account-button-label");
