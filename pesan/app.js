@@ -33,7 +33,7 @@ function selectedUnitPrice(product,selected){
  (product.variations||[]).forEach(group=>{const choice=(group.options||[]).find(o=>o.name===selected?.[group.name]);if(choice)price+=Number(choice.price)||0});
  return price;
 }
-function saveCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart.map(x=>({id:x.id,quantity:x.quantity,options:x.options||{}}))))}catch(e){console.warn("Keranjang belum dapat disimpan",e)}}
+function saveCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart.filter(x=>!x.isVoucherReward).map(x=>({id:x.id,quantity:x.quantity,options:x.options||{}}))))}catch(e){console.warn("Keranjang belum dapat disimpan",e)}}
 function restoreCart(){
  try{const saved=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"[]");if(!Array.isArray(saved))return;
  cart=saved.map(item=>{const p=products.find(x=>x.id===item.id);if(!p)return null;const options=item.options||{};return {...p,options,unitPrice:selectedUnitPrice(p,options),lineKey:p.id+JSON.stringify(options),quantity:Math.max(1,Math.min(20,Number(item.quantity)||1))}}).filter(Boolean);renderCart();
@@ -79,7 +79,8 @@ function openVoucherPicker(){
  const dialog=$("#voucher-picker-dialog");if(dialog&&!dialog.open)dialog.showModal();
 }
 function renderCart(){
- const itemCount=cart.reduce((n,x)=>n+x.quantity,0),normalTotal=cart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ const paidCart=cart.filter(x=>!x.isVoucherReward),itemCount=paidCart.reduce((n,x)=>n+x.quantity,0),normalTotal=paidCart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
+ if(selectedVoucherKey!=="buy3"&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
  const buy2=getBuy2Deal(),buy3Ready=voucherState?.status==="available"&&itemCount>=Math.max(1,Number(voucherState?.min_items)||3);
  if(selectedVoucherKey==="buy3"&&!buy3Ready)selectedVoucherKey=null;
  if(selectedVoucherKey==="buy2_fixed"&&(!buy2PromoActive()||buy2.count<2||buy2.discount<=0))selectedVoucherKey=null;
@@ -90,7 +91,7 @@ function renderCart(){
  const voucherLabel=selectedVoucherKey==="buy3"?(voucherState?.promo_name||"Voucher dipakai")+" dipakai":selectedVoucherKey==="buy2_fixed"?(buy2PromoState?.promo_name||"Voucher dipakai")+" dipakai — hemat "+money(discount):"";
  const promoNote=selectedVoucherKey?'<div class="cart-promo-note"><b>✓ '+escapeHtml(voucherLabel)+'</b><span>Hanya satu voucher dapat dipakai dalam satu pesanan.</span><button type="button" class="account-signout" id="clear-cart-voucher">Hapus voucher</button></div>':'';
  const voucherButton=cart.length?'<button type="button" class="checkout-button" id="open-cart-vouchers">🎟️ '+(selectedVoucherKey?'Ganti Voucher':'Pakai Voucher')+'</button>':'';
- $("#cart-items").innerHTML=(cart.length?cart.map(x=>'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>')+voucherButton+promoNote;
+ $("#cart-items").innerHTML=(cart.length?cart.map(x=>x.isVoucherReward?'<div class="cart-row cart-voucher-reward"><div><b>'+escapeHtml(x.name)+' <small>🎁 GRATIS</small></b><small>Hadiah dari voucher PAOYIN</small></div><strong>Rp0</strong></div>':'<div class="cart-row"><div><b>'+escapeHtml(x.name)+'</b><small>'+money(x.unitPrice??x.price)+' / item'+(Object.keys(x.options||{}).length?' · '+escapeHtml(Object.entries(x.options).map(([k,v])=>k+': '+v).join(', ')):'')+'</small></div><div class="quantity"><button data-minus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Kurangi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span>'+x.quantity+'</span><button data-plus="'+escapeHtml(x.lineKey||x.id)+'" aria-label="Tambah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>').join(""):'<p class="empty-cart">Keranjangmu masih kosong.</p>')+voucherButton+promoNote;
  if(products.length)saveCart();
 }
 function addConfiguredProduct(product,options={}){
@@ -121,7 +122,7 @@ async function loadMenu(){
 document.addEventListener("click",async e=>{
  const voucherOpen=e.target.closest("#open-cart-vouchers");if(voucherOpen){openVoucherPicker();return}
  const voucherClear=e.target.closest("#clear-cart-voucher");if(voucherClear){selectedVoucherKey=null;renderCart();return}
- const voucherChoice=e.target.closest("[data-choose-voucher]");if(voucherChoice){const key=voucherChoice.dataset.chooseVoucher;selectedVoucherKey=key==="none"?null:key;$("#voucher-picker-dialog")?.close();renderCart();return}
+ const voucherChoice=e.target.closest("[data-choose-voucher]");if(voucherChoice){const key=voucherChoice.dataset.chooseVoucher;selectedVoucherKey=key==="none"?null:key;cart=cart.filter(x=>!x.isVoucherReward);if(selectedVoucherKey==="buy3"){const reward=products.find(p=>p.id===voucherState?.reward_product_id);if(reward){const options={};(reward.variations||[]).forEach(g=>{if(g.options?.length)options[g.name]=g.options[0].name});cart.push({...reward,options,unitPrice:0,price:0,quantity:1,lineKey:"voucher-reward-"+reward.id,isVoucherReward:true})}}$("#voucher-picker-dialog")?.close();renderCart();return}
 
  const storeToggle=e.target.closest("#header-store-status");
  const storeWrap=e.target.closest(".header-store-wrap");
@@ -319,7 +320,7 @@ $("#checkout-form").addEventListener("submit",e=>{
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
  if(useVoucher)cartSnapshot.push({id:voucherState.reward_product_id||"PYN-MX5VJSYR-0jb3",name:(voucherState.reward_product_name||"Es Kopi Susu")+" (GRATIS)",price:0,unitPrice:0,quantity:1,options:{Gula:"Less Sugar",Es:"Normal"}});
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
- pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,wa};
+ pendingCheckout={customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><div class="copy-account-wrap"><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div></div>').join("");
  $("#payment-total").textContent=$("#checkout-total").textContent;
