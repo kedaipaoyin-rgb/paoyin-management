@@ -250,3 +250,7 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 button[aria-label="Edit"],button[aria-label="Hapus"],button[aria-label="Hapus pesanan"],button[aria-label="Hapus Pesanan"]{display:inline-flex;align-items:center;justify-content:center;gap:0;min-width:34px;min-height:34px;padding:7px;font-size:0;line-height:1}
 button[aria-label="Edit"] svg,button[aria-label="Hapus"] svg,button[aria-label="Hapus pesanan"] svg,button[aria-label="Hapus Pesanan"] svg{display:block;flex:0 0 16px}
 button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible,button[aria-label="Hapus pesanan"]:focus-visible,button[aria-label="Hapus Pesanan"]:focus-visible{outline:2px solid #191916;outline-offset:2px}
+
+/* Owner birthday correction panel */
+.birthday-correction-fields{display:grid;grid-template-columns:90px minmax(125px,1fr);gap:7px;min-width:220px}.birthday-correction-fields .field{margin:0;padding:8px;font-size:12px}.birthday-correction-save{white-space:nowrap}.birthday-correction-fields select{min-width:0}
+@media(max-width:600px){.birthday-correction-fields{grid-template-columns:78px minmax(110px,1fr);min-width:200px}.birthday-correction-save{font-size:11px;padding:9px 10px}}
