@@ -681,6 +681,19 @@ function renderCustomerVouchers(){
  }
  host.innerHTML=cards.length?cards.join(""):'<p class="account-muted">Belum ada voucher untuk akunmu saat ini.</p>';
 }
+
+async function loadCustomerPointVouchers(){
+ const host=$('#customer-vouchers');if(!host||!currentUser)return;
+ const {data,error}=await client.from('paoyin_point_redemptions').select('voucher_code,reward_snapshot,points_spent,status,created_at,expires_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
+ if(error){console.warn('Voucher hasil penukaran poin belum dapat dimuat',error);return}
+ const cards=(data||[]).map(v=>{
+  const expired=v.status==='expired'||new Date(v.expires_at).getTime()<Date.now(),used=v.status==='used';
+  const status=used?'Sudah digunakan':expired?'Kedaluwarsa':'Tersedia';
+  return '<article class="customer-voucher-card"><div class="customer-voucher-head"><b>🎁 '+escapeHtml(v.reward_snapshot?.name||'Hadiah PAOYIN')+'</b><span class="'+(used||expired?'is-used':'is-available')+'">'+status+'</span></div><p>'+((v.reward_snapshot?.menu_items||[]).map(x=>escapeHtml(x.name)).join(' + '))+'</p><p><b>Kode: '+escapeHtml(v.voucher_code)+'</b></p><small>Berlaku sampai '+new Date(v.expires_at).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'</small></article>';
+ }).join('');
+ if(cards)host.innerHTML+='<h3>Hadiah dari PAOYIN Poin</h3>'+cards;
+}
+
 async function loadWelcomeVoucher(showPopup=true){
  try{
   const {data:promo,error:promoError}=await client.from("paoyin_promo_settings").select("*").eq("id",1).maybeSingle();
@@ -727,7 +740,7 @@ async function redeemCustomerPoints(rewardId){
  const button=$('[data-point-redeem="'+rewardId+'"]');if(button){button.disabled=true;button.textContent='Memproses…'}
  const {data,error}=await client.rpc('paoyin_redeem_points',{p_reward_id:rewardId});
  if(error){if(button){button.disabled=false;button.textContent='Tukar Poin'}alert(error.message||'Penukaran poin gagal.');return}
- await loadCustomerPoints();
+ await loadCustomerPoints();await loadCustomerPointVouchers();
  alert('Berhasil ditukar! Kode voucher: '+data.voucher_code+'. Berlaku sampai '+new Date(data.expires_at).toLocaleDateString('id-ID')+'. Simpan kode ini untuk ditunjukkan ke kasir PAOYIN.');
 }
 
@@ -740,8 +753,7 @@ async function initCustomerAuth(){
  client.auth.onAuthStateChange((event,session)=>{
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
-  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}else if(event==="SIGNED_OUT")loadCustomerPoints()
-  else if(event==="SIGNED_OUT")loadCustomerOrders();
+  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}else if(event==="SIGNED_OUT"){loadCustomerPoints();loadCustomerOrders()}
  });
 }
 async function signInWithGoogle(){
@@ -752,8 +764,8 @@ async function signInWithGoogle(){
 }
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
 $("#voucher-dialog-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
-$("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
-$("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
+$("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
+$("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
 
 $("#header-points-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(e){console.warn(e)}}if(!currentUser){$("#point-login").hidden=false}else{$("#point-login").hidden=true;await loadCustomerPoints()}$("#point-dialog").showModal()});
 $("#point-dialog-close")?.addEventListener("click",()=>$("#point-dialog").close());
