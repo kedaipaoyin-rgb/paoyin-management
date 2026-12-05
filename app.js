@@ -1021,6 +1021,41 @@ async function loyalitas(){
   form.reset();
   alert('Berhasil! '+Number(result?.awarded||points).toLocaleString('id-ID')+' poin ditambahkan. Saldo terbaru: '+Number(result?.balance||0).toLocaleString('id-ID')+' poin.');
  });
+ });
+ if(String(cloudMember?.role||'').toLowerCase()==='owner'){
+  app.insertAdjacentHTML('beforeend','<section class="panel" id="birthday-correction-panel"><div class="section-head"><h2>Koreksi Ulang Tahun Pelanggan</h2><p class="muted">Khusus Owner. Pelanggan tidak dapat mengubah tanggal yang sudah disimpan; koreksi di sini akan mengganti tanggal resmi di akun pelanggan.</p></div><input class="field" id="birthday-correction-search" type="search" placeholder="Cari nama atau nomor HP pelanggan"><div id="birthday-correction-list">Memuat data ulang tahun…</div></section>');
+  const birthdayHost=document.querySelector('#birthday-correction-list');
+  const birthdaySearch=document.querySelector('#birthday-correction-search');
+  let birthdayRows=[];
+  const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const renderBirthdayRows=()=>{
+   const term=String(birthdaySearch?.value||'').trim().toLowerCase();
+   const rows=birthdayRows.filter(row=>(String(row.customer_name||'')+' '+String(row.customer_phone||'')+' '+String(row.user_id||'')).toLowerCase().includes(term));
+   if(!rows.length){birthdayHost.innerHTML='<p class="empty">'+(birthdayRows.length?'Tidak ada pelanggan yang cocok dengan pencarian.':'Belum ada pelanggan yang menyimpan tanggal ulang tahun.')+'</p>';return}
+   birthdayHost.innerHTML='<div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan</th><th>Ulang tahun tersimpan</th><th>Koreksi tanggal</th><th>Aksi</th></tr></thead><tbody>'+rows.map(row=>'<tr data-user-id="'+esc(row.user_id)+'"><td><strong>'+esc(row.customer_name||'Pelanggan')+'</strong><br><small>'+esc(row.customer_phone||String(row.user_id).slice(0,8))+'</small></td><td>'+Number(row.birthday_day)+' '+monthNames[Number(row.birthday_month)-1]+'</td><td><div class="birthday-correction-fields"><select class="field birthday-correction-day" aria-label="Tanggal ulang tahun">'+Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'" '+(Number(row.birthday_day)===i+1?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select><select class="field birthday-correction-month" aria-label="Bulan ulang tahun">'+monthNames.map((m,i)=>'<option value="'+(i+1)+'" '+(Number(row.birthday_month)===i+1?'selected':'')+'>'+m+'</option>').join('')+'</select></div></td><td><button class="btn dark birthday-correction-save" type="button">Simpan koreksi</button></td></tr>').join('')+'</tbody></table></div>';
+  };
+  const loadBirthdayRows=async()=>{
+   birthdayHost.textContent='Memuat data ulang tahun…';
+   const {data,error}=await cloud.rpc('paoyin_admin_list_customer_birthdays');
+   if(error){birthdayHost.innerHTML='<p class="muted">Data ulang tahun gagal dimuat: '+esc(error.message)+'</p>';return}
+   birthdayRows=data||[];renderBirthdayRows();
+  };
+  birthdaySearch?.addEventListener('input',renderBirthdayRows);
+  birthdayHost?.addEventListener('click',async event=>{
+   const button=event.target.closest('.birthday-correction-save');if(!button)return;
+   const row=button.closest('tr'),userId=row?.dataset.userId,month=Number(row?.querySelector('.birthday-correction-month')?.value),day=Number(row?.querySelector('.birthday-correction-day')?.value);
+   if(!userId||!month||!day)return alert('Periksa tanggal ulang tahun.');
+   const date=new Date(2000,month-1,day);if(date.getMonth()!==month-1||date.getDate()!==day)return alert('Tanggal tersebut tidak valid untuk bulan yang dipilih.');
+   const customer=birthdayRows.find(item=>item.user_id===userId);
+   if(!confirm('Koreksi tanggal ulang tahun '+(customer?.customer_name||'pelanggan ini')+' menjadi '+day+' '+monthNames[month-1]+'?'))return;
+   button.disabled=true;button.textContent='Menyimpan…';
+   const {error}=await cloud.rpc('paoyin_admin_correct_customer_birthday',{p_user_id:userId,p_birthday_month:month,p_birthday_day:day});
+   if(error){button.disabled=false;button.textContent='Simpan koreksi';return alert('Koreksi belum berhasil: '+error.message)}
+   alert('Tanggal ulang tahun pelanggan berhasil dikoreksi.');
+   await loadBirthdayRows();
+  });
+  await loadBirthdayRows();
+ }
 }
 async function saveLoyaltyProgram(key){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Akses tidak diizinkan.');
