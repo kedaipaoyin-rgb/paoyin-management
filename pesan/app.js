@@ -352,7 +352,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
    p_customer_notes:order.customer_notes,p_items:order.items,p_use_voucher:!!order.useVoucher,p_promo_key:order.promoKey||null,p_point_voucher_code:order.pointVoucherCode||null
   });
   if(rpcError)throw rpcError;
-  const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(result.total??estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
+  const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,(order.pointVoucherCode?"Voucher hadiah PAOYIN Poin: "+order.pointVoucherCode:""),"Total: "+money(result.total??estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
   const confirmedWaUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(confirmedWaMessage);
   if(waWindow)waWindow.location.href=confirmedWaUrl;
   if(order.useVoucher){voucherState={...(voucherState||{}),status:"used"};selectedVoucherKey=null;renderCart();renderCustomerVouchers()}else if(order.promoKey){selectedVoucherKey=null;renderCart()}
@@ -683,7 +683,7 @@ function renderCustomerVouchers(){
 }
 
 async function loadCustomerPointVouchers(){
- const host=$('#customer-vouchers');if(!host||!currentUser)return;
+ const host=$('#customer-vouchers');if(!host||!currentUser)return;renderCustomerVouchers();
  const {data,error}=await client.from('paoyin_point_redemptions').select('voucher_code,reward_snapshot,points_spent,status,created_at,expires_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
  if(error){console.warn('Voucher hasil penukaran poin belum dapat dimuat',error);return}
  const cards=(data||[]).map(v=>{
