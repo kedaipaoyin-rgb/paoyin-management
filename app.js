@@ -1007,6 +1007,20 @@ async function loyalitas(){
   const tierFields=p.program_key==='member_tiers'?(rules.levels||tierDefaults).map((level,index)=>{const reward=level.rewards||{};return '<div class="loyalty-tier-row"><h3>Tingkat '+(index+1)+'</h3><label>Nama Tingkat</label><input class="field loyalty-tier-name" maxlength="30" value="'+esc(level.name)+'" required><label>Minimal total poin</label><input class="field loyalty-tier-min" type="number" min="0" step="1" value="'+Number(level.min_points)+'" required><label>Bonus poin saat naik tingkat</label><input class="field loyalty-tier-upgrade" type="number" min="0" step="1" value="'+Number(reward.upgrade_points||0)+'" required><label><input class="loyalty-tier-voucher-enabled" type="checkbox" '+(reward.monthly_voucher_enabled?'checked':'')+'> Voucher diskon bulanan aktif</label><label>Nominal voucher bulanan (Rp)</label><input class="field loyalty-tier-voucher" type="number" min="0" step="1" value="'+Number(reward.monthly_voucher||0)+'" required><label><input class="loyalty-tier-birthday" type="checkbox" '+(reward.birthday_free_menu?'checked':'')+'> Gratis 1 menu pilihan saat ulang tahun</label><label><input class="loyalty-tier-exclusive" type="checkbox" '+(reward.exclusive_promo?'checked':'')+'> Akses promo khusus member</label></div>'}).join(''):' ';
   return '<section class="panel loyalty-card" data-program="'+esc(p.program_key)+'"><div class="section-head"><div><h2>'+esc(p.name)+'</h2><p class="muted">'+esc(p.description)+'</p></div><label class="check-row"><input class="loyalty-enabled" type="checkbox" '+(p.enabled?'checked':'')+'> Aktif</label></div><p>'+esc(cfg.intro)+'</p><div class="entry-form">'+fields+(tierFields||'')+'</div><p class="muted">'+esc(cfg.hint)+'</p><div class="actions"><button class="btn dark" type="button" onclick="saveLoyaltyProgram(\''+esc(p.program_key)+'\')">Simpan Pengaturan</button></div></section>';
  }).join('');
+ host.insertAdjacentHTML('afterend','<section class="panel"><h2>Beri Poin Manual</h2><p class="muted">Khusus Owner dan Manager. Poin langsung masuk ke saldo pelanggan dan tercatat di riwayat dengan alasan pemberian.</p><form id="manual-loyalty-points-form" class="entry-form"><label>Email akun pelanggan</label><input class="field" name="customer_email" type="email" autocomplete="email" placeholder="email pelanggan" required><label>Jumlah poin</label><input class="field" name="points" type="number" min="1" max="100000" step="1" placeholder="Contoh: 10" required><label>Alasan pemberian</label><textarea class="field" name="reason" rows="2" minlength="3" maxlength="300" placeholder="Contoh: Kompensasi keterlambatan pesanan" required></textarea><button class="btn dark" type="submit">Berikan Poin</button></form></section>');
+ document.querySelector('#manual-loyalty-points-form')?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Akses tidak diizinkan.');
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),data=new FormData(form);
+  const customer_email=String(data.get('customer_email')||'').trim(),points=Number(data.get('points')),reason=String(data.get('reason')||'').trim();
+  if(!customer_email||!Number.isSafeInteger(points)||points<1||points>100000||reason.length<3)return alert('Periksa email, jumlah poin, dan alasan pemberian.');
+  button.disabled=true;button.textContent='Memproses…';
+  const {data:result,error}=await cloud.rpc('paoyin_admin_adjust_loyalty_points',{p_customer_email:customer_email,p_points:points,p_reason:reason});
+  button.disabled=false;button.textContent='Berikan Poin';
+  if(error)return alert('Poin belum diberikan: '+error.message);
+  form.reset();
+  alert('Berhasil! '+Number(result?.awarded||points).toLocaleString('id-ID')+' poin ditambahkan. Saldo terbaru: '+Number(result?.balance||0).toLocaleString('id-ID')+' poin.');
+ });
 }
 async function saveLoyaltyProgram(key){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Akses tidak diizinkan.');
