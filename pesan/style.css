@@ -1929,3 +1929,8 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .customer-referral-actions .customer-referral-copy{border:1px solid #191916;border-radius:30px;background:#fffdf6;color:#191916;font:700 13px "DM Sans",sans-serif;cursor:pointer}
 .customer-referral-share small{display:block;line-height:1.5;margin:0}
 @media(max-width:380px){.customer-referral-actions{grid-template-columns:minmax(0,1.35fr) minmax(95px,.8fr);gap:7px}.customer-referral-actions button{font-size:11px;padding:9px 7px}}
+
+/* Pilihan tanggal dan bulan ulang tahun sejajar */
+#customer-birthday-form .customer-birthday-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+#customer-birthday-form .customer-birthday-fields label{display:block;min-width:0;margin:0}
+#customer-birthday-form .customer-birthday-fields select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #ddd7c7;border-radius:9px;background:#fff;font:500 12px "DM Sans";color:#191916}
