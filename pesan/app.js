@@ -452,8 +452,10 @@ async function loadCustomerAddresses(){
 }
 async function loadBirthdayReward(){
  const host=$("#birthday-reward-panel");if(!host||!currentUser)return;
- host.hidden=false;
  try{
+  await loadCustomerMemberTier();
+  if(customerMemberTier?.name!=="Haujek"){host.hidden=true;host.innerHTML="";birthdayClaim=null;selectedBirthdayVoucherCode="";return}
+  host.hidden=false;
   const {data,error}=await client.from("paoyin_haujek_birthday_claims").select("voucher_code,product_id,product_name,status,reward_year,created_at,used_at").eq("user_id",currentUser.id).order("reward_year",{ascending:false}).limit(2);
   if(error)throw error;
   birthdayClaim=(data||[]).find(x=>Number(x.reward_year)===new Date().getFullYear())||null;
@@ -464,7 +466,7 @@ async function loadBirthdayReward(){
    host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Menu pilihanmu: <strong>'+escapeHtml(birthdayClaim.product_name)+'</strong></p><p>Kode hadiah: <strong>'+escapeHtml(birthdayClaim.voucher_code)+'</strong></p><button type="button" class="checkout-button" id="birthday-use-reward">Gunakan hadiah di pesanan ini</button></div>';
    return;
   }
-  const options=products.filter(p=>p.active==="Aktif").map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' · '+money(p.price)+'</option>').join("");
+  const options=products.filter(p=>p.active==="Aktif").map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
   host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Pilih satu menu apa pun dari PAOYIN. Harga menu tidak dibatasi.</p><label for="birthday-reward-product">Menu pilihanmu</label><select id="birthday-reward-product" class="field"><option value="">Pilih menu…</option>'+options+'</select><button type="button" class="checkout-button" id="birthday-claim-reward" '+(options?'':'disabled')+'>Pilih menu hadiah</button><p id="birthday-reward-error" class="account-error" role="alert"></p></div>';
  }catch(error){host.innerHTML='<p class="account-muted">Hadiah ulang tahun belum dapat dimuat: '+escapeHtml(error.message||"Coba lagi nanti.")+'</p>'}
 }
