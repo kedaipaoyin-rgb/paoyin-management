@@ -113,7 +113,7 @@ function openVoucherPicker(){
 }
 function renderCart(){
  const paidCart=cart.filter(x=>!x.isVoucherReward),itemCount=paidCart.reduce((n,x)=>n+x.quantity,0),normalTotal=paidCart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
- if(selectedVoucherKey!=="buy3"&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
+ if(selectedVoucherKey!=="buy3"&&!selectedPointVoucherCode&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
  const buy2=getBuy2Deal(),buy3Ready=voucherState?.status==="available"&&itemCount>=Math.max(1,Number(voucherState?.min_items)||3);
  if(selectedVoucherKey==="buy3"&&!buy3Ready)selectedVoucherKey=null;
  if(selectedVoucherKey==="buy2_fixed"&&(!buy2PromoActive()||buy2.count<2||buy2.discount<=0))selectedVoucherKey=null;
@@ -155,9 +155,9 @@ async function loadMenu(){
 }
 document.addEventListener("click",async e=>{
  const voucherOpen=e.target.closest("#open-cart-vouchers");if(voucherOpen){openVoucherPicker();return}
- const pointClear=e.target.closest("#clear-point-voucher");if(pointClear){selectedPointVoucherCode="";const f=$('#checkout-form [name="point_voucher_code"]');if(f)f.value="";renderCart();return}
+ const pointClear=e.target.closest("#clear-point-voucher");if(pointClear){selectedPointVoucherCode="";cart=cart.filter(x=>!x.isVoucherReward);const f=$('#checkout-form [name="point_voucher_code"]');if(f)f.value="";renderCart();return}
  const voucherClear=e.target.closest("#clear-cart-voucher");if(voucherClear){selectedVoucherKey=null;renderCart();return}
- const pointChoice=e.target.closest("[data-choose-point-voucher]");if(pointChoice){selectedPointVoucherCode=pointChoice.dataset.choosePointVoucher;selectedVoucherKey=null;cart=cart.filter(x=>!x.isVoucherReward);const f=$('#checkout-form [name="point_voucher_code"]');if(f)f.value=selectedPointVoucherCode;$("#voucher-picker-dialog")?.close();renderCart();return}
+ const pointChoice=e.target.closest("[data-choose-point-voucher]");if(pointChoice){selectedPointVoucherCode=pointChoice.dataset.choosePointVoucher;selectedVoucherKey=null;cart=cart.filter(x=>!x.isVoucherReward);const selected=pointVoucherList.find(v=>v.voucher_code===selectedPointVoucherCode);const reward=selected?.reward_snapshot||{};if(["free_menu","bundle"].includes(reward.reward_type)){(reward.menu_items||[]).forEach((item,index)=>{const product=products.find(p=>String(p.id)===String(item.id));cart.push({...product,id:item.id||product?.id,name:item.name||product?.name||"Menu hadiah",price:0,unitPrice:0,quantity:Math.max(1,Number(item.quantity)||1),options:{},lineKey:"point-voucher-"+selectedPointVoucherCode+"-"+index,isVoucherReward:true})})}const f=$('#checkout-form [name="point_voucher_code"]');if(f)f.value=selectedPointVoucherCode;$("#voucher-picker-dialog")?.close();renderCart();return}
  const voucherChoice=e.target.closest("[data-choose-voucher]");if(voucherChoice){const key=voucherChoice.dataset.chooseVoucher;selectedPointVoucherCode="";const pf=$('#checkout-form [name="point_voucher_code"]');if(pf)pf.value="";selectedVoucherKey=key==="none"?null:key;cart=cart.filter(x=>!x.isVoucherReward);if(selectedVoucherKey==="buy3"){const reward=products.find(p=>p.id===voucherState?.reward_product_id);if(reward){const options={};(reward.variations||[]).forEach(g=>{if(g.options?.length)options[g.name]=g.options[0].name});cart.push({...reward,options,unitPrice:0,price:0,quantity:1,lineKey:"voucher-reward-"+reward.id,isVoucherReward:true})}}$("#voucher-picker-dialog")?.close();renderCart();return}
 
  const storeToggle=e.target.closest("#header-store-status");
