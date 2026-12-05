@@ -773,9 +773,8 @@ function closeHeaderMenu(){if(headerMenuPanel){headerMenuPanel.hidden=true;heade
 
 $("#header-voucher-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(error){console.warn("Sesi akun belum dapat diperiksa",error)}}closeHeaderMenu();renderCustomerVouchers();$("#customer-vouchers-dialog").showModal();if(currentUser){loadWelcomeVoucher(false);loadCustomerPointVouchers()}});
 
-$("#header-points-open")?.addEventListener("click",async()=>{if(!currentUser){try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(e){console.warn(e)}}if(!currentUser){$("#point-login").hidden=false}else{$("#point-login").hidden=true;await loadCustomerPoints()}closeHeaderMenu();$("#point-dialog").showModal()});
+$("#header-points-open")?.addEventListener("click",async()=>{try{const {data}=await client.auth.getSession();currentSession=data?.session||null;currentUser=currentSession?.user||null;renderAccount()}catch(e){console.warn("Sesi PAOYIN belum dapat diperiksa",e)}const signedIn=!!currentUser;$("#point-login-hint").hidden=signedIn;if(signedIn){await loadCustomerPoints()}else{$("#point-dialog-balance").textContent="0 Poin";$("#point-rewards").innerHTML='<p class="account-muted">Masuk melalui Alamatku untuk melihat saldo dan menukar poin.</p>';$("#point-history").innerHTML="";}closeHeaderMenu();$("#point-dialog").showModal()});
 $("#point-dialog-close")?.addEventListener("click",()=>$("#point-dialog").close());
-$("#point-login")?.addEventListener("click",signInWithGoogle);
 $("#point-rewards")?.addEventListener("click",e=>{const b=e.target.closest("[data-point-redeem]");if(b)redeemCustomerPoints(b.dataset.pointRedeem)});
 
 $("#customer-vouchers-close")?.addEventListener("click",()=>$("#customer-vouchers-dialog").close());
