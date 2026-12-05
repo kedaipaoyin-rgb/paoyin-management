@@ -508,6 +508,7 @@ function renderAccount(){
  const ordersLogin=$("#orders-google-login"),ordersNote=$("#orders-account-note");
  if(ordersLogin)ordersLogin.hidden=!!currentUser;
  if(ordersNote)ordersNote.hidden=!!currentUser;
+ renderCustomerVouchers();
  $("#account-email").textContent=currentUser?(currentUser.email||"Akun Google tersambung"):"Masuk dengan Google untuk menyimpan dan melihat pesananmu.";
  $("#google-login").hidden=!!currentUser;
  $("#account-signed-in").hidden=!currentUser;
@@ -660,18 +661,45 @@ async function loadBuy2Promo(){
  try{const {data,error}=await client.from("paoyin_buy2_promo").select("*").eq("id",1).maybeSingle();if(error)throw error;buy2PromoState=data||null;renderCart()}
  catch(error){console.warn("Voucher Beli 2 belum dapat dimuat",error)}
 }
+function promoDateIsLive(promo){
+ if(!promo?.enabled||!promo?.launched_at||promo?.stopped_at)return false;
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+ return !!promo.start_date&&!!promo.end_date&&today>=promo.start_date&&today<=promo.end_date;
+}
+function renderCustomerVouchers(){
+ const host=$("#customer-vouchers");if(!host)return;
+ if(!currentUser){host.innerHTML='<p class="account-muted">Masuk dengan Google untuk melihat voucher yang tersimpan di akunmu.</p>';return}
+ const cards=[];
+ if(voucherState?.status){
+  const used=voucherState.status==="used";
+  const status=used?"Sudah digunakan":voucherState.status==="available"?"Tersedia":"Tidak tersedia";
+  cards.push('<article class="customer-voucher-card"><div class="customer-voucher-head"><b>🎁 '+escapeHtml(voucherState.promo_name||"Voucher PAOYIN")+'</b><span class="'+(used?"is-used":"is-available")+'">'+status+'</span></div><p>Beli minimal '+(Number(voucherState.min_items)||3)+' item berbayar, dapatkan 1 '+escapeHtml(voucherState.reward_product_name||"menu pilihan")+' gratis.</p>'+(voucherState.end_date?'<small>Berlaku sampai '+new Date(voucherState.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+'</small>':"")+'</article>');
+ }
+ if(buy2PromoState&&promoDateIsLive({...buy2PromoState,enabled:!!buy2PromoState.launched_at})){
+  cards.push('<article class="customer-voucher-card"><div class="customer-voucher-head"><b>🎟️ '+escapeHtml(buy2PromoState.promo_name||"Promo PAOYIN")+'</b><span class="is-available">Promo aktif</span></div><p>Diskon khusus untuk menu pilihan promo. Pilih voucher ini di keranjang saat memenuhi syarat.</p>'+(buy2PromoState.end_date?'<small>Berlaku sampai '+new Date(buy2PromoState.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+'</small>':"")+'</article>');
+ }
+ host.innerHTML=cards.length?cards.join(""):'<p class="account-muted">Belum ada voucher untuk akunmu saat ini.</p>';
+}
 async function loadWelcomeVoucher(showPopup=true){
- if(!currentUser)return;
  try{
-  const {data,error}=await client.rpc("paoyin_claim_welcome_voucher");
-  if(error)throw error;
-  voucherState=data||null;
-  if(voucherState?.status==="available"){const {data:promoMeta,error:metaError}=await client.from("paoyin_promo_settings").select("promo_name").eq("id",1).maybeSingle();if(!metaError&&promoMeta) voucherState={...voucherState,promo_name:promoMeta.promo_name||""}}
-  renderCart();
-  if(voucherState?.status==="available"){const detail=$("#voucher-dialog p");if(detail){const start=voucherState.start_date?new Date(voucherState.start_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"",end=voucherState.end_date?new Date(voucherState.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";detail.textContent="Terima kasih sudah bergabung dengan PAOYIN. Voucher tersimpan otomatis di akunmu. Belanja minimal "+(voucherState.min_items||3)+" item berbayar dan dapatkan 1 "+(voucherState.reward_product_name||"Es Kopi Susu")+" original gratis. Berlaku "+start+" sampai "+end+"."}}
-  if(showPopup&&voucherState?.status==="available"&&!sessionStorage.getItem("paoyinVoucherShown:"+currentUser.id)){
-   sessionStorage.setItem("paoyinVoucherShown:"+currentUser.id,"1");
-   const dialog=$("#voucher-dialog");if(dialog&&!dialog.open)dialog.showModal();
+  const {data:promo,error:promoError}=await client.from("paoyin_promo_settings").select("*").eq("id",1).maybeSingle();
+  if(promoError)throw promoError;
+  if(currentUser){
+   const {data,error}=await client.rpc("paoyin_claim_welcome_voucher");
+   if(error)throw error;
+   voucherState=data||null;
+   if(voucherState&&promo) voucherState={...voucherState,promo_name:promo.promo_name||"",reward_product_name:promo.reward_product_name||voucherState.reward_product_name};
+  }
+  renderCart();renderCustomerVouchers();
+  if(showPopup&&promoDateIsLive(promo)&&String(promo.promo_name||"").trim()){
+   const dialog=$("#voucher-dialog"),heading=$("#voucher-dialog h2"),detail=$("#voucher-dialog p");
+   if(heading)heading.textContent=promo.promo_name;
+   if(detail){
+    const start=promo.start_date?new Date(promo.start_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
+    const end=promo.end_date?new Date(promo.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
+    detail.textContent=(currentUser?"Voucher promo ini tersimpan di akunmu. ":"Masuk dengan Google agar voucher dapat tersimpan di akunmu. ")+"Belanja minimal "+(promo.min_items||3)+" item berbayar dan dapatkan 1 "+(promo.reward_product_name||"menu pilihan PAOYIN")+" gratis. Berlaku "+start+" sampai "+end+".";
+   }
+   if(dialog&&!dialog.open)dialog.showModal();
   }
  }catch(error){console.warn("Voucher PAOYIN belum dapat dimuat",error)}
 }
@@ -695,7 +723,7 @@ async function signInWithGoogle(){
  if(error){$("#account-error").textContent="Login Google belum aktif. Silakan coba lagi nanti.";console.error(error);$("#google-login").disabled=false;$("#google-login").textContent="Lanjutkan dengan Google"}
 }
 $("#voucher-close")?.addEventListener("click",()=>$("#voucher-dialog")?.close());
-$("#account-open").addEventListener("click",()=>$("#account-dialog").showModal());
+$("#account-open").addEventListener("click",()=>{renderCustomerVouchers();$("#account-dialog").showModal();if(currentUser)loadWelcomeVoucher(false)});
 $("#account-close").addEventListener("click",()=>$("#account-dialog").close());
 $("#orders-fab").addEventListener("click",()=>{
  if(!currentUser){$("#account-dialog").showModal();return}
@@ -710,6 +738,7 @@ $("#orders-close").addEventListener("click",()=>{
 });
 $("#orders-google-login").addEventListener("click",signInWithGoogle);
 
+$("#customer-vouchers-refresh")?.addEventListener("click",()=>loadWelcomeVoucher(false));
 $("#customer-address-add")?.addEventListener("click",()=>openCustomerAddressForm());
 $("#customer-address-form")?.addEventListener("submit",saveCustomerAddressForm);
 $("#customer-address-form-cancel")?.addEventListener("click",()=>{const form=$("#customer-address-form");form.hidden=true;form.reset();editingCustomerAddressId=null});
