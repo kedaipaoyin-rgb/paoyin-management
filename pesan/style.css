@@ -1828,3 +1828,6 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
  .header-menu-panel{z-index:2147483000!important}
  .header-menu-panel button{min-height:44px}
 }
+
+/* All customer shortcuts now live in the hamburger; let the cart dock use the full mobile width. */
+@media(max-width:700px){body:has(.cart-dock:not([hidden])) .cart-dock{left:12px;right:12px;width:auto;}}
