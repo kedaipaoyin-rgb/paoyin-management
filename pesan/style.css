@@ -1862,3 +1862,9 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
  .site-header .header-menu-toggle{width:38px!important;height:38px!important;min-width:38px!important}
  .site-header .account-open{width:34px!important;min-width:34px!important}
 }
+
+
+/* Avatar clean finish: show the customer's photo without a colored/white circular backing. */
+.site-header .account-avatar-wrap{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important;overflow:hidden!important}
+.site-header .account-avatar-wrap img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+.site-header .account-avatar-wrap .account-avatar-fallback{background:transparent!important}
