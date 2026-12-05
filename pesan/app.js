@@ -26,7 +26,7 @@ function renderOperatingStatus(){
 renderOperatingStatus();setInterval(renderOperatingStatus,30000);
 
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,promoPopupDismissed=false;
+let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,pointVoucherList=[],selectedPointVoucherCode="",promoPopupDismissed=false;
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
 function selectedUnitPrice(product,selected){
  let price=Number(product.price)||0;
@@ -681,19 +681,21 @@ function renderCustomerVouchers(){
  if(buy2PromoState&&promoDateIsLive({...buy2PromoState,enabled:!!buy2PromoState.launched_at})){
   cards.push('<article class="customer-voucher-card"><div class="customer-voucher-head"><b>🎟️ '+escapeHtml(buy2PromoState.promo_name||"Promo PAOYIN")+'</b><span class="is-available">Promo aktif</span></div><p>Diskon khusus untuk menu pilihan promo. Pilih voucher ini di keranjang saat memenuhi syarat.</p>'+(buy2PromoState.end_date?'<small>Berlaku sampai '+new Date(buy2PromoState.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+'</small>':"")+'</article>');
  }
+ pointVoucherList.forEach(v=>{const expired=v.status==='expired'||new Date(v.expires_at).getTime()<Date.now(),used=v.status==='used',status=used?'Sudah digunakan':expired?'Kedaluwarsa':'Tersedia';cards.push('<article class="customer-voucher-card"><div class="customer-voucher-head"><b>🎁 '+escapeHtml(v.reward_snapshot?.name||'Hadiah PAOYIN Poin')+'</b><span class="'+(used||expired?'is-used':'is-available')+'">'+status+'</span></div><p>'+((v.reward_snapshot?.menu_items||[]).map(x=>escapeHtml(x.name)).join(' + '))+'</p><p><b>Kode: '+escapeHtml(v.voucher_code)+'</b></p><small>Berlaku sampai '+new Date(v.expires_at).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'</small></article>')});
  host.innerHTML=cards.length?cards.join(""):'<p class="account-muted">Belum ada voucher untuk akunmu saat ini.</p>';
 }
 
 async function loadCustomerPointVouchers(){
- const host=$('#customer-vouchers');if(!host||!currentUser)return;renderCustomerVouchers();
+ if(!currentUser)return;
  const {data,error}=await client.from('paoyin_point_redemptions').select('voucher_code,reward_snapshot,points_spent,status,created_at,expires_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
  if(error){console.warn('Voucher hasil penukaran poin belum dapat dimuat',error);return}
+ pointVoucherList=data||[];renderCustomerVouchers();
  const cards=(data||[]).map(v=>{
   const expired=v.status==='expired'||new Date(v.expires_at).getTime()<Date.now(),used=v.status==='used';
   const status=used?'Sudah digunakan':expired?'Kedaluwarsa':'Tersedia';
   return '<article class="customer-voucher-card"><div class="customer-voucher-head"><b>🎁 '+escapeHtml(v.reward_snapshot?.name||'Hadiah PAOYIN')+'</b><span class="'+(used||expired?'is-used':'is-available')+'">'+status+'</span></div><p>'+((v.reward_snapshot?.menu_items||[]).map(x=>escapeHtml(x.name)).join(' + '))+'</p><p><b>Kode: '+escapeHtml(v.voucher_code)+'</b></p><small>Berlaku sampai '+new Date(v.expires_at).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'</small></article>';
  }).join('');
- if(cards)host.innerHTML+='<h3>Hadiah dari PAOYIN Poin</h3>'+cards;
+ // Voucher poin dirender bersama voucher lain oleh renderCustomerVouchers().
 }
 
 async function loadWelcomeVoucher(showPopup=true){
