@@ -439,10 +439,12 @@ async function loadCustomerProfile(){
  if(!currentUser)return;
  const userId=currentUser.id;
  try{
-  const {data,error}=await client.from("paoyin_customer_profiles").select("customer_name,customer_phone,saved_delivery_address").eq("user_id",userId).maybeSingle();
+  const {data,error}=await client.from("paoyin_customer_profiles").select("customer_name,customer_phone,saved_delivery_address,birthday_month,birthday_day").eq("user_id",userId).maybeSingle();
   if(error)throw error;
   if(!currentUser||currentUser.id!==userId)return;
   savedCustomerProfile=data||null;
+  const birthdayForm=$("#customer-birthday-form");
+  if(birthdayForm){birthdayForm.elements.namedItem("birthday_month").value=data?.birthday_month?String(data.birthday_month):"";birthdayForm.elements.namedItem("birthday_day").value=data?.birthday_day?String(data.birthday_day):"";}
   const form=$("#checkout-form");
   if(form){
    const name=form.elements.namedItem("customer_name"),phone=form.elements.namedItem("customer_phone"),address=form.elements.namedItem("delivery_address");
@@ -453,6 +455,22 @@ async function loadCustomerProfile(){
   await loadCustomerAddresses();
  }catch(error){console.warn("Profil atau alamat customer PAOYIN belum dapat dimuat",error)}
 }
+document.querySelector("#customer-birthday-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!currentUser)return;
+ const form=event.currentTarget,button=$("#customer-birthday-save"),data=new FormData(form);
+ const birthday_month=Number(data.get("birthday_month")),birthday_day=Number(data.get("birthday_day"));
+ const date=new Date(2000,birthday_month-1,birthday_day);
+ if(!birthday_month||!birthday_day||date.getMonth()!==birthday_month-1||date.getDate()!==birthday_day){$("#customer-birthday-error").textContent="Tanggal ulang tahun tidak valid.";return}
+ button.disabled=true;button.textContent="Menyimpan…";$("#customer-birthday-error").textContent="";
+ try{
+  const {error}=await client.from("paoyin_customer_profiles").upsert({user_id:currentUser.id,birthday_month,birthday_day,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;
+  savedCustomerProfile={...(savedCustomerProfile||{}),user_id:currentUser.id,birthday_month,birthday_day};
+  alert("Tanggal ulang tahun berhasil disimpan. Bonus akan diberikan otomatis setiap tahun sesuai program PAOYIN.");
+ }catch(error){$("#customer-birthday-error").textContent=error.message||"Tanggal ulang tahun belum berhasil disimpan."}
+ finally{button.disabled=false;button.textContent="Simpan tanggal ulang tahun"}
+});
 function renderCustomerAddresses(){
  const host=$("#customer-address-list");if(!host)return;
  if(!savedCustomerAddresses.length){host.innerHTML='<p class="account-muted">Belum ada alamat tersimpan. Tambahkan alamat rumah, kantor, atau alamat lainnya.</p>';return}
