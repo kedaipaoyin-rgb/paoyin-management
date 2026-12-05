@@ -467,7 +467,7 @@ document.querySelector("#customer-share-referral-whatsapp")?.addEventListener("c
  if(phone.startsWith("0"))phone="62"+phone.slice(1);
  else if(phone.startsWith("8"))phone="62"+phone;
  if(!/^62[0-9]{8,13}$/.test(phone)){alert("Masukkan nomor WhatsApp Indonesia yang valid, misalnya 081234567890.");return}
- const pageUrl="https://kedaipaoyin-rgb.github.io/paoyin-management/pesan/";
+ const pageUrl="https://tinyurl.com/kedaiPaoyin";
  const message=["Hai! Aku mau ngajak kamu pesan di PAOYIN ☕","Lihat menu dan pesan di sini: "+pageUrl,"Saat sudah masuk ke akun PAOYIN, buka Akun > Ajak Teman lalu masukkan kode referral ini: "+code,"Kamu dapat 10 poin dan aku dapat 20 poin setelah transaksi pertamamu selesai dan lunas.","Sampai ketemu di PAOYIN!"].join("\n");
  const url="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
  window.open(url,"_blank","noopener,noreferrer");
