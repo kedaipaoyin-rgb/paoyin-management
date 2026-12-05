@@ -188,11 +188,23 @@ async function searchDeliveryLocation(){
  button.disabled=true;button.textContent="Mencari…";results.hidden=false;results.textContent="Mencari lokasi…";
  try{
   const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=id&limit=5&q="+encodeURIComponent(query);
-  const response=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"id"}});
-  if(!response.ok)throw new Error("Pencarian lokasi gagal");
-  const places=await response.json();
+  let places=[];
+  try{
+   const response=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"id"}});
+   if(response.ok)places=await response.json();
+  }catch(error){console.warn("Nominatim tidak tersedia, mencoba pencarian alternatif.",error)}
+  if(!Array.isArray(places)||!places.length){
+   const fallbackUrl="https://photon.komoot.io/api/?q="+encodeURIComponent(query)+"&limit=8&lat=-7.15&lon=112.65&lang=id";
+   const fallbackResponse=await fetch(fallbackUrl,{headers:{"Accept":"application/json"}});
+   if(!fallbackResponse.ok)throw new Error("Semua layanan pencarian lokasi gagal");
+   const fallbackData=await fallbackResponse.json();
+   places=(fallbackData.features||[]).filter(feature=>(feature.properties?.country||"").toLowerCase().includes("indonesia")).map(feature=>{
+    const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
+    return {lat:coords[1],lon:coords[0],display_name:[p.name,p.street,p.district,p.city,p.county,p.state,p.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", "),type:p.type==="city"||p.city?"city":p.type};
+   }).filter(place=>Number.isFinite(Number(place.lat))&&Number.isFinite(Number(place.lon)));
+  }
   results.replaceChildren();
-  if(!places.length){results.textContent="Lokasi tidak ditemukan. Coba nama kota, jalan, atau tempat lain.";return}
+  if(!places.length){results.textContent="Lokasi belum ditemukan. Coba nama kecamatan, jalan, atau nama tempat yang lebih lengkap.";return}
   places.forEach(place=>{
    const item=document.createElement("button");
    item.type="button";item.className="address-search-result";item.textContent=place.display_name;
