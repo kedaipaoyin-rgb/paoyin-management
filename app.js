@@ -6,8 +6,8 @@ const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publish
 let cloud=null,cloudUser=null,cloudMember=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null;
 
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady){cloudDirty=true;scheduleAutoSync()}}, app=$('#app');
-const labels={barista:'Antrean Barista',dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',sKedaipname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pesanan:'Pesanan Online',kontenwebsite:'Konten Website',ulasan:'Ulasan Paople',studiokonten:'Studio Konten',promo:'Promo',poin:'PAOYIN Poin',pengaturan:'Pengaturan & Sinkronisasi'};
-function page(p){closeMobileNav();current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';if(!canOpenPage(p)){alert('Akun ini tidak memiliki akses ke menu tersebut.');return}({barista, dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,sKedaipname,tutupkasir,retur,shift,pesanan,kontenwebsite,ulasan,studiokonten,promo,poin,pengaturan}[p]||dashboard)()}
+const labels={barista:'Antrean Barista',dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',sKedaipname:'Stok Opname',tutupkasir:'Tutup Kasir',retur:'Retur / Refund',shift:'Shift Karyawan',pesanan:'Pesanan Online',kontenwebsite:'Konten Website',ulasan:'Ulasan Paople',studiokonten:'Studio Konten',promo:'Promo',poin:'PAOYIN Poin',loyalitas:'Loyalitas Pelanggan',pengaturan:'Pengaturan & Sinkronisasi'};
+function page(p){closeMobileNav();current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';if(!canOpenPage(p)){alert('Akun ini tidak memiliki akses ke menu tersebut.');return}({barista, dashboard,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,sKedaipname,tutupkasir,retur,shift,pesanan,kontenwebsite,ulasan,studiokonten,promo,poin,loyalitas,pengaturan}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));const mobileToggle=document.querySelector('#mobile-menu-toggle'),mobileBackdrop=document.querySelector('#mobile-nav-backdrop');function closeMobileNav(){document.body.classList.remove('mobile-nav-open');mobileToggle?.setAttribute('aria-expanded','false')}mobileToggle?.addEventListener('click',()=>{const open=!document.body.classList.contains('mobile-nav-open');document.body.classList.toggle('mobile-nav-open',open);mobileToggle.setAttribute('aria-expanded',String(open))});mobileBackdrop?.addEventListener('click',closeMobileNav);$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function note(s){return '<div class="notice">'+s+'</div>'}function opts(a){return a.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 function field(l,n,t='text',extra=''){return '<label>'+l+'</label><input class="field" name="'+n+'" type="'+t+'" '+extra+'>'}
@@ -705,7 +705,7 @@ app.addEventListener('submit',e=>{
   e.preventDefault();const d=new FormData(e.target);db.payment=db.payment||{};db.payment.whatsapp=String(d.get('whatsapp')||'').trim();save();alert('Nomor WhatsApp tujuan berhasil disimpan.');page('pengaturan');
  }
 });
-function rolePages(){const role=String(cloudMember?.role||'viewer').toLowerCase();const common=['kontenwebsite','studiokonten'];return role==='owner'?['dashboard','promo','poin','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan','pengaturan']:role==='manager'?['dashboard','promo','poin','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan']:(role==='cashier'||role==='barista')?['dashboard','barista','kasir','riwayat','pesanan','produk','akun','tutupkasir',...common]:['dashboard','laporan',...common]}
+function rolePages(){const role=String(cloudMember?.role||'viewer').toLowerCase();const common=['kontenwebsite','studiokonten'];return role==='owner'?['dashboard','promo','poin','loyalitas','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan','pengaturan']:role==='manager'?['dashboard','promo','poin','barista','kasir','riwayat','pesanan','retur','produk','bahan','resep','pembelian','stokkeluar','sKedaipname','pengeluaran','dana','akun','tutupkasir','laporan','pihak','shift',...common,'ulasan']:(role==='cashier'||role==='barista')?['dashboard','barista','kasir','riwayat','pesanan','produk','akun','tutupkasir',...common]:['dashboard','laporan',...common]}
 function canOpenPage(p){return p==='kontenwebsite'||p==='studiokonten'||!cloudMember||rolePages().includes(p)}
 function applyRoleNavigation(){const allowed=new Set(rolePages());document.querySelectorAll('.nav[data-page]').forEach(b=>{b.hidden=!allowed.has(b.dataset.page)});document.querySelectorAll('.nav-group').forEach(g=>{const visible=[...g.querySelectorAll('.nav[data-page]')].some(b=>!b.hidden)||[...g.querySelectorAll('a.nav')].length>0;g.hidden=!visible});}
 const siteContentDefaults={"loadingEyebrow":"","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN Kedai","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","introEyebrow":"HELLO, GOOD PEOPLE","introText":"Setiap hari punya ceritanya sendiri. Kami percaya, segelas minuman yang dibuat dengan sepenuh hati bisa membuat hari terasa sedikit lebih baik.","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN Kedai","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
@@ -982,6 +982,47 @@ async function savePointReward(event){
  if(error)return alert('Hadiah gagal disimpan: '+error.message);
  f.reset();togglePointRewardFields('fixed_discount');togglePointRewardConditions('none');f.querySelector('[name="reward_id"]').value='';document.querySelector('#point-reward-submit').textContent='Simpan Hadiah sebagai Draft';document.querySelector('#point-reward-cancel').hidden=true;alert(editingId?'Perubahan draft hadiah berhasil disimpan.':'Hadiah PAOYIN Poin tersimpan sebagai Draft. Aktifkan saat siap ditampilkan.');loadPaoyinPointRewards();
 }
+
+async function loyalitas(){
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML='<div class="panel"><h2>Loyalitas Pelanggan</h2><p class="muted">Hanya Owner dan Manager yang dapat mengelola program loyalitas.</p></div>';return}
+ app.innerHTML=note('Atur cara pelanggan mendapatkan PAOYIN Poin. Program di sini terpisah dari penukaran hadiah PAOYIN Poin dan promo/voucher. Perubahan pengaturan tersimpan di database PAOYIN.')+'<div id="loyalty-program-list">Memuat program loyalitas…</div>';
+ const {data,error}=await cloud.from('paoyin_loyalty_programs').select('*').order('program_key');
+ const host=document.querySelector('#loyalty-program-list');if(!host)return;
+ if(error){host.innerHTML=note('Program loyalitas gagal dimuat: '+esc(error.message));return}
+ const configs={
+ birthday:{intro:'Minta tanggal dan bulan saja di profil pelanggan. Tidak meminta tahun lahir.',fields:[['points','Poin bonus ulang tahun','number']],hint:'Otomatis satu kali setiap tahun. Tanggal 29 Februari mendapat bonus pada 28 Februari di tahun non-kabisat.'},
+ review:{intro:'Poin dihitung berdasarkan bintang pada ulasan pesanan yang berhasil dikirim.',fields:[['points','Poin per bintang','number']],hint:'Contoh: 5 bintang = 5 poin. Satu ulasan per pesanan.'},
+ referral:{intro:'Setiap pelanggan memiliki kode ajak teman. Bonus baru diberikan setelah teman menyelesaikan transaksi pertamanya.',fields:[['referrer_points','Poin untuk pemberi kode','number'],['new_customer_points','Poin untuk teman baru','number']],hint:'Satu akun teman baru hanya boleh menghasilkan bonus referral satu kali.'},
+ visits:{intro:'Bonus diberikan berdasarkan transaksi yang berstatus selesai dalam satu bulan kalender.',fields:[['completed_orders','Target transaksi selesai','number'],['points','Bonus poin','number']],hint:'Target dihitung ulang setiap awal bulan.'},
+ loyal_customer:{intro:'Apresiasi tambahan saat pelanggan mencapai target transaksi selesai.',fields:[['completed_orders','Target transaksi selesai','number'],['points','Bonus poin','number']],hint:'Target awal berlaku sepanjang masa akun pelanggan; bisa diubah.'},
+ manual:{intro:'Owner/Manager dapat memberi poin khusus dan wajib mencatat alasan pemberian.',fields:[],hint:'Jumlah poin ditentukan saat admin memberikan poin kepada pelanggan.'}
+ };
+ host.innerHTML=(data||[]).map(p=>{
+  const cfg=configs[p.program_key];if(!cfg)return '';
+  const rules=p.rules||{};
+  const fields=cfg.fields.map(([key,label,type])=>'<label>'+label+'</label><input class="field loyalty-rule" data-key="'+key+'" type="'+type+'" min="0" step="1" value="'+Number(key==='points'?p.points:(rules[key]??0))+'" required>').join('');
+  return '<section class="panel loyalty-card" data-program="'+esc(p.program_key)+'"><div class="section-head"><div><h2>'+esc(p.name)+'</h2><p class="muted">'+esc(p.description)+'</p></div><label class="check-row"><input class="loyalty-enabled" type="checkbox" '+(p.enabled?'checked':'')+'> Aktif</label></div><p>'+esc(cfg.intro)+'</p><div class="entry-form">'+fields+'</div><p class="muted">'+esc(cfg.hint)+'</p><div class="actions"><button class="btn dark" type="button" onclick="saveLoyaltyProgram(\''+esc(p.program_key)+'\')">Simpan Pengaturan</button></div></section>';
+ }).join('');
+}
+async function saveLoyaltyProgram(key){
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Akses tidak diizinkan.');
+ const card=document.querySelector('.loyalty-card[data-program="'+key+'"]');if(!card)return;
+ const {data:existing,error:readError}=await cloud.from('paoyin_loyalty_programs').select('*').eq('program_key',key).maybeSingle();
+ if(readError||!existing)return alert('Pengaturan program tidak ditemukan: '+(readError?.message||''));
+ const rules={...(existing.rules||{})};let points=Number(existing.points||0);
+ for(const input of card.querySelectorAll('.loyalty-rule')){
+  const value=Number(input.value);
+  if(!Number.isSafeInteger(value)||value<0)return alert('Isi jumlah poin dan target dengan bilangan bulat nol atau lebih.');
+  const k=input.dataset.key;if(k==='points')points=value;else rules[k]=value;
+ }
+ if(key==='review'&&points<1)return alert('Poin per bintang minimal 1.');
+ if(['visits','loyal_customer'].includes(key)&&(!Number.isInteger(rules.completed_orders)||rules.completed_orders<1))return alert('Target transaksi minimal 1.');
+ if(key==='referral'&&(!Number.isInteger(rules.referrer_points)||!Number.isInteger(rules.new_customer_points)))return alert('Isi bonus untuk pemberi kode dan teman baru.');
+ const {error}=await cloud.from('paoyin_loyalty_programs').update({enabled:card.querySelector('.loyalty-enabled').checked,points,rules,updated_at:new Date().toISOString()}).eq('program_key',key);
+ if(error)return alert('Pengaturan gagal disimpan: '+error.message);
+ alert('Pengaturan '+existing.name+' berhasil disimpan.');await loyalitas();
+}
+
 async function poin(){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML='<div class="panel"><h2>PAOYIN Poin</h2><p class="muted">Hanya Owner dan Manager yang dapat mengelola pengaturan dan hadiah poin.</p></div>';return}
  const [{data:settings,error:e1},{data:state,error:e2}]=await Promise.all([cloud.from('paoyin_point_settings').select('*').eq('id',1).single(),cloud.from('paoyin_state').select('payload').eq('id','paoyin_main').single()]);
@@ -1322,7 +1363,7 @@ async function pullFromSheets(){
 }
 save();page('dashboard');appReady=true;initPaoyinCloud();
 // Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
-Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift,deleteCancelledOnlineOrder,loadPaoyinMembers,submitPaoyinMember,savePaoyinMember,togglePaoyinMember,removePaoyinMember});
+Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift,deleteCancelledOnlineOrder,saveLoyaltyProgram,loyalitas,loadPaoyinMembers,submitPaoyinMember,savePaoyinMember,togglePaoyinMember,removePaoyinMember});
 
 // Penanganan klik hapus terpusat agar tombol tabel tidak bergantung pada inline onclick.
 app.addEventListener('click',function(e){
