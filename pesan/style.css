@@ -1615,3 +1615,14 @@ button[aria-label="Edit"]:focus-visible,button[aria-label="Hapus"]:focus-visible
 .customer-address-form-actions{display:flex;justify-content:flex-end;gap:8px}
 .customer-address-form-actions button:first-child{background:#fff}
 #checkout-saved-address{margin:8px 0 10px}
+
+/* Floating Pesanan Saya shortcut */
+.orders-fab{position:fixed;z-index:1200;right:22px;bottom:max(22px,env(safe-area-inset-bottom));width:54px;height:54px;display:grid;place-items:center;border:0;border-radius:50%;background:#191916;color:#FCDE0C;box-shadow:0 8px 24px #19191635;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.orders-fab:hover{transform:translateY(-3px);box-shadow:0 11px 28px #19191640}
+.orders-fab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.orders-fab:focus-visible{outline:3px solid #FCDE0C;outline-offset:3px}
+.orders-dialog{max-height:min(88vh,850px);overflow:auto}
+.orders-dialog #customer-orders{margin-top:14px}
+@media(max-width:700px){.orders-fab{right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:50px;height:50px}.orders-dialog{padding:18px}}
+body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
+@media(max-width:700px){body:has(.cart-dock:not([hidden])) .orders-fab{bottom:84px}}
