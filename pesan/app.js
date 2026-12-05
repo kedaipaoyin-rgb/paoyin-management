@@ -26,7 +26,7 @@ function renderOperatingStatus(){
 renderOperatingStatus();setInterval(renderOperatingStatus,30000);
 
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,pointVoucherList=[],selectedPointVoucherCode="",memberVoucherList=[],selectedMemberVoucherCode="",promoPopupDismissed=false;
+let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,pointVoucherList=[],selectedPointVoucherCode="",memberVoucherList=[],selectedMemberVoucherCode="",selectedBirthdayVoucherCode="",birthdayClaim=null,promoPopupDismissed=false;
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
 function selectedUnitPrice(product,selected){
  let price=Number(product.price)||0;
@@ -155,6 +155,18 @@ async function loadMenu(){
  }catch(e){$("#menu-grid").innerHTML='<div class="empty-menu">Menu belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';console.error(e)}
 }
 document.addEventListener("click",async e=>{
+ const birthdayClaimButton=e.target.closest("#birthday-claim-reward");
+ if(birthdayClaimButton){
+  const productId=$("#birthday-reward-product")?.value,error=$("#birthday-reward-error");
+  if(!productId){if(error)error.textContent="Pilih menu terlebih dahulu.";return}
+  birthdayClaimButton.disabled=true;birthdayClaimButton.textContent="Menyimpan pilihan…";
+  try{const {data,error:claimError}=await client.rpc("paoyin_claim_haujek_birthday_menu",{p_product_id:productId});if(claimError)throw claimError;await loadBirthdayReward();if(error)error.textContent="";alert("Menu hadiah berhasil dipilih. Kamu bisa menggunakannya saat checkout bulan ulang tahunmu.")}
+  catch(err){if(error)error.textContent=err.message||"Hadiah belum dapat diklaim.";birthdayClaimButton.disabled=false;birthdayClaimButton.textContent="Pilih menu hadiah"}
+  return;
+ }
+ const birthdayUse=e.target.closest("#birthday-use-reward");
+ if(birthdayUse){selectedBirthdayVoucherCode=birthdayClaim?.voucher_code||"";if(!selectedBirthdayVoucherCode)return;selectedMemberVoucherCode="";selectedPointVoucherCode="";selectedVoucherKey=null;cart=cart.filter(x=>!x.isVoucherReward);$("#account-dialog")?.close();renderCart();return;}
+
  const voucherOpen=e.target.closest("#open-cart-vouchers");if(voucherOpen){openVoucherPicker();return}
  const memberClear=e.target.closest("#clear-member-voucher");if(memberClear){selectedMemberVoucherCode="";renderCart();return}
  const memberChoice=e.target.closest("[data-choose-member-voucher]");if(memberChoice){selectedMemberVoucherCode=memberChoice.dataset.chooseMemberVoucher;selectedPointVoucherCode="";selectedVoucherKey=null;cart=cart.filter(x=>!x.isVoucherReward);const f=document.getElementById("checkout-form").elements.namedItem("point_voucher_code");if(f)f.value="";$("#voucher-picker-dialog")?.close();renderCart();return}
@@ -357,11 +369,11 @@ $("#checkout-form").addEventListener("submit",e=>{
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
  const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=selectedVoucherKey==="buy3"&&voucherState?.status==="available"&&itemCount>=promoMinimum,promoKey=selectedVoucherKey==="buy2_fixed"?"buy2_fixed":null;
  const pointVoucherCode=String(data.get("point_voucher_code")||"").trim(),memberVoucherCode=selectedMemberVoucherCode;
- if(pointVoucherCode&&(useVoucher||promoKey||memberVoucherCode)||memberVoucherCode&&(useVoucher||promoKey||pointVoucherCode)){error.textContent="Satu pesanan hanya bisa memakai satu voucher. Hapus voucher lain di keranjang.";return}
+ if(selectedBirthdayVoucherCode&&(pointVoucherCode||memberVoucherCode||useVoucher||promoKey)){error.textContent="Hadiah ulang tahun tidak dapat digabung dengan voucher atau promo lain.";return}\n if(pointVoucherCode&&(useVoucher||promoKey||memberVoucherCode)||memberVoucherCode&&(useVoucher||promoKey||pointVoucherCode)){error.textContent="Satu pesanan hanya bisa memakai satu voucher. Hapus voucher lain di keranjang.";return}
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
 
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
- pendingCheckout={memberVoucherCode,customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,memberVoucherCode,wa};
+ pendingCheckout={birthdayVoucherCode:selectedBirthdayVoucherCode,memberVoucherCode,customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,memberVoucherCode,wa};
  const accounts=Array.isArray(publicPaymentInfo.accounts)?publicPaymentInfo.accounts:[];
  const accountCards=accounts.map(a=>'<div style="border:1px solid #dedbd0;border-radius:12px;padding:13px;margin:10px 0"><b>'+escapeHtml(a.bank_name)+'</b><p style="margin:5px 0;color:#777;font-size:13px">Atas nama '+escapeHtml(a.account_name)+'</p><strong style="font-size:20px;letter-spacing:.5px">'+escapeHtml(a.account_number)+'</strong><div class="copy-account-wrap"><button type="button" class="copy-account" data-copy-account="'+escapeHtml(a.account_number)+'" style="display:block;margin-top:9px;border:1px solid #191916;border-radius:8px;padding:8px 12px;background:#fff;color:#191916;font-weight:700">Salin nomor rekening</button></div></div>').join("");
  $("#payment-total").textContent=$("#checkout-total").textContent;
@@ -386,7 +398,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  button.disabled=true;button.textContent="Menyimpan pesanan…";
  $("#payment-error").textContent="";
  try{
-  const {data:result,error:rpcError}=await client.rpc("paoyin_place_order_with_point_voucher",{
+  const {data:result,error:rpcError}=await client.rpc("paoyin_place_order_with_birthday_reward",{
    p_customer_name:order.customer_name,p_customer_phone:order.customer_phone,
    p_fulfillment:order.fulfillment,p_delivery_address:order.delivery_address,
    p_customer_notes:order.customer_notes,p_items:order.items,p_use_voucher:!!order.useVoucher,p_promo_key:order.promoKey||null,p_point_voucher_code:order.pointVoucherCode||null,p_member_voucher_code:order.memberVoucherCode||null
@@ -395,7 +407,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
   const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,(order.pointVoucherCode?"Voucher hadiah PAOYIN Poin: "+order.pointVoucherCode:""),"Total: "+money(result.total??estimatedTotal),"Saya akan mengirim bukti transfer melalui chat ini. Mohon bantu cek pesanan saya.",(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
   const confirmedWaUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(confirmedWaMessage);
   if(waWindow)waWindow.location.href=confirmedWaUrl;
-  if(order.useVoucher){voucherState={...(voucherState||{}),status:"used"};selectedVoucherKey=null;renderCart();renderCustomerVouchers()}else if(order.promoKey){selectedVoucherKey=null;renderCart()}if(order.memberVoucherCode){memberVoucherList=memberVoucherList.map(v=>v.voucher_code===order.memberVoucherCode?{...v,status:"used"}:v);selectedMemberVoucherCode="";renderCart();renderCustomerVouchers()}
+  if(order.useVoucher){voucherState={...(voucherState||{}),status:"used"};selectedVoucherKey=null;renderCart();renderCustomerVouchers()}else if(order.promoKey){selectedVoucherKey=null;renderCart()}if(order.birthdayVoucherCode){selectedBirthdayVoucherCode="";await loadBirthdayReward()}if(order.memberVoucherCode){memberVoucherList=memberVoucherList.map(v=>v.voucher_code===order.memberVoucherCode?{...v,status:"used"}:v);selectedMemberVoucherCode="";renderCart();renderCustomerVouchers()}
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
   // Keep the original PAOYIN tab on a clear confirmed-order state when the customer returns from WhatsApp.
@@ -435,6 +447,24 @@ async function loadCustomerAddresses(){
   if(primary){select.value=primary.id;const field=$('#checkout-form [name="delivery_address"]');if(field)field.value=primary.address_text}
  }
 }
+async function loadBirthdayReward(){
+ const host=$("#birthday-reward-panel");if(!host||!currentUser)return;
+ host.hidden=false;
+ try{
+  const {data,error}=await client.from("paoyin_haujek_birthday_claims").select("voucher_code,product_id,product_name,status,reward_year,created_at,used_at").eq("user_id",currentUser.id).order("reward_year",{ascending:false}).limit(2);
+  if(error)throw error;
+  birthdayClaim=(data||[]).find(x=>Number(x.reward_year)===new Date().getFullYear())||null;
+  if(birthdayClaim?.status==="used"){
+   host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Hadiah tahun ini sudah digunakan untuk '+escapeHtml(birthdayClaim.product_name)+'.</p><span class="customer-birthday-reward-status">Sudah digunakan</span></div>';selectedBirthdayVoucherCode="";return;
+  }
+  if(birthdayClaim?.status==="available"){
+   host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Menu pilihanmu: <strong>'+escapeHtml(birthdayClaim.product_name)+'</strong></p><p>Kode hadiah: <strong>'+escapeHtml(birthdayClaim.voucher_code)+'</strong></p><button type="button" class="checkout-button" id="birthday-use-reward">Gunakan hadiah di pesanan ini</button></div>';
+   return;
+  }
+  const options=products.filter(p=>p.active==="Aktif").map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' · '+money(p.price)+'</option>').join("");
+  host.innerHTML='<div class="customer-birthday-reward"><b>🎁 Hadiah ulang tahun Haujek</b><p>Pilih satu menu apa pun dari PAOYIN. Harga menu tidak dibatasi.</p><label for="birthday-reward-product">Menu pilihanmu</label><select id="birthday-reward-product" class="field"><option value="">Pilih menu…</option>'+options+'</select><button type="button" class="checkout-button" id="birthday-claim-reward" '+(options?'':'disabled')+'>Pilih menu hadiah</button><p id="birthday-reward-error" class="account-error" role="alert"></p></div>';
+ }catch(error){host.innerHTML='<p class="account-muted">Hadiah ulang tahun belum dapat dimuat: '+escapeHtml(error.message||"Coba lagi nanti.")+'</p>'}
+}
 async function loadCustomerProfile(){
  if(!currentUser)return;
  const userId=currentUser.id;
@@ -444,7 +474,7 @@ async function loadCustomerProfile(){
   const {data,error}=await client.from("paoyin_customer_profiles").select("customer_name,customer_phone,saved_delivery_address,birthday_month,birthday_day,referral_code,referred_by").eq("user_id",userId).maybeSingle();
   if(error)throw error;
   if(!currentUser||currentUser.id!==userId)return;
-  savedCustomerProfile=data||null;
+  savedCustomerProfile=data||null;\n  await loadBirthdayReward();
   const birthdayForm=$("#customer-birthday-form");
   if(birthdayForm){const monthField=birthdayForm.elements.namedItem("birthday_month"),dayField=birthdayForm.elements.namedItem("birthday_day"),locked=Boolean(data?.birthday_month&&data?.birthday_day),savedView=$("#customer-birthday-saved"),savedDate=$("#customer-birthday-saved-date"),monthNames=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];monthField.value=data?.birthday_month?String(data.birthday_month):"";dayField.value=data?.birthday_day?String(data.birthday_day):"";birthdayForm.hidden=locked;if(savedView)savedView.hidden=!locked;if(savedDate&&locked)savedDate.textContent=Number(data.birthday_day)+" "+monthNames[Number(data.birthday_month)-1];}
   const ownReferral=$("#customer-own-referral-code");if(ownReferral)ownReferral.value=data?.referral_code||"Kode belum tersedia";
