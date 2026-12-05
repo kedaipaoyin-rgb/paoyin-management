@@ -805,6 +805,9 @@ async function loadCustomerPoints(){
  const button=$('#header-points-balance');
  if(!currentUser){customerPointBalance=0;if(button)button.textContent='0';return}
  try{
+  // Pastikan bonus naik tingkat sudah masuk ke saldo sebelum saldo dan riwayat dibaca.
+  const {error: tierSyncError}=await client.rpc('paoyin_sync_member_tier_rewards');
+  if(tierSyncError)console.warn('Sinkronisasi bonus tingkat member belum berhasil',tierSyncError);
   const [{data:wallet,error:walletError},{data:rewards,error:rewardError},{data:history,error:historyError},{data:redemptions,error:redemptionError}]=await Promise.all([
    client.from('paoyin_point_wallets').select('balance').eq('user_id',currentUser.id).maybeSingle(),
    client.from('paoyin_point_rewards').select('id,name,description,menu_items,points_cost,validity_days').eq('active',true).order('points_cost'),
