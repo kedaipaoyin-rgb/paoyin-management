@@ -439,12 +439,16 @@ async function loadCustomerProfile(){
  if(!currentUser)return;
  const userId=currentUser.id;
  try{
-  const {data,error}=await client.from("paoyin_customer_profiles").select("customer_name,customer_phone,saved_delivery_address,birthday_month,birthday_day").eq("user_id",userId).maybeSingle();
+  const {error:createError}=await client.from("paoyin_customer_profiles").upsert({user_id:userId},{onConflict:"user_id",ignoreDuplicates:true});
+  if(createError)throw createError;
+  const {data,error}=await client.from("paoyin_customer_profiles").select("customer_name,customer_phone,saved_delivery_address,birthday_month,birthday_day,referral_code,referred_by").eq("user_id",userId).maybeSingle();
   if(error)throw error;
   if(!currentUser||currentUser.id!==userId)return;
   savedCustomerProfile=data||null;
   const birthdayForm=$("#customer-birthday-form");
   if(birthdayForm){birthdayForm.elements.namedItem("birthday_month").value=data?.birthday_month?String(data.birthday_month):"";birthdayForm.elements.namedItem("birthday_day").value=data?.birthday_day?String(data.birthday_day):"";}
+  const ownReferral=$("#customer-own-referral-code");if(ownReferral)ownReferral.value=data?.referral_code||"Kode belum tersedia";
+  const referralForm=$("#customer-referral-form");if(referralForm){const input=referralForm.elements.namedItem("referral_code"),button=$("#customer-referral-save");if(data?.referred_by){input.disabled=true;button.disabled=true;input.placeholder="Kode teman sudah digunakan";button.textContent="Kode sudah digunakan"}else{input.disabled=false;button.disabled=false;button.textContent="Gunakan kode teman"}}
   const form=$("#checkout-form");
   if(form){
    const name=form.elements.namedItem("customer_name"),phone=form.elements.namedItem("customer_phone"),address=form.elements.namedItem("delivery_address");
@@ -455,6 +459,24 @@ async function loadCustomerProfile(){
   await loadCustomerAddresses();
  }catch(error){console.warn("Profil atau alamat customer PAOYIN belum dapat dimuat",error)}
 }
+document.querySelector("#customer-copy-referral-code")?.addEventListener("click",async()=>{
+ const code=$("#customer-own-referral-code")?.value||"";
+ if(!code||code==="Memuat kode…"||code==="Kode belum tersedia")return;
+ try{await navigator.clipboard.writeText(code);alert("Kode referral berhasil disalin: "+code)}catch(error){alert("Kode referral kamu: "+code)}
+});
+document.querySelector("#customer-referral-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();if(!currentUser)return;
+ const form=event.currentTarget,button=$("#customer-referral-save"),data=new FormData(form),code=String(data.get("referral_code")||"").trim().toUpperCase();
+ if(!code)return;
+ button.disabled=true;button.textContent="Memeriksa…";$("#customer-referral-error").textContent="";
+ try{
+  const {error}=await client.rpc("paoyin_apply_referral_code",{p_code:code});
+  if(error)throw error;
+  form.reset();await loadCustomerProfile();
+  alert("Kode referral berhasil digunakan. Bonus untuk kamu dan temanmu masuk setelah transaksi pertamamu selesai dan lunas.");
+ }catch(error){$("#customer-referral-error").textContent=error.message||"Kode referral belum berhasil digunakan."}
+ finally{button.disabled=false;button.textContent="Gunakan kode teman"}
+});
 document.querySelector("#customer-birthday-form")?.addEventListener("submit",async event=>{
  event.preventDefault();
  if(!currentUser)return;
