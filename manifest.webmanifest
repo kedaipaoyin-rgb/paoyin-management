@@ -1,0 +1,17 @@
+{
+  "name": "PAOYIN MANAGEMENT",
+  "short_name": "PAOYIN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#f4c400",
+  "icons": [
+    {
+      "src": "assets/paoyin-logo.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
