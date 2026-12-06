@@ -1,0 +1,17 @@
+{
+  "name": "PAOYIN — Pesan Favoritmu",
+  "short_name": "PAOYIN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf4",
+  "theme_color": "#FCDE0C",
+  "icons": [
+    {
+      "src": "assets/brand/LOGO%20KUNING%20PAOYIN.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
