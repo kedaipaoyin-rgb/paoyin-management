@@ -45,15 +45,15 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
 @media(max-width:700px){.brand-logo{width:40px;height:40px;flex-basis:40px}}
 /* Logo PAOYIN: kecil, proporsional, tanpa crop */
 .brand{gap:9px;padding-bottom:25px}
-.brand-logo{width:30px;height:30px;flex:0 0 30px;object-fit:contain;border-radius:0;box-shadow:none;background:transparent}
-@media(max-width:700px){.brand-logo{width:28px;height:28px;flex-basis:28px}}
+.brand-logo{width:44px;height:44px;flex:0 0 44px;object-fit:contain;border-radius:0;box-shadow:none;background:transparent}
+@media(max-width:700px){.brand-logo{width:40px;height:40px;flex-basis:40px}}
 
 /* Fix flex sizing: logo must not push brand text outside sidebar */
 .brand{width:100%;min-width:0;overflow:hidden;gap:9px}
-.brand-logo{display:block;width:30px!important;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;flex:0 0 30px;object-fit:contain;overflow:hidden}
+.brand-logo{display:block;width:44px!important;min-width:44px;max-width:44px;height:44px;min-height:44px;max-height:44px;flex:0 0 44px;object-fit:contain;overflow:hidden}
 .brand>div{min-width:0;flex:1 1 auto;overflow:hidden}
 .brand strong,.brand small{white-space:nowrap}
-@media(max-width:700px){.brand-logo{width:28px!important;min-width:28px;max-width:28px;height:28px;min-height:28px;max-height:28px;flex-basis:28px}}
+@media(max-width:700px){.brand-logo{width:40px!important;min-width:40px;max-width:40px;height:40px;min-height:40px;max-height:40px;flex-basis:40px}}
 
 
 /* Mobile-first navigation and layout refinement */
