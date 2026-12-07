@@ -27,6 +27,43 @@ renderOperatingStatus();setInterval(renderOperatingStatus,30000);
 
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,pointVoucherList=[],selectedPointVoucherCode="",memberVoucherList=[],selectedMemberVoucherCode="",selectedBirthdayVoucherCode="",birthdayClaim=null,promoPopupDismissed=false;
+
+let paoyinPublicAnnouncements=[];
+function announcementAudienceMatches(a){return a.audience==='all'||(a.audience==='member'&&!!currentUser)||(a.audience==='guest'&&!currentUser)}
+function ensureAnnouncementHosts(){
+ let banner=document.querySelector('#paoyin-announcement-banner');if(!banner){banner=document.createElement('div');banner.id='paoyin-announcement-banner';const header=document.querySelector('.site-header');if(header)header.after(banner);else document.body.prepend(banner)}
+ let dialog=document.querySelector('#paoyin-announcement-dialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='paoyin-announcement-dialog';dialog.className='paoyin-announcement-dialog';document.body.append(dialog)}
+ return {banner,dialog};
+}
+function renderPaoyinAnnouncements(){
+ const {banner,dialog}=ensureAnnouncementHosts();
+ const visible=paoyinPublicAnnouncements.filter(announcementAudienceMatches);
+ const bannerItem=visible.find(a=>a.display_type==='banner');
+ banner.innerHTML=bannerItem?'<div class="paoyin-announcement-banner-inner"><div><strong>'+escapeHtml(bannerItem.title)+'</strong><p>'+escapeHtml(bannerItem.body)+'</p></div>'+(bannerItem.button_action!=='none'?'<button type="button" data-paoyin-announcement-action="'+escapeHtml(bannerItem.button_action)+'" data-paoyin-announcement-id="'+bannerItem.id+'">'+escapeHtml(bannerItem.button_label)+'</button>':'')+'</div>':'';
+ const popup=visible.find(a=>a.display_type==='popup'&&!localStorage.getItem('paoyin_announcement_dismissed_'+a.id));
+ if(!popup){if(dialog.open)dialog.close();dialog.innerHTML='';return}
+ dialog.innerHTML='<div class="paoyin-announcement-popup"><button type="button" class="paoyin-announcement-close" aria-label="Tutup pengumuman" data-paoyin-announcement-close>×</button><span class="paoyin-announcement-kicker">KABAR DARI PAOYIN</span><h2>'+escapeHtml(popup.title)+'</h2><p>'+escapeHtml(popup.body)+'</p>'+(popup.button_action!=='none'?'<button type="button" class="paoyin-announcement-cta" data-paoyin-announcement-action="'+escapeHtml(popup.button_action)+'" data-paoyin-announcement-id="'+popup.id+'">'+escapeHtml(popup.button_label)+'</button>':'')+'</div>';
+ if(!dialog.open)dialog.showModal();
+}
+async function loadPublicAnnouncements(){
+ try{const {data,error}=await client.from('paoyin_announcements').select('id,title,body,button_label,button_action,display_type,audience,starts_at,ends_at,active').eq('active',true).order('created_at',{ascending:false});
+  if(error)throw error;const now=Date.now();
+  paoyinPublicAnnouncements=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>now));
+  renderPaoyinAnnouncements();
+ }catch(error){console.warn('Pengumuman PAOYIN belum dapat dimuat',error)}
+}
+document.addEventListener('click',event=>{
+ const close=event.target.closest('[data-paoyin-announcement-close]');if(close){const dialog=document.querySelector('#paoyin-announcement-dialog'),id=dialog?.dataset.announcementId;if(id)localStorage.setItem('paoyin_announcement_dismissed_'+id,'1');dialog?.close();return}
+ const action=event.target.closest('[data-paoyin-announcement-action]');if(!action)return;
+ const announcement=paoyinPublicAnnouncements.find(a=>a.id===action.dataset.paoyinAnnouncementId);
+ if(announcement?.display_type==='popup'){localStorage.setItem('paoyin_announcement_dismissed_'+announcement.id,'1');document.querySelector('#paoyin-announcement-dialog')?.close()}
+ if(action.dataset.paoyinAnnouncementAction==='menu'){document.querySelector('#menu')?.scrollIntoView({behavior:'smooth'});return}
+ if(action.dataset.paoyinAnnouncementAction==='referral'){
+  const account=document.querySelector('#account-dialog');if(account&&!account.open)account.showModal();
+  if(currentUser)setTimeout(()=>document.querySelector('#customer-own-referral-code')?.scrollIntoView({behavior:'smooth',block:'center'}),180);
+ }
+});
+
 const CART_STORAGE_KEY="paoyin_order_cart_v1";
 function selectedUnitPrice(product,selected){
  let price=Number(product.price)||0;
@@ -923,10 +960,12 @@ async function initCustomerAuth(){
  if(error)console.warn("Sesi Paople belum dapat dibaca",error);
  currentSession=data?.session||null;currentUser=currentSession?.user||null;
  renderAccount();
+ loadPublicAnnouncements();
  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(true);loadCustomerPoints();loadCustomerPointVouchers();loadMemberTierRewards()}else{loadWelcomeVoucher(true);loadCustomerPoints()}
  client.auth.onAuthStateChange((event,session)=>{
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
+  loadPublicAnnouncements();
   if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();loadCustomerPointVouchers();loadMemberTierRewards();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}else if(event==="SIGNED_OUT"){memberVoucherList=[];selectedMemberVoucherCode="";renderCart();loadCustomerPoints();loadCustomerOrders()}
  });
 }
