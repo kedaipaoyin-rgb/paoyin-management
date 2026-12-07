@@ -43,7 +43,7 @@ function renderPaoyinAnnouncements(){
  const popup=visible.find(a=>a.display_type==='popup'&&!localStorage.getItem('paoyin_announcement_dismissed_'+a.id));
  if(!popup){if(dialog.open)dialog.close();dialog.innerHTML='';return}
  dialog.innerHTML='<div class="paoyin-announcement-popup"><button type="button" class="paoyin-announcement-close" aria-label="Tutup pengumuman" data-paoyin-announcement-close>×</button><span class="paoyin-announcement-kicker">KABAR DARI PAOYIN</span><h2>'+escapeHtml(popup.title)+'</h2><p>'+escapeHtml(popup.body)+'</p>'+(popup.button_action!=='none'?'<button type="button" class="paoyin-announcement-cta" data-paoyin-announcement-action="'+escapeHtml(popup.button_action)+'" data-paoyin-announcement-id="'+popup.id+'">'+escapeHtml(popup.button_label)+'</button>':'')+'</div>';
- if(!dialog.open)dialog.showModal();
+ dialog.dataset.announcementId=popup.id;if(!dialog.open)dialog.showModal();
 }
 async function loadPublicAnnouncements(){
  try{const {data,error}=await client.from('paoyin_announcements').select('id,title,body,button_label,button_action,display_type,audience,starts_at,ends_at,active').eq('active',true).order('created_at',{ascending:false});
