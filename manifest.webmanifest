@@ -1,23 +1,23 @@
 {
   "name": "PAOYIN MANAGEMENT",
   "short_name": "PAOYIN",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/paoyin-management/",
+  "scope": "/paoyin-management/",
   "display": "standalone",
   "background_color": "#332d2d",
   "theme_color": "#f4c400",
   "icons": [
     {
-      "src": "assets/paoyin-management-icon.png?v=20261207-2",
+      "src": "/paoyin-management/assets/paoyin-management-icon.png?v=20261207-3",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/paoyin-management-icon-512.png?v=20261207-2",
+      "src": "/paoyin-management/assets/paoyin-management-icon-512.png?v=20261207-3",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
