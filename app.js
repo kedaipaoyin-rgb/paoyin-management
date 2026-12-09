@@ -1482,7 +1482,7 @@ async function pullFromSheets(){
   page('dashboard');
  }catch(e){alert(e.message)}
 }
-save();page('dashboard');appReady=true;initPaoyinCloud();
+save();page('dashboard');appReady=true;initPaoyinCloud().finally(()=>{const splash=document.querySelector('#paoyin-management-loading');if(splash)splash.classList.add('is-hidden');clearTimeout(window.__paoyinLoadingFallback)});
 // Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
 Object.assign(window,{deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift,deleteCancelledOnlineOrder,saveLoyaltyProgram,loyalitas,loadPaoyinMembers,submitPaoyinMember,savePaoyinMember,togglePaoyinMember,removePaoyinMember});
 
