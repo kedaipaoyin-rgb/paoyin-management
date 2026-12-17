@@ -336,3 +336,14 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 
 /* PAOYIN MANAGEMENT startup splash */
 .paoyin-loading-screen{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:#191916;color:#fff;opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}.paoyin-loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}.paoyin-loading-card{width:min(320px,100%);display:flex;flex-direction:column;align-items:center;text-align:center}.paoyin-loading-mark{width:82px;height:82px;padding:9px;border-radius:24px;background:#FCDE0C;box-shadow:0 12px 36px #0006;display:grid;place-items:center}.paoyin-loading-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:14px}.paoyin-loading-brand{margin-top:22px;font-size:22px;font-weight:900;letter-spacing:4px}.paoyin-loading-subtitle{margin-top:4px;color:#FCDE0C;font-size:9px;font-weight:800;letter-spacing:4px}.paoyin-loading-track{width:150px;height:3px;margin-top:28px;border-radius:9px;background:#ffffff24;overflow:hidden}.paoyin-loading-track span{display:block;width:42%;height:100%;border-radius:9px;background:#FCDE0C;animation:paoyin-loading-progress 1.15s ease-in-out infinite}.paoyin-loading-card p{margin:13px 0 0;color:#aaa;font-size:11px;letter-spacing:.2px}@keyframes paoyin-loading-progress{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}@media(prefers-reduced-motion:reduce){.paoyin-loading-screen{transition:none}.paoyin-loading-track span{animation:none;width:100%}}
+
+
+/* PAOYIN MANAGEMENT loading screen — official brand mark */
+.paoyin-loading-screen{background:#191916}
+.paoyin-loading-card{width:min(360px,100%);gap:0}
+.paoyin-loading-mark{width:116px;height:116px;padding:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.paoyin-loading-mark img{width:100%;height:100%;object-fit:contain;border-radius:0;filter:none}
+.paoyin-loading-brand{margin-top:18px;font-size:24px;letter-spacing:4px}
+.paoyin-loading-subtitle{font-size:10px;letter-spacing:4.5px}
+.paoyin-loading-track{width:168px;margin-top:24px}
+.paoyin-loading-card p{font-size:11px}
