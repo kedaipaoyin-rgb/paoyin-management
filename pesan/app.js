@@ -865,6 +865,17 @@ async function loadCustomerPointVouchers(){
  // Voucher poin dirender bersama voucher lain oleh renderCustomerVouchers().
 }
 
+async function waitForCustomerLoadingScreen(){
+ const splash=document.querySelector("#paoyin-customer-loading");
+ if(!splash||splash.classList.contains("is-hidden"))return;
+ await new Promise(resolve=>{
+  const observer=new MutationObserver(()=>{
+   if(splash.classList.contains("is-hidden")){observer.disconnect();resolve()}
+  });
+  observer.observe(splash,{attributes:true,attributeFilter:["class"]});
+  setTimeout(()=>{observer.disconnect();resolve()},11000);
+ });
+}
 async function loadWelcomeVoucher(showPopup=true){
  try{
   const {data:promo,error:promoError}=await client.from("paoyin_promo_settings").select("*").eq("id",1).maybeSingle();
@@ -884,6 +895,7 @@ async function loadWelcomeVoucher(showPopup=true){
     const end=promo.end_date?new Date(promo.end_date+"T00:00:00+07:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
     detail.textContent=(currentUser?"Voucher promo ini tersimpan di akunmu. ":"Masuk dengan Google agar voucher dapat tersimpan di akunmu. ")+"Belanja minimal "+(promo.min_items||3)+" item berbayar dan dapatkan 1 "+(promo.reward_product_name||"menu pilihan PAOYIN")+" gratis. Berlaku "+start+" sampai "+end+".";
    }
+   await waitForCustomerLoadingScreen();
    if(dialog&&!dialog.open)dialog.showModal();
   }
  }catch(error){console.warn("Voucher PAOYIN belum dapat dimuat",error)}
