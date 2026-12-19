@@ -195,6 +195,14 @@ function editSale(rid){
  const method=ask('Metode pembayaran',x.method);if(method===null)return;
  const accountName=ask('Nama akun penerimaan',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
  const account=db.accounts.find(z=>z.name.toLowerCase()===accountName.toLowerCase());if(!account)return alert('Akun tidak ditemukan.');
+ if(x.shiftId){
+  const linkedShift=db.shifts.find(z=>z.id===x.shiftId);
+  if(!linkedShift)return alert('Shift asal penjualan tidak ditemukan. Edit dibatalkan agar rekonsiliasi kas tetap aman.');
+  const shiftDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(linkedShift.openedAt));
+  const saleDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date+'T12:00:00+07:00'));
+  if(account.id!==linkedShift.accountId)return alert('Akun penjualan tidak boleh dipindah dari akun shift asal ('+(db.accounts.find(a=>a.id===linkedShift.accountId)?.name||'akun shift')+').');
+  if(saleDay!==shiftDay)return alert('Tanggal penjualan yang terhubung shift harus tetap pada tanggal shift ('+shiftDay+').');
+ }
  const computed=items.reduce((sum,z)=>sum+z.price*z.qty,0);
  const total=Number(ask('Total akhir transaksi (Rp)',computed));if(!Number.isFinite(total)||total<0)return alert('Nominal tidak valid.');
  const needs=[];
