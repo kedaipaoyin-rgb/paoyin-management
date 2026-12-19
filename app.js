@@ -683,28 +683,21 @@ function retur(){
 }
 function shift(){
  const jakartaDate=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
- const todayShift=db.shifts.find(x=>jakartaDate(x.openedAt)===today());
+ const todayKey=today();
+ const todayShift=db.shifts.find(x=>jakartaDate(x.openedAt)===todayKey);
  const running=db.shifts.find(x=>x.status==='Berjalan');
+ const staffRoles=new Set(['owner','manager','kasir','barista','operational','operasional','kasir + barista','kasir/barista']);
+ const staff=db.people.filter(x=>staffRoles.has(String(x.role||'').trim().toLowerCase()));
+ const employeeOptions=()=>staff.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.role)+'</option>').join('');
  app.innerHTML=note('PAOYIN menggunakan satu shift kerja per hari. Buka shift saat operasional dimulai, lalu tutup setelah operasional selesai. Penjualan dan uang keluar yang dicatat selama shift berjalan akan ditautkan otomatis. Perkiraan saldo = modal awal + penjualan − uang keluar yang tertaut.');
- if(!running&&!todayShift){
-  form('Buka shift hari ini',[
-   sel('Karyawan','employeeId',opts(db.people)),
-   sel('Akun penerimaan shift','accountId',opts(db.accounts)),
-   field('Modal kas awal (Rp)','openingCash','number','min="0" value="0" required'),
-   field('Catatan','memo')
-  ],d=>{
-   if(db.shifts.some(x=>x.status==='Berjalan'))throw Error('Masih ada shift yang berjalan.');
-   if(db.shifts.some(x=>jakartaDate(x.openedAt)===today()))throw Error('Shift hari ini sudah pernah dibuka. Satu hari hanya boleh satu shift.');
-   const p=db.people.find(x=>x.id===d.get('employeeId'));
-   db.shifts.push({id:id(),employeeId:d.get('employeeId'),employeeName:p?.name||'-',accountId:d.get('accountId'),openingCash:+d.get('openingCash'),openedAt:new Date().toISOString(),status:'Berjalan',memo:d.get('memo')});
-  });
- }else if(!running&&todayShift){
-  app.innerHTML+='<div class="panel"><h2>Shift hari ini sudah ditutup</h2><p>Shift '+esc(todayShift.employeeName)+' sudah tercatat untuk hari ini. Satu hari hanya menggunakan satu shift, jadi shift kedua tidak perlu dibuka.</p><p>Mulai shift berikutnya pada hari operasional berikutnya.</p></div>';
- }else{
+ if(running){
+  const runningDay=jakartaDate(running.openedAt);
+  const isOverdue=runningDay!==todayKey;
   const shiftSales=db.sales.filter(x=>x.shiftId===running.id);
   const salesTotal=shiftSales.filter(x=>x.accountId===running.accountId).reduce((a,x)=>a+(+x.total||0),0);
   const outflowTotal=shiftOutflowTotal(running);
   const expected=(+running.openingCash||0)+salesTotal-outflowTotal;
+  if(isOverdue)app.innerHTML+=note('Perhatian: shift dari '+esc(runningDay)+' belum ditutup. Tutup shift tersebut terlebih dahulu sebelum membuka shift hari ini.');
   app.innerHTML+='<div class="panel"><h2>Shift sedang berjalan</h2><p><b>'+esc(running.employeeName)+'</b> · Dibuka '+new Date(running.openedAt).toLocaleString('id-ID')+'</p><p>Modal kas awal: '+money(running.openingCash)+' · Penjualan tertaut: '+money(salesTotal)+' · Uang keluar tertaut: '+money(outflowTotal)+' · Perkiraan: '+money(expected)+'</p></div>';
   form('Tutup shift',[
    field('Saldo aktual saat tutup (Rp)','actual','number','min="0" required'),
@@ -713,6 +706,21 @@ function shift(){
    const actual=+d.get('actual');
    if(!Number.isFinite(actual)||actual<0)throw Error('Masukkan saldo aktual yang benar.');
    running.closedAt=new Date().toISOString();running.actual=actual;running.expected=expected;running.difference=actual-expected;running.status='Selesai';running.closeMemo=d.get('closeMemo');
+  });
+ }else if(todayShift){
+  app.innerHTML+='<div class="panel"><h2>Shift hari ini sudah ditutup</h2><p>Shift '+esc(todayShift.employeeName)+' sudah tercatat untuk hari ini. Satu hari hanya menggunakan satu shift, jadi shift kedua tidak perlu dibuka.</p><p>Mulai shift berikutnya pada hari operasional berikutnya.</p></div>';
+ }else{
+  form('Buka shift hari ini',[
+   sel('Karyawan','employeeId',employeeOptions()),
+   sel('Akun penerimaan shift','accountId',opts(db.accounts)),
+   field('Modal kas awal (Rp)','openingCash','number','min="0" value="0" required'),
+   field('Catatan','memo')
+  ],d=>{
+   if(!staff.some(x=>x.id===d.get('employeeId')))throw Error('Pilih karyawan PAOYIN, bukan supplier atau pihak lain.');
+   if(db.shifts.some(x=>x.status==='Berjalan'))throw Error('Masih ada shift yang berjalan. Tutup shift tersebut terlebih dahulu.');
+   if(db.shifts.some(x=>jakartaDate(x.openedAt)===todayKey))throw Error('Shift hari ini sudah pernah dibuka. Satu hari hanya boleh satu shift.');
+   const p=staff.find(x=>x.id===d.get('employeeId'));
+   db.shifts.push({id:id(),employeeId:d.get('employeeId'),employeeName:p?.name||'-',accountId:d.get('accountId'),openingCash:+d.get('openingCash'),openedAt:new Date().toISOString(),status:'Berjalan',memo:d.get('memo')});
   });
  }
  app.innerHTML+='<h2>Riwayat shift</h2>'+tbl(['Karyawan','Mulai','Selesai','Modal awal','Perkiraan akhir','Aktual','Selisih','Status','Aksi'],db.shifts.slice().reverse().map(x=>'<tr><td>'+esc(x.employeeName)+'</td><td>'+new Date(x.openedAt).toLocaleString('id-ID')+'</td><td>'+(x.closedAt?new Date(x.closedAt).toLocaleString('id-ID'):'-')+'</td><td>'+money(x.openingCash)+'</td><td>'+(x.expected===undefined?'-':money(x.expected))+'</td><td>'+(x.actual===undefined?'-':money(x.actual))+'</td><td>'+(x.difference===undefined?'-':money(x.difference))+'</td><td>'+esc(x.status)+'</td><td><button class="btn" onclick="editShift(\''+x.id+'\')" aria-label="Edit" title="Edit"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button> <button class="btn" onclick="deleteShift(\''+x.id+'\')" aria-label="Hapus" title="Hapus"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button></td></tr>'));
@@ -762,11 +770,17 @@ function deleteCashClosing(rid){
 }
 function editShift(rid){
  const x=db.shifts.find(z=>z.id===rid);if(!x)return;
+ const jakartaDate=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+ const staffRoles=new Set(['owner','manager','kasir','barista','operational','operasional','kasir + barista','kasir/barista']);
+ const staff=db.people.filter(p=>staffRoles.has(String(p.role||'').trim().toLowerCase()));
  const employeeName=askEdit('Nama karyawan',x.employeeName);if(employeeName===null)return;
- const person=db.people.find(p=>p.name.toLowerCase()===employeeName.toLowerCase());if(!person)return alert('Nama karyawan harus ada di menu Orang & Supplier.');
+ const person=staff.find(p=>p.name.toLowerCase()===employeeName.toLowerCase());if(!person)return alert('Nama karyawan harus terdaftar sebagai Owner, Manager, Kasir, atau Barista di menu Orang & Supplier.');
  const opening=Number(askEdit('Modal kas awal (Rp)',x.openingCash));if(!Number.isFinite(opening)||opening<0)return alert('Modal awal tidak valid.');
  const openedText=askEdit('Waktu mulai (YYYY-MM-DDTHH:mm)',new Date(x.openedAt).toISOString().slice(0,16));if(openedText===null)return;
  const openedAt=new Date(openedText);if(Number.isNaN(openedAt.getTime()))return alert('Waktu mulai tidak valid.');
+ const newDay=jakartaDate(openedAt);
+ if(db.shifts.some(z=>z.id!==rid&&jakartaDate(z.openedAt)===newDay))return alert('Tanggal tersebut sudah memiliki shift. Satu hari hanya boleh satu shift.');
+ if(x.status==='Berjalan'&&newDay!==today())return alert('Shift yang masih berjalan tidak boleh dipindahkan ke tanggal lain. Tutup shift terlebih dahulu.');
  const linkedSales=db.sales.filter(z=>z.shiftId===rid);
  const linkedOutflows=db.ledger.filter(z=>z.shiftId===rid&&z.direction==='out');
  let accountId=x.accountId;
