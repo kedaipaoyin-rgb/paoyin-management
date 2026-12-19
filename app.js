@@ -3,9 +3,9 @@ const empty=()=>({announcements:[],products:[],ingredients:[],recipes:[],ledger:
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard';
 let appReady=false,syncTimer=null,cloudBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
 const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv';
-let cloud=null,cloudUser=null,cloudMember=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null;
+let cloud=null,cloudUser=null,cloudMember=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null,cloudChangeSeq=0;
 
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady){cloudDirty=true;scheduleAutoSync()}}, app=$('#app');
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));if(appReady){cloudDirty=true;cloudChangeSeq++;scheduleAutoSync()}}, app=$('#app');
 const labels={barista:'Antrean Barista',dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Menu',bahan:'Bahan Baku',pembelian:'Stok Masuk / Pembelian',stokkeluar:'Stok Keluar',pengeluaran:'Pengeluaran Uang',dana:'Utang & Sumber Dana',pihak:'Orang & Supplier',akun:'Kas & Rekening',resep:'Resep & Pemakaian Bahan',laporan:'Laporan',riwayat:'Riwayat Penjualan',sKedaipname:'Stok Opname',tutupkasir:'Tutup Kasir',rekonsiliasi:'Rekonsiliasi Keuangan',retur:'Retur / Refund',shift:'Shift Karyawan',pesanan:'Pesanan Online',kontenwebsite:'Konten Website',ulasan:'Ulasan Paople',studiokonten:'Studio Konten',promo:'Promo',poin:'PAOYIN Poin',loyalitas:'Loyalitas Pelanggan',pengumuman:'Pengumuman',pengaturan:'Pengaturan & Sinkronisasi',audit:'Riwayat Aktivitas'};
 function page(p){closeMobileNav();current=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#page-title').textContent=labels[p]||'Dashboard';if(!canOpenPage(p)){alert('Akun ini tidak memiliki akses ke menu tersebut.');return}({barista, dashboard,rekonsiliasi,kasir,produk,bahan,pembelian,stokkeluar,pengeluaran,dana,pihak,akun,resep,laporan,riwayat,sKedaipname,tutupkasir,retur,shift,pesanan,kontenwebsite,ulasan,studiokonten,promo,poin,loyalitas,pengumuman,pengaturan,audit:auditPage}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));const mobileToggle=document.querySelector('#mobile-menu-toggle'),mobileBackdrop=document.querySelector('#mobile-nav-backdrop');function closeMobileNav(){document.body.classList.remove('mobile-nav-open');mobileToggle?.setAttribute('aria-expanded','false')}mobileToggle?.addEventListener('click',()=>{const open=!document.body.classList.contains('mobile-nav-open');document.body.classList.toggle('mobile-nav-open',open);mobileToggle.setAttribute('aria-expanded',String(open))});mobileBackdrop?.addEventListener('click',closeMobileNav);$('#today').textContent=new Date().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -1497,12 +1497,13 @@ async function syncCloudNow(){
  if(!cloudReady||!cloudUser)return;
  if(cloudBusy){syncAgain=true;return}
  cloudBusy=true;syncAgain=false;
+ const savedSeq=cloudChangeSeq;
  try{
   const payload=cloudPayload(),nextVersion=cloudVersion+1;
   const {data,error}=await cloud.from('paoyin_state').update({payload,version:nextVersion,updated_at:new Date().toISOString()}).eq('id','paoyin_main').eq('version',cloudVersion).select('version,updated_at').maybeSingle();
   if(error)throw error;
   if(!data){setSyncStatus('Konflik perubahan: ada perangkat lain yang lebih dulu menyimpan. Cadangkan data lokal lalu ambil data terbaru.');return}
-  cloudVersion=Number(data.version);cloudDirty=false;setSyncStatus('Tersinkron otomatis · '+new Date(data.updated_at).toLocaleTimeString('id-ID'));
+  cloudVersion=Number(data.version);if(cloudChangeSeq===savedSeq){cloudDirty=false;setSyncStatus('Tersinkron otomatis · '+new Date(data.updated_at).toLocaleTimeString('id-ID'))}else{cloudDirty=true;setSyncStatus('Ada perubahan baru · melanjutkan sinkronisasi…');syncAgain=true}
  }catch(e){setSyncStatus('Gagal sinkron: '+e.message+' · data lokal tetap tersimpan')}
  finally{cloudBusy=false;if(syncAgain){syncAgain=false;scheduleAutoSync()}}
 }
