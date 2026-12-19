@@ -531,6 +531,8 @@ async function confirmPosOrderPayment(orderId){
  if(!['Tunai','QRIS','Transfer'].includes(method.trim()))return alert('Metode pembayaran tidak valid.');
  const accountName=prompt('Nama akun penerimaan',db.accounts.find(x=>x.id===($('#sale-account')?.value||'cash'))?.name||db.accounts[0]?.name||'Kas Kedai');if(accountName===null)return;
  const account=db.accounts.find(x=>x.name.toLowerCase()===accountName.trim().toLowerCase());if(!account)return alert('Akun penerimaan tidak ditemukan.');
+ const activeShift=db.shifts.find(x=>x.status==='Berjalan');
+ if(activeShift&&account.id!==activeShift.accountId)return alert('Akun penerimaan harus sama dengan akun shift yang sedang berjalan ('+(db.accounts.find(x=>x.id===activeShift.accountId)?.name||'akun shift')+'). Pesanan belum ditandai lunas.');
  const saleId=order.saleId||id(),existingSale=db.sales.find(x=>x.id===saleId);
  if(existingSale){
   if(!db.ledger.some(x=>x.reference===saleId&&x.source?.startsWith('Penjualan')))db.ledger.push({id:id(),date:existingSale.date,accountId:existingSale.accountId,direction:'in',amount:existingSale.total,source:'Penjualan '+existingSale.source,reference:saleId});
@@ -552,6 +554,8 @@ async function checkout(){
  try{
   const customerEmail=String($('#sale-customer-email')?.value||'').trim();
   const activeShift=db.shifts.find(x=>x.status==='Berjalan');
+  const selectedAccountId=$('#sale-account').value;
+  if(activeShift&&selectedAccountId!==activeShift.accountId)throw Error('Akun penerimaan harus sama dengan akun shift yang sedang berjalan ('+(db.accounts.find(x=>x.id===activeShift.accountId)?.name||'akun shift')+').');
   const items=posSaleItems(),consumption=calculateSaleConsumption(items);
   const sale={id:id(),date:today(),timestamp:new Date().toISOString(),shiftId:activeShift?.id||null,items,total:cart.reduce((s,x)=>s+(x.unitPrice??x.price)*x.qty,0),cogs:consumption.cogs,source:$('#sale-source').value,method:$('#method').value,accountId:$('#sale-account').value,customerEmail};
   if(customerEmail){
