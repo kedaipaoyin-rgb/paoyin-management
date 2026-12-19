@@ -1443,9 +1443,9 @@ async function initPaoyinCloud(){
   if(!window.supabase?.createClient)throw Error('Library koneksi belum termuat. Periksa internet lalu muat ulang.');
   cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
   const {data:{session},error}=await cloud.auth.getSession();if(error)throw error;
-  if(!session){showAuthGate();return}
+  if(!session){setSyncStatus('Belum masuk');showAuthGate();return}
   await bootstrapCloudState();
- }catch(e){showAuthGate('Koneksi cloud belum siap: '+e.message)}
+ }catch(e){setSyncStatus('Koneksi gagal: '+e.message);showAuthGate('Koneksi cloud belum siap: '+e.message)}
 }
 function readSheetSettings(){const f=$('#entry');if(f){db.settings.apiUrl=(f.elements.apiUrl?.value||'').trim();db.settings.apiKey=(f.elements.apiKey?.value||'').trim();save()}}
 async function testConnection(){try{readSheetSettings();await callApi('ping',{});alert('Koneksi berhasil')}catch(e){alert(e.message)}}
