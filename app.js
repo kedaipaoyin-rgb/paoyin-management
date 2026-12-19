@@ -649,7 +649,7 @@ function tutupkasir(){
   const date=d.get('date'),accountId=d.get('accountId'),actual=+d.get('actual'),account=db.accounts.find(x=>x.id===accountId);
   if(!account||!Number.isFinite(actual)||actual<0)throw Error('Periksa akun dan saldo aktual.');
   if(db.cashClosings.some(x=>x.date===date&&x.accountId===accountId))throw Error('Akun ini sudah ditutup pada tanggal tersebut. Tidak boleh membuat tutup kas ganda.');
-  const expected=account.opening+db.ledger.filter(x=>x.accountId===accountId&&x.date<=date).reduce((sum,x)=>sum+(x.direction==='in'?+x.amount:-x.amount),0);
+  const expected=(+account.opening||0)+db.ledger.filter(x=>x.accountId===accountId&&x.date<=date).reduce((sum,x)=>sum+(x.direction==='in'?+x.amount:-x.amount),0);
   const difference=+(actual-expected).toFixed(2),closing={id:id(),date,accountId,expected,actual,difference,memo:d.get('memo')};
   db.cashClosings.push(closing);
   if(difference!==0)db.ledger.push({id:id(),date,accountId,direction:difference>0?'in':'out',amount:Math.abs(difference),source:'Penyesuaian tutup kasir',reference:closing.id});
@@ -739,7 +739,7 @@ function editCashClosing(rid){
  const actual=Number(askEdit('Saldo aktual (Rp)',x.actual));if(!Number.isFinite(actual)||actual<0)return alert('Saldo aktual tidak valid.');
  const memo=askEdit('Catatan',x.memo||'');if(memo===null)return;
  if(db.cashClosings.some(z=>z.id!==rid&&z.date===date&&z.accountId===account.id))return alert('Akun tersebut sudah ditutup pada tanggal itu.');
- const expected=account.opening+db.ledger.filter(z=>z.id!==old[0]?.id&&z.accountId===account.id&&z.date<=date).reduce((s,z)=>s+(z.direction==='in'?+z.amount:-z.amount),0);
+ const expected=(+account.opening||0)+db.ledger.filter(z=>z.id!==old[0]?.id&&z.accountId===account.id&&z.date<=date).reduce((s,z)=>s+(z.direction==='in'?+z.amount:-z.amount),0);
  const diff=+(actual-expected).toFixed(2);Object.assign(x,{date,accountId:account.id,actual,expected,difference:diff,memo});
  if(diff===0){if(old[0])db.ledger=db.ledger.filter(z=>z!==old[0])}
  else if(old[0])Object.assign(old[0],{date,accountId:account.id,direction:diff>0?'in':'out',amount:Math.abs(diff)});
