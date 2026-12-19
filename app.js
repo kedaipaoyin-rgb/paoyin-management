@@ -875,7 +875,7 @@ async function saveBuy2PromoSettings(event){
  const promoName=form.elements.promo_name.value.trim(),start=form.elements.start_date.value,end=form.elements.end_date.value,price=Number(form.elements.bundle_price.value),ids=[...form.querySelectorAll('input[name="eligible_product_ids"]:checked')].map(x=>x.value);
  if(!promoName||promoName.length>80||!start||!end||end<start||!Number.isInteger(price)||price<1||!ids.length){alert('Isi Nama Promo, periode, harga paket, dan pilih minimal satu menu promo.');return}
  const button=form.querySelector('[type="submit"]');button.disabled=true;
- try{const {error}=await cloud.from('paoyin_buy2_promo').update({promo_name:promoName,bundle_price:price,eligible_product_ids:ids,start_date:start,end_date:end,launched_at:null,stopped_at:null,updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null}).eq('id',1);if(error)throw error;if(status)status.textContent='Draft tersimpan. Tekan LAUNCH PROMO jika sudah siap.';alert('Draft berhasil disimpan.')}
+ try{const {error}=await cloud.from('paoyin_buy2_promo').update({promo_name:promoName,bundle_price:price,eligible_product_ids:ids,start_date:start,end_date:end,launched_at:null,stopped_at:null,updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null}).eq('id',1);if(error)throw error;if(status)status.textContent='Draft tersimpan. Tekan LAUNCH PROMO jika sudah siap.';await loadPromoSettings();alert('Draft berhasil disimpan.')}
  catch(err){if(status)status.textContent='Gagal menyimpan: '+err.message;alert('Gagal menyimpan: '+err.message)}
  finally{button.disabled=false}
 }
