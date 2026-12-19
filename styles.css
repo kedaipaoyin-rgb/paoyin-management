@@ -347,3 +347,5 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 .paoyin-loading-subtitle{font-size:10px;letter-spacing:4.5px}
 .paoyin-loading-track{width:168px;margin-top:24px}
 .paoyin-loading-card p{font-size:11px}
+
+.pos-qty-control{display:flex;align-items:center;gap:5px;margin-top:7px}.pos-qty-control .btn{width:34px;height:34px;padding:0;margin:0;font-size:18px}.pos-qty-control .field{width:64px;height:34px;margin:0;padding:5px;text-align:center}.pos-cart-row>div{flex:1}
