@@ -865,7 +865,7 @@ async function savePromoSettings(event){
  if(!promoName||promoName.length>80||!start||!end||end<start||!Number.isInteger(min)||min<1||min>100||!rewardId){alert('Isi Nama Promo, periode, minimal item, dan pilih menu gratis.');return}
  const button=form.querySelector('[type="submit"]');button.disabled=true;
  try{const {data:state,error:stateError}=await cloud.from('paoyin_state').select('payload').eq('id','paoyin_main').single();if(stateError)throw stateError;const rewardProduct=(state?.payload?.products||[]).find(p=>p.id===rewardId&&p.active==='Aktif');if(!rewardProduct)throw new Error('Menu gratis sudah tidak aktif. Pilih menu aktif lainnya.');
- const {error}=await cloud.from('paoyin_promo_settings').update({promo_name:promoName,reward_product_id:rewardProduct.id,reward_product_name:rewardProduct.name,enabled:false,launched_at:null,stopped_at:null,start_date:start,end_date:end,min_items:min,updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null}).eq('id',1);if(error)throw error;if(status)status.textContent='Draft tersimpan. Tekan LAUNCH PROMO jika sudah siap.';alert('Draft berhasil disimpan.')}
+ const {error}=await cloud.from('paoyin_promo_settings').update({promo_name:promoName,reward_product_id:rewardProduct.id,reward_product_name:rewardProduct.name,enabled:false,launched_at:null,stopped_at:null,start_date:start,end_date:end,min_items:min,updated_at:new Date().toISOString(),updated_by:cloudUser?.id||null}).eq('id',1);if(error)throw error;if(status)status.textContent='Draft tersimpan. Tekan LAUNCH PROMO jika sudah siap.';await loadPromoSettings();alert('Draft berhasil disimpan.')}
  catch(err){if(status)status.textContent='Gagal menyimpan: '+err.message;alert('Gagal menyimpan: '+err.message)}
  finally{button.disabled=false}
 }
