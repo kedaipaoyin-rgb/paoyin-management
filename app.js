@@ -783,6 +783,8 @@ function editShift(rid){
  if(x.status==='Berjalan'&&newDay!==today())return alert('Shift yang masih berjalan tidak boleh dipindahkan ke tanggal lain. Tutup shift terlebih dahulu.');
  const linkedSales=db.sales.filter(z=>z.shiftId===rid);
  const linkedOutflows=db.ledger.filter(z=>z.shiftId===rid&&z.direction==='out');
+ const oldDay=jakartaDate(x.openedAt);
+ if(newDay!==oldDay&&(linkedSales.length||linkedOutflows.length))return alert('Tanggal shift tidak bisa diubah karena sudah memiliki transaksi tertaut. Ini untuk menjaga tanggal penjualan dan pengeluaran tetap akurat.');
  let accountId=x.accountId;
  if(!linkedSales.length&&!linkedOutflows.length){
   const accountName=askEdit('Akun penerimaan shift',db.accounts.find(a=>a.id===x.accountId)?.name||'');if(accountName===null)return;
