@@ -404,6 +404,7 @@ function dana(){
   if(!(amount>0))throw Error('Nominal harus lebih dari nol.');
   if(action==='supplier'||action==='personal'||action==='expense'){
    const [kind,oid]=(d.get('target')||'').split('|');
+   if(kind!==action)throw Error('Jenis kewajiban yang dipilih harus sesuai dengan tindakan pembayaran.');
    const obj=kind==='supplier'?db.payables.find(x=>x.id===oid):kind==='expense'?(db.expenseDues||[]).find(x=>x.id===oid):db.funding.find(x=>x.id===oid&&x.type==='Utang penggantian');
    if(!obj)throw Error('Pilih kewajiban yang masih terbuka.');
    const remaining=kind==='supplier'?(+obj.remaining||0):Math.max(0,(+obj.amount||0)-(+obj.paidAmount||0));
