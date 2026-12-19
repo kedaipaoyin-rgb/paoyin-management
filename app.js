@@ -479,6 +479,36 @@ function changePosQty(key,delta){const x=cart.find(z=>(z.lineKey||z.id)===key);i
 function removePosCartItem(key){cart=cart.filter(x=>(x.lineKey||x.id)!==key);renderCart()}
 
 function averageUnitCost(ingredientId){const rows=db.purchases.filter(x=>x.ingredientId===ingredientId&&x.qty>0);const qty=rows.reduce((s,x)=>s+x.qty,0);return qty?rows.reduce((s,x)=>s+x.total,0)/qty:0}
+function calculateSaleConsumption(items){
+ const needs=[];
+ for(const p of items||[]){
+  const qty=Number(p.qty)||0;if(qty<=0)throw Error('Jumlah menu tidak valid.');
+  const lines=db.recipes.filter(x=>x.productId===p.id);
+  if(db.ingredients.length&&!lines.length)throw Error('Resep untuk menu '+(p.name||p.id)+' belum diatur. Lengkapi resep sebelum mencatat penjualan.');
+  for(const line of lines){
+   const it=db.ingredients.find(x=>x.id===line.ingredientId);
+   if(!it)throw Error('Bahan resep '+line.ingredientName+' tidak ditemukan. Periksa kembali resep menu '+p.name+'.');
+   if(line.unit&&line.unit!==it.unit)throw Error('Satuan resep '+line.ingredientName+' berbeda dengan satuan stok. Perbaiki resep sebelum melanjutkan.');
+   const amount=(Number(line.qty)||0)*qty;if(!(amount>0))throw Error('Jumlah resep '+line.ingredientName+' tidak valid.');
+   const existing=needs.find(x=>x.ingredientId===it.id);
+   if(existing)existing.qty+=amount;else needs.push({ingredientId:it.id,name:it.name,unit:it.unit,qty:amount});
+  }
+ }
+ for(const n of needs){
+  const it=db.ingredients.find(x=>x.id===n.ingredientId);
+  if(!it||Number(it.qty||0)+1e-9<n.qty)throw Error('Stok '+n.name+' tidak cukup. Tersedia '+(Number(it?.qty)||0)+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');
+ }
+ const cogs=needs.reduce((sum,n)=>sum+n.qty*averageUnitCost(n.ingredientId),0);
+ return {needs,cogs};
+}
+function applySaleConsumption(sale,consumption){
+ sale.cogs=Number(consumption.cogs)||0;
+ for(const n of consumption.needs){
+  const it=db.ingredients.find(x=>x.id===n.ingredientId);
+  it.qty=+(Number(it.qty||0)-n.qty).toFixed(3);
+  db.movements.push({id:id(),date:sale.date,itemName:n.name,ingredientId:n.ingredientId,qty:n.qty,unit:n.unit,type:'Keluar',reason:'Pemakaian produksi dari penjualan',memo:'Penjualan '+sale.id});
+ }
+}
 function posSaleItems(){return cart.map(x=>({id:x.id,name:x.name,price:x.unitPrice??x.price,basePrice:x.price,qty:x.qty,options:{...(x.options||{})},variantLabel:Object.entries(x.options||{}).map(([k,v])=>k+': '+v).join(', ')}))}
 function saveUnpaidPosOrder(){
  if(!cart.length)return alert('Keranjang kosong');
@@ -491,25 +521,44 @@ function renderUnpaidPosOrders(){
  target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
 }
 async function confirmPosOrderPayment(orderId){
- const order=(db.orders||[]).find(x=>x.id===orderId);if(!order||order.paymentStatus==='Lunas')return alert('Pesanan tidak ditemukan atau sudah dibayar.');
+ const order=(db.orders||[]).find(x=>x.id===orderId);if(!order||order.paymentStatus==='Lunas'||order.status==='Dibatalkan')return alert('Pesanan tidak ditemukan, sudah dibayar, atau sudah dibatalkan.');
  const method=prompt('Metode pembayaran: Tunai / QRIS / Transfer','QRIS');if(method===null)return;
  if(!['Tunai','QRIS','Transfer'].includes(method.trim()))return alert('Metode pembayaran tidak valid.');
  const accountName=prompt('Nama akun penerimaan',db.accounts.find(x=>x.id===($('#sale-account')?.value||'cash'))?.name||db.accounts[0]?.name||'Kas Kedai');if(accountName===null)return;
  const account=db.accounts.find(x=>x.name.toLowerCase()===accountName.trim().toLowerCase());if(!account)return alert('Akun penerimaan tidak ditemukan.');
- const sale={id:order.saleId||id(),date:today(),timestamp:new Date().toISOString(),shiftId:db.shifts.find(x=>x.status==='Berjalan')?.id||null,items:order.items,total:order.total,cogs:0,source:order.source,method:method.trim(),accountId:account.id,orderId:order.id};
+ const saleId=order.saleId||id(),existingSale=db.sales.find(x=>x.id===saleId);
+ if(existingSale){
+  if(!db.ledger.some(x=>x.reference===saleId&&x.source?.startsWith('Penjualan')))db.ledger.push({id:id(),date:existingSale.date,accountId:existingSale.accountId,direction:'in',amount:existingSale.total,source:'Penjualan '+existingSale.source,reference:saleId});
+  order.paymentStatus='Lunas';order.status='Dibayar';order.paidAt=existingSale.timestamp;order.saleId=saleId;order.method=existingSale.method;order.accountId=existingSale.accountId;save();return alert('Transaksi sebelumnya sudah tercatat. Pesanan diselaraskan tanpa membuat penjualan atau poin ganda.');
+ }
+ let consumption;try{consumption=calculateSaleConsumption(order.items||[])}catch(e){return alert(e.message||'Stok belum mencukupi.')}
+ const sale={id:saleId,date:today(),timestamp:new Date().toISOString(),shiftId:db.shifts.find(x=>x.status==='Berjalan')?.id||null,items:order.items,total:order.total,cogs:consumption.cogs,source:order.source,method:method.trim(),accountId:account.id,orderId:order.id};
  if(order.customerEmail){if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap. Pesanan belum ditandai lunas.');const {error}=await cloud.rpc('paoyin_award_cashier_points',{p_customer_email:order.customerEmail,p_sale_id:sale.id,p_items:sale.items});if(error)return alert('Pembayaran belum dicatat: poin customer gagal diproses. '+error.message);}
+ applySaleConsumption(sale,consumption);
  db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:account.id,direction:'in',amount:sale.total,source:'Penjualan '+sale.source,reference:sale.id});
- order.paymentStatus='Lunas';order.status='Dibayar';order.paidAt=sale.timestamp;order.saleId=sale.id;order.method=sale.method;order.accountId=account.id;save();alert('Pembayaran dikonfirmasi. Penjualan dan uang masuk sudah dicatat.');page('kasir');
+ order.paymentStatus='Lunas';order.status='Dibayar';order.paidAt=sale.timestamp;order.saleId=sale.id;order.method=sale.method;order.accountId=account.id;save();alert('Pembayaran dikonfirmasi. Penjualan, HPP, pemakaian stok, dan uang masuk sudah dicatat.');page('kasir');
 }
 function cancelPosOrder(orderId){const order=(db.orders||[]).find(x=>x.id===orderId);if(!order)return;if(!confirm('Batalkan pesanan ini? Pesanan batal tidak masuk penjualan.'))return;order.status='Dibatalkan';order.cancelledAt=new Date().toISOString();save();page('kasir')}
 async function checkout(){
+ if(window.__paoyinCheckoutBusy)return;
  if(!cart.length)return alert('Keranjang kosong');
- const customerEmail=String($('#sale-customer-email')?.value||'').trim();
- const activeShift=db.shifts.find(x=>x.status==='Berjalan');
- const sale={id:id(),date:today(),timestamp:new Date().toISOString(),shiftId:activeShift?.id||null,items:posSaleItems(),total:cart.reduce((s,x)=>s+(x.unitPrice??x.price)*x.qty,0),cogs:0,source:$('#sale-source').value,method:$('#method').value,accountId:$('#sale-account').value};
- if(customerEmail){const {error:pointError}=await cloud.rpc('paoyin_award_cashier_points',{p_customer_email:customerEmail,p_sale_id:sale.id,p_items:sale.items});if(pointError)return alert('Transaksi belum disimpan: akun customer tidak valid atau poin gagal dicatat. '+pointError.message);}
- db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan '+sale.source,reference:sale.id});
- cart=[];save();alert(customerEmail?'Penjualan dicatat dan poin customer berhasil ditambahkan.':'Penjualan dicatat. Poin tidak ditambahkan karena email akun customer tidak diisi.');page('dashboard');
+ window.__paoyinCheckoutBusy=true;
+ try{
+  const customerEmail=String($('#sale-customer-email')?.value||'').trim();
+  const activeShift=db.shifts.find(x=>x.status==='Berjalan');
+  const items=posSaleItems(),consumption=calculateSaleConsumption(items);
+  const sale={id:id(),date:today(),timestamp:new Date().toISOString(),shiftId:activeShift?.id||null,items,total:cart.reduce((s,x)=>s+(x.unitPrice??x.price)*x.qty,0),cogs:consumption.cogs,source:$('#sale-source').value,method:$('#method').value,accountId:$('#sale-account').value};
+  if(customerEmail){
+   if(!cloudReady||!cloud)throw Error('Koneksi PAOYIN belum siap. Transaksi belum dicatat.');
+   const {error:pointError}=await cloud.rpc('paoyin_award_cashier_points',{p_customer_email:customerEmail,p_sale_id:sale.id,p_items:sale.items});
+   if(pointError)throw Error('Transaksi belum disimpan: akun customer tidak valid atau poin gagal dicatat. '+pointError.message);
+  }
+  if(db.sales.some(x=>x.id===sale.id))throw Error('Nomor transaksi sudah tercatat. Muat ulang kasir sebelum mencoba lagi.');
+  applySaleConsumption(sale,consumption);
+  db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan '+sale.source,reference:sale.id});
+  cart=[];save();alert(customerEmail?'Penjualan dicatat, stok diperbarui, HPP dihitung, dan poin customer berhasil ditambahkan.':'Penjualan dicatat, stok diperbarui, dan HPP dihitung. Poin tidak ditambahkan karena email akun customer tidak diisi.');page('dashboard');
+ }catch(e){alert(e.message||'Penjualan belum berhasil dicatat.')}
+ finally{window.__paoyinCheckoutBusy=false}
 }
 function resep(){
  app.innerHTML=note('Atur kebutuhan bahan untuk satu porsi menu. Pastikan satuan resep sama dengan satuan stok bahan baku.');
