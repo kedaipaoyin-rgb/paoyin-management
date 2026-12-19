@@ -269,6 +269,16 @@ function editExpense(index){
  if(links.funding.some(f=>(+f.paidAmount||0)>0||db.settlements.some(s=>s.obligationId===f.id)))return alert('Pengeluaran ini sudah memiliki penggantian uang yang dibayar. Selesaikan pembayarannya sebelum mengubah transaksi.');
  const paidNow=fundType==='business'?Number(ask('Nominal yang sudah dibayar dari kas/rekening usaha (Rp)',links.ledger[0]?.amount??dueRecord?.paidAmount??amount)):0;
  if(!Number.isFinite(paidNow)||paidNow<0||paidNow>amount)return alert('Nominal yang sudah dibayar tidak valid.');
+ const shiftLinkedOutflow=links.ledger.find(z=>z.shiftId&&z.direction==='out');
+ if(shiftLinkedOutflow){
+  const linkedShift=db.shifts.find(z=>z.id===shiftLinkedOutflow.shiftId);
+  if(!linkedShift)return alert('Shift asal pengeluaran tidak ditemukan. Edit dibatalkan agar rekonsiliasi kas tetap aman.');
+  const shiftDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(linkedShift.openedAt));
+  const expenseDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date+'T12:00:00+07:00'));
+  if(fundType!=='business'||paidNow<=0)return alert('Pengeluaran yang sudah masuk shift tidak boleh diubah menjadi tanggungan pribadi/modal atau dihapus dari kas shift.');
+  if(account.id!==linkedShift.accountId)return alert('Akun pengeluaran tidak boleh dipindah dari akun shift asal ('+(db.accounts.find(a=>a.id===linkedShift.accountId)?.name||'akun shift')+').');
+  if(expenseDay!==shiftDay)return alert('Tanggal pengeluaran yang terhubung shift harus tetap pada tanggal shift ('+shiftDay+').');
+ }
  const oldMovements=db.movements.filter(z=>z.expenseId===x.id);
  oldPurchase.forEach(p=>{const it=db.ingredients.find(z=>z.id===p.ingredientId);if(it)it.qty=+(it.qty-(+p.qty||0)).toFixed(3)});
  db.purchases=db.purchases.filter(z=>z.expenseId!==x.id);db.movements=db.movements.filter(z=>z.expenseId!==x.id);
