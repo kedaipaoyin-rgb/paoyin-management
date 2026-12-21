@@ -414,7 +414,7 @@ $("#checkout-form").addEventListener("submit",e=>{
 
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
  pendingCheckout={birthdayVoucherCode:selectedBirthdayVoucherCode,memberVoucherCode,customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,memberVoucherCode,wa};
- $("#payment-accounts").innerHTML='<div class="qris-payment"><img src="./WhatsApp%20Image%202026-12-17%20at%2008.23.17.jpeg" alt="QRIS resmi PAOYIN KEDAI"><p><b>PAOYIN KEDAI</b><br>Pindai QRIS resmi ini, lalu masukkan nominal sesuai total pesanan.</p></div>';
+ $("#payment-accounts").innerHTML='<div class="qris-payment"><img src="./QRIS%20PAOYIN.png" alt="QRIS resmi PAOYIN KEDAI"><p><b>PAOYIN KEDAI</b><br>Pindai QRIS resmi ini, lalu masukkan nominal sesuai total pesanan.</p></div>';
   $("#payment-instructions").textContent="Pembayaran hanya melalui QRIS. Pindai kode di bawah dan masukkan nominal sesuai total pesanan.";
  const operatingStatus=getPaoyinOperatingStatus();
  $("#payment-hours-note").textContent=operatingStatus.isOpen?"Kedai sedang buka. Pesanan akan diproses sesuai antrean.":"Kedai SEDANG TUTUP — "+(operatingStatus.nextLabel==="hari ini pukul 09.00 WIB"?"Pesanan akan dilanjutkan hari ini pukul 09.00 WIB.":"Pesanan akan dilanjutkan besok pukul 09.00 WIB.");
