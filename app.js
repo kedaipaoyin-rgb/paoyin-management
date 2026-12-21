@@ -535,10 +535,20 @@ function saveUnpaidPosOrder(){
  const order={id:id(),date:today(),timestamp:new Date().toISOString(),items:posSaleItems(),total:cart.reduce((sum,x)=>sum+(x.unitPrice??x.price)*x.qty,0),source:$('#sale-source').value,customerEmail:String($('#sale-customer-email')?.value||'').trim(),status:'Pesanan Baru',paymentStatus:'Belum dibayar',saleId:id()};
  db.orders=db.orders||[];db.orders.push(order);cart=[];save();alert('Pesanan tersimpan sebagai belum dibayar. Belum masuk penjualan atau kas.');page('kasir');
 }
+function printPosOrder(orderId){
+ const order=(db.orders||[]).find(x=>x.id===orderId);
+ if(!order)return alert('Pesanan tidak ditemukan.');
+ const paid=order.paymentStatus==='Lunas';
+ const lines=(order.items||[]).map(i=>'<tr><td>'+esc(i.name)+(i.variantLabel?' <small>('+esc(i.variantLabel)+')</small>':'')+' × '+Number(i.qty||0)+'</td><td>'+money((Number(i.price)||0)*(Number(i.qty)||0))+'</td></tr>').join('');
+ const w=window.open('','_blank','width=420,height=700');
+ if(!w)return alert('Jendela cetak diblokir browser. Izinkan pop-up untuk mencetak nota.');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Nota PAOYIN</title><style>body{font:13px Arial,sans-serif;color:#191916;width:280px;margin:20px auto}h2,p{text-align:center;margin:5px 0}table{width:100%;border-collapse:collapse;margin:16px 0}td{padding:6px 0;border-bottom:1px dashed #aaa;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}.total{font-weight:bold;font-size:16px;border-top:1px solid #191916;padding-top:10px}.status{text-align:center;font-weight:bold;border:1px solid #191916;padding:6px;margin:12px 0}@media print{button{display:none}body{margin:0 auto}}</style></head><body><h2>PAOYIN</h2><p>Nota Pesanan Kasir</p><p>'+esc(order.date)+'</p><p>No. '+esc(order.id)+'</p><div class="status">'+(paid?'LUNAS':'BELUM DIBAYAR')+'</div><p style="text-align:left">Sumber: '+esc(order.source||'Kasir')+'</p><table>'+lines+'</table><p class="total">TOTAL: '+money(order.total)+'</p><p>Terima kasih telah memesan di PAOYIN.</p><button onclick="window.print()">Cetak</button><script>window.onload=()=>window.print()<\/script></body></html>');
+ w.document.close();
+}
 function renderUnpaidPosOrders(){
  const target=$('#unpaid-pos-orders');if(!target)return;
  const open=(db.orders||[]).filter(x=>x.paymentStatus!=='Lunas'&&x.status!=='Dibatalkan');
- target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
+ target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
 }
 async function confirmPosOrderPayment(orderId){
  if(window.__paoyinPosPaymentBusy)return;
