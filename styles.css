@@ -1058,7 +1058,7 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
     flex-basis:52px!important;
     border-radius:15px!important;
   }
-  .home-feature-icon svg{width:50px!important;height:50px!important}
+  .home-feature-icon svg{width:30px!important;height:30px!important}
   .home-feature-tile strong{font-size:12px!important;line-height:1.3!important}
   .home-floating-summary{
     margin:10px auto 0!important;
@@ -1074,6 +1074,6 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
   .main{padding:14px 14px!important}
   .home-feature-grid,.home-subfeature-grid{gap:9px!important}
   .home-feature-icon{width:48px!important;height:48px!important;flex-basis:48px!important}
-  .home-feature-icon svg{width:50px!important;height:50px!important}
+  .home-feature-icon svg{width:30px!important;height:30px!important}
   .home-feature-tile strong{font-size:11px!important}
 }
