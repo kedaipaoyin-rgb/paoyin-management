@@ -1,6 +1,6 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const empty=()=>({announcements:[],products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],expenseDues:[],orders:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],audit:[],settings:{apiUrl:'',apiKey:''},payment:{bankName:'',accountName:'',accountNumber:'',whatsapp:'',instructions:'Transfer sesuai total pesanan, lalu konfirmasi ke WhatsApp PAOYIN.'}});
-let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard';
+let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty()}catch{db=empty()}for(const k in empty())if(db[k]===undefined)db[k]=empty()[k];if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard',editingUnpaidOrderId=null;
 let appReady=false,syncTimer=null,cloudBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
 const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv';
 let cloud=null,cloudUser=null,cloudMember=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudChannel=null,cloudPoll=null,cloudChangeSeq=0;
@@ -533,8 +533,28 @@ function applySaleConsumption(sale,consumption){
 function posSaleItems(){return cart.map(x=>({id:x.id,name:x.name,price:x.unitPrice??x.price,basePrice:x.price,qty:x.qty,options:{...(x.options||{})},variantLabel:Object.entries(x.options||{}).map(([k,v])=>k+': '+v).join(', ')}))}
 function saveUnpaidPosOrder(){
  if(!cart.length)return alert('Keranjang kosong');
- const order={id:id(),date:today(),timestamp:new Date().toISOString(),items:posSaleItems(),total:cart.reduce((sum,x)=>sum+(x.unitPrice??x.price)*x.qty,0),source:$('#sale-source').value,customerEmail:String($('#sale-customer-email')?.value||'').trim(),status:'Pesanan Baru',paymentStatus:'Belum dibayar',saleId:id()};
- db.orders=db.orders||[];db.orders.push(order);cart=[];save();alert('Pesanan tersimpan sebagai belum dibayar. Belum masuk penjualan atau kas.');page('kasir');
+ const items=posSaleItems(),total=cart.reduce((sum,x)=>sum+(x.unitPrice??x.price)*x.qty,0);
+ db.orders=db.orders||[];
+ if(editingUnpaidOrderId){
+  const order=db.orders.find(x=>x.id===editingUnpaidOrderId);
+  if(!order||order.paymentStatus==='Lunas'||order.status==='Dibatalkan'){editingUnpaidOrderId=null;cart=[];return alert('Pesanan tidak bisa diedit karena sudah dibayar atau dibatalkan.');}
+  order.items=items;order.total=total;order.source=$('#sale-source').value;order.customerEmail=String($('#sale-customer-email')?.value||'').trim();order.updatedAt=new Date().toISOString();
+  editingUnpaidOrderId=null;cart=[];save();alert('Perubahan pesanan berhasil disimpan.');page('kasir');return;
+ }
+ const order={id:id(),date:today(),timestamp:new Date().toISOString(),items,total,source:$('#sale-source').value,customerEmail:String($('#sale-customer-email')?.value||'').trim(),status:'Pesanan Baru',paymentStatus:'Belum dibayar',saleId:id()};
+ db.orders.push(order);cart=[];save();alert('Pesanan tersimpan sebagai belum dibayar. Belum masuk penjualan atau kas.');page('kasir');
+}
+function editUnpaidPosOrder(orderId){
+ const order=(db.orders||[]).find(x=>x.id===orderId);
+ if(!order||order.paymentStatus==='Lunas'||order.status==='Dibatalkan')return alert('Pesanan ini tidak bisa diedit.');
+ editingUnpaidOrderId=order.id;
+ cart=(order.items||[]).map(item=>{const product=db.products.find(p=>p.id===item.id);const options={...(item.options||{})};return {...(product||{}),id:item.id,name:item.name,price:Number(item.basePrice??item.price)||0,unitPrice:Number(item.price)||0,options,qty:Math.max(1,Number(item.qty)||1),lineKey:item.id+JSON.stringify(options)};});
+ const source=$('#sale-source');if(source)source.value=order.source||'Website';
+ const email=$('#sale-customer-email');if(email)email.value=order.customerEmail||'';
+ renderCart();
+ const saveButton=[...document.querySelectorAll('button')].find(b=>b.getAttribute('onclick')==='saveUnpaidPosOrder()');
+ if(saveButton)saveButton.textContent='Simpan perubahan pesanan';
+ document.querySelector('#cart-lines')?.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function printPosOrder(orderId){
  const order=(db.orders||[]).find(x=>x.id===orderId);
@@ -561,7 +581,7 @@ function printPosOrder(orderId){
 function renderUnpaidPosOrders(){
  const target=$('#unpaid-pos-orders');if(!target)return;
  const open=(db.orders||[]).filter(x=>x.paymentStatus!=='Lunas'&&x.status!=='Dibatalkan');
- target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
+ target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn" onclick="editUnpaidPosOrder(\''+o.id+'\')">Edit pesanan</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
 }
 async function confirmPosOrderPayment(orderId){
  if(window.__paoyinPosPaymentBusy)return;
