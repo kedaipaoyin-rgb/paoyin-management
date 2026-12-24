@@ -636,3 +636,53 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 .home-floating-label{font-size:12px;color:var(--muted,#777);font-weight:600}
 .home-floating-item strong{font-size:clamp(12px,2vw,15px);font-weight:750;color:var(--text,#191916);white-space:nowrap}
 @media(max-width:420px){.home-floating-summary{gap:clamp(12px,4vw,22px);padding-top:24px}.home-floating-icon{width:42px;height:42px;border-radius:15px}.home-floating-label{font-size:11px}.home-floating-item strong{font-size:11px}}
+
+
+/* Global tidy forms: compact two-column desktop, clean single-column mobile */
+.entry-form{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:0 16px;
+  width:100%;
+  max-width:100%!important;
+}
+.entry-form>.form-field{min-width:0;width:100%;margin:0 0 12px!important}
+.entry-form>.form-field label{display:block;margin:0 0 5px;line-height:1.35;font-size:11px}
+.entry-form .field,
+.entry-form input.field,
+.entry-form select.field,
+.entry-form textarea.field{
+  display:block;width:100%;min-width:0;max-width:100%;
+  min-height:42px;margin:0!important;padding:9px 11px;
+  border:1px solid #e5e2da;border-radius:8px;
+  background:#fff;font:inherit;font-size:13px;line-height:1.4;
+}
+.entry-form textarea.field{min-height:88px;resize:vertical}
+.entry-form>.notice,
+.entry-form>div:not(.form-field),
+.entry-form>.entry-submit{grid-column:1/-1;min-width:0;max-width:100%}
+.entry-form>#expense-ingredient-fields{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;
+  padding:12px;background:#faf9f5;border:1px solid #eeece5;border-radius:10px;
+  margin:0 0 12px;overflow:hidden;
+}
+.entry-form>#expense-ingredient-fields>.notice{grid-column:1/-1;margin-bottom:9px}
+.entry-form>#expense-ingredient-fields>.form-field{min-width:0}
+.entry-form .entry-submit{width:auto;min-width:150px;justify-self:start;margin:5px 0 0!important}
+.entry-form input[type=file]{padding:8px}
+.entry-form input[type=checkbox],.entry-form input[type=radio]{width:auto;min-height:0}
+.entry-form .field:focus{outline:none;border-color:#c9a500;box-shadow:0 0 0 3px #f4c40025}
+@media(max-width:700px){
+ .entry-form{grid-template-columns:minmax(0,1fr);gap:0;width:100%;max-width:100%;padding:0}
+ .entry-form>.form-field{margin-bottom:10px!important}
+ .entry-form>.notice,.entry-form>div:not(.form-field),.entry-form>.entry-submit{grid-column:1}
+ .entry-form>#expense-ingredient-fields{grid-template-columns:minmax(0,1fr);gap:0;padding:10px}
+ .entry-form>#expense-ingredient-fields>.notice{grid-column:1}
+ .entry-form .field,.entry-form input.field,.entry-form select.field,.entry-form textarea.field{
+   min-height:43px;width:100%;font-size:16px;padding:10px 11px
+ }
+ .entry-form textarea.field{min-height:88px}
+ .entry-form .entry-submit{width:100%;justify-self:stretch;min-height:44px;margin-top:5px!important}
+ .panel:has(.entry-form){padding:14px!important;min-width:0;overflow:hidden}
+}
