@@ -1420,9 +1420,10 @@ async function poin(){
  loadPaoyinPointRewards();
 }
 
-function sendBaristaWhatsApp(kind,orderId){
+function sendBaristaWhatsApp(button){
+ const kind=button?.dataset?.kind,orderId=button?.dataset?.orderId;
  const order=(window.__paoyinBaristaOrders||{})[kind+':'+orderId];
- const phone=String(db.settings?.baristaWhatsapp||'').replace(/\\D/g,'');
+ const phone=String(db.settings?.baristaWhatsapp||'').replace(/\D/g,'');
  if(!phone)return alert('Nomor WhatsApp Barista belum diatur. Buka Pengaturan → WhatsApp Barista terlebih dahulu.');
  if(!order)return alert('Detail pesanan tidak ditemukan. Muat ulang Antrean Barista.');
  const waPhone=phone.startsWith('0')?'62'+phone.slice(1):phone;
@@ -1430,10 +1431,10 @@ function sendBaristaWhatsApp(kind,orderId){
   const qty=Number(i.qty??i.quantity??0);
   const variant=i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', ');
   return '- '+(i.name||'Menu')+' × '+qty+(variant?' ('+variant+')':'');
- }).join('\\n');
+ }).join('\n');
  const fulfillment=order.fulfillment==='delivery'?'Pesan antar':order.fulfillment==='dine_in'?'Makan di tempat':'Ambil di kedai';
  const when=order.created?new Date(order.created).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'-';
- const message=['☕ *PESANAN BARU PAOYIN*','', '🔢 Antrean: '+(order.code||order.id),'👤 Atas nama: '+(order.customer||'Customer umum'),'📍 Sumber: '+(order.kind==='online'?'Website':'Kasir'),'🛍️ Jenis: '+fulfillment,'','*Rincian pesanan:*',items||'- Rincian menu tidak tersedia',order.note||order.notes?'📝 Catatan: '+(order.note||order.notes):'', '', '💰 Total: '+money(order.total),'💳 Pembayaran: Lunas','🕒 Waktu: '+when+' WIB','','Mohon dibuat sesuai antrean. Terima kasih!'].filter(Boolean).join('\\n');
+ const message=['☕ *PESANAN BARU PAOYIN*','', '🔢 Antrean: '+(order.code||order.id),'👤 Atas nama: '+(order.customer||'Customer umum'),'📍 Sumber: '+(order.kind==='online'?'Website':'Kasir'),'🛍️ Jenis: '+fulfillment,'','*Rincian pesanan:*',items||'- Rincian menu tidak tersedia',order.note||order.notes?'📝 Catatan: '+(order.note||order.notes):'', '', '💰 Total: '+money(order.total),'💳 Pembayaran: Lunas','🕒 Waktu: '+when+' WIB','','Mohon dibuat sesuai antrean. Terima kasih!'].filter(Boolean).join('\n');
  const url='https://wa.me/'+waPhone+'?text='+encodeURIComponent(message);
  window.open(url,'_blank','noopener');
  db.settings=db.settings||{};db.settings.baristaWhatsappLog=db.settings.baristaWhatsappLog||{};
@@ -1923,7 +1924,7 @@ async function barista(){
       (status==='Disiapkan'?'<button class="btn dark barista-action-primary" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+(o.fulfillment==='delivery'?'Dalam perjalanan':'Siap diambil')+'\')">'+(o.fulfillment==='delivery'?'Siap diantar':'Siap diambil')+'</button>':(status==='Siap diambil'||status==='Dalam perjalanan'?'<button class="btn barista-action-primary" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Selesai\')">Tandai selesai</button>':'' ))
     : (status==='Menunggu dibuat'?'<button class="btn dark barista-action-primary" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Sedang dibuat\')">Mulai dibuat</button>':status==='Sedang dibuat'?'<button class="btn dark barista-action-primary" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Siap diserahkan\')">Selesai dibuat</button>':status==='Siap diserahkan'?'<button class="btn barista-action-primary" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Sudah diserahkan\')">Sudah diserahkan</button>':'');
    const waKey=o.kind+':'+o.id,waOpened=db.settings?.baristaWhatsappLog?.[waKey];
-   const waButton='<button class="btn barista-action-primary" type="button" onclick="sendBaristaWhatsApp(\\''+o.kind+'\\',\\''+o.id+'\\')">'+(waOpened?'Kirim ulang ke WA Barista':'Kirim ke WA Barista')+'</button>'+(waOpened?'<small class="muted">WA dibuka '+new Date(waOpened).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+'</small>':'');
+   const waButton='<button class="btn barista-action-primary" type="button" data-kind="'+o.kind+'" data-order-id="'+esc(o.id)+'" onclick="sendBaristaWhatsApp(this)">'+(waOpened?'Kirim ulang ke WA Barista':'Kirim ke WA Barista')+'</button>'+(waOpened?'<small class="muted">WA dibuka '+new Date(waOpened).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+'</small>':'');
    return '<article class="barista-order-card '+(statusClass==='done'?'is-done':'')+'"><div class="barista-order-top"><div class="barista-order-ident"><span class="barista-order-number">'+esc(o.code)+'</span><span class="barista-source '+(o.kind==='online'?'is-online':'is-cashier')+'">'+(o.kind==='online'?'ONLINE':'KASIR')+'</span></div><span class="barista-status is-'+statusClass+'">'+esc(status)+'</span></div><div class="barista-customer">'+esc(o.customer||'Pesanan kasir')+'</div><div class="barista-order-meta"><span>◷ '+esc(when)+' WIB</span><span>'+esc(fulfillment)+'</span></div><div class="barista-items">'+(items||'<div class="barista-item">Rincian minuman tidak tersedia</div>')+'</div>'+(o.kind==='online'&&orderWasPlacedAfterHours(o.created)?'<div class="barista-after-hours">Antrean di luar jam operasional · mulai diproses pukul 09.00 WIB</div>':'')+'<div class="barista-order-actions">'+waButton+actions+'</div></article>';
   };
   target.innerHTML='<section class="barista-section"><div class="barista-section-heading"><div><h3>Perlu dikerjakan</h3><p>Pesanan yang masih dalam proses</p></div><span class="barista-count">'+active.length+'</span></div>'+(active.map(card).join('')||'<div class="barista-empty">Tidak ada antrean aktif.</div>')+'</section>'+
