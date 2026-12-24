@@ -952,3 +952,52 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
  .home-floating-item strong{font-size:10.5px!important}
 }
 @media(max-width:360px){.home-feature-grid,.home-subfeature-grid{gap:8px!important}.home-feature-tile{padding:9px 7px!important}.home-feature-icon{width:42px!important;height:42px!important;flex-basis:42px!important}.home-feature-icon svg{width:28px!important;height:28px!important}.home-feature-tile strong{font-size:11px!important}}
+
+
+/* FINAL HOME SPACING — match Ghoustory proportions, keep PAOYIN yellow */
+.home-feature-grid,.home-subfeature-grid{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:16px!important;
+ align-items:stretch!important;
+}
+.home-feature-tile{
+ aspect-ratio:1/1!important;
+ min-height:0!important;
+ padding:clamp(13px,2vw,22px)!important;
+ gap:13px!important;
+ border-radius:21px!important;
+}
+.home-feature-icon{
+ width:58px!important;height:58px!important;flex:0 0 58px!important;
+ border-radius:17px!important;
+}
+.home-feature-icon svg{width:34px!important;height:34px!important}
+.home-feature-tile strong{font-size:13px!important;line-height:1.3!important}
+.home-floating-summary{margin:12px auto 0!important;padding:20px 8px 18px!important;gap:clamp(18px,5vw,54px)!important}
+@media(max-width:767px){
+ .main{padding:16px 18px!important}
+ .home-feature-grid,.home-subfeature-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:11px!important;
+ }
+ .home-feature-tile{
+  padding:12px 9px!important;
+  gap:10px!important;
+  border-radius:17px!important;
+ }
+ .home-feature-icon{
+  width:49px!important;height:49px!important;flex:0 0 49px!important;
+  border-radius:15px!important;
+ }
+ .home-feature-icon svg{width:30px!important;height:30px!important}
+ .home-feature-tile strong{font-size:12px!important;line-height:1.3!important}
+ .home-floating-summary{margin:10px auto 0!important;padding:18px 4px!important;gap:clamp(12px,4vw,22px)!important}
+}
+@media(max-width:360px){
+ .main{padding:14px 14px!important}
+ .home-feature-grid,.home-subfeature-grid{gap:9px!important}
+ .home-feature-icon{width:44px!important;height:44px!important;flex-basis:44px!important}
+ .home-feature-icon svg{width:28px!important;height:28px!important}
+ .home-feature-tile strong{font-size:11px!important}
+}
