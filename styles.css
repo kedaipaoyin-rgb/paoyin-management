@@ -904,203 +904,122 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 }
 
 
-/* Beranda: satu bidang rounded kuning PAOYIN, tanpa kotak ikon bertumpuk */
-.home-feature-tile{
-  background:#FCDE0C!important;
-  border:0!important;
-  border-radius:16px!important;
-  box-shadow:none!important;
-  color:#191916!important;
+
+
+/* =========================================================
+   PAOYIN — SISTEM TOMBOL KONSISTEN
+   Pola ringkas: ikon-teks sejajar, radius lembut, jarak rapi.
+   ========================================================= */
+:root{
+  --paoyin-yellow:#FCDE0C;
+  --paoyin-ink:#191916;
+  --paoyin-button-radius:12px;
 }
-.home-feature-tile:hover{
-  background:#FCDE0C!important;
-  border:0!important;
-  box-shadow:0 5px 14px rgba(25,25,22,.10)!important;
+button:not(.nav):not(.home-feature-tile):not(.mobile-nav-backdrop):not(.mobile-menu-toggle){
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:40px;
+  max-width:100%;
+  padding:9px 13px;
+  border-radius:var(--paoyin-button-radius);
+  font:600 12px/1.25 'DM Sans',Arial,sans-serif;
+  vertical-align:middle;
+  white-space:normal;
+  text-align:center;
+  cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+button:not(.nav):not(.home-feature-tile):not(.mobile-nav-backdrop):not(.mobile-menu-toggle) svg{
+  width:16px;
+  height:16px;
+  max-width:16px;
+  max-height:16px;
+  flex:0 0 16px;
+  display:block;
+}
+.btn{
+  min-height:40px!important;
+  padding:9px 14px!important;
+  margin:3px!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  background:var(--paoyin-yellow)!important;
+  color:var(--paoyin-ink)!important;
+  box-shadow:0 1px 2px rgba(25,25,22,.06);
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1.25!important;
+  gap:8px!important;
+}
+.btn:hover{
+  filter:none!important;
+  background:#f5d400!important;
+  box-shadow:0 3px 9px rgba(25,25,22,.10);
   transform:translateY(-1px);
 }
-.home-feature-icon{
-  width:42px!important;
-  height:42px!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  border:0!important;
-  color:#191916!important;
+.btn.dark{
+  background:#191916!important;
+  color:#fff!important;
+  border-color:#191916!important;
 }
-.home-feature-icon svg{width:25px!important;height:25px!important}
-.home-feature-tile strong{color:#191916!important}
-
-
-/* Beranda: kartu fitur berbentuk persegi dengan ikon lebih besar */
-.home-feature-tile{
-  aspect-ratio:1 / 1!important;
-  min-height:0!important;
-  height:auto!important;
-  padding:clamp(14px,2vw,22px)!important;
-  border-radius:14px!important;
-  align-items:center!important;
-  text-align:center!important;
-  justify-content:center!important;
-  gap:16px!important;
+.btn.dark:hover{background:#30302b!important}
+.btn.danger,.member-remove{
+  background:#f8e9e7!important;
+  color:#963d35!important;
+  border-color:#efd1cc!important;
 }
-.home-feature-icon{
-  width:64px!important;
-  height:64px!important;
-  flex:0 0 64px!important;
-}
-.home-feature-icon svg{
-  width:40px!important;
-  height:40px!important;
-}
-.home-feature-tile strong{
-  font-size:clamp(14px,1.5vw,17px)!important;
-  line-height:1.25!important;
-}
-.home-feature-arrow{right:12px!important;bottom:8px!important}
-@media(max-width:680px){
-  .home-feature-tile{aspect-ratio:1 / 1!important;min-height:0!important;padding:12px!important;gap:12px!important}
-  .home-feature-icon{width:58px!important;height:58px!important;flex-basis:58px!important}
-  .home-feature-icon svg{width:36px!important;height:36px!important}
-  .home-feature-tile strong{font-size:14px!important}
-}
-
-
-/* Beranda: ukuran kartu lebih proporsional, ikon lebih menonjol */
-.home-feature-tile{
-  aspect-ratio:1.22 / 1!important;
-  min-height:132px!important;
-  padding:14px!important;
-  gap:12px!important;
-}
-.home-feature-icon{
-  width:68px!important;
-  height:68px!important;
-  flex-basis:68px!important;
-}
-.home-feature-icon svg{
-  width:48px!important;
-  height:48px!important;
-}
-@media(max-width:680px){
-  .home-feature-tile{
-    aspect-ratio:1.18 / 1!important;
-    min-height:0!important;
-    padding:10px!important;
-    gap:10px!important;
-  }
-  .home-feature-icon{
-    width:62px!important;
-    height:62px!important;
-    flex-basis:62px!important;
-  }
-  .home-feature-icon svg{
-    width:44px!important;
-    height:44px!important;
-  }
-}
-
-
-/* FINAL OVERRIDE: ukuran kartu Beranda; mengalahkan aturan lama !important */
-.home-feature-tile{
-  aspect-ratio:1.3 / 1!important;
-  min-height:0!important;
-  height:auto!important;
-  padding:12px!important;
-  gap:10px!important;
-  align-items:center!important;
-  justify-content:center!important;
-  text-align:center!important;
-  border-radius:12px!important;
-}
-.home-feature-icon{
-  width:56px!important;
-  height:56px!important;
-  flex:0 0 56px!important;
-  border-radius:0!important;
-  background:transparent!important;
+.btn.danger:hover,.member-remove:hover{background:#f3dcd8!important}
+.btn:disabled,button:disabled{
+  opacity:.48;
+  cursor:not-allowed;
+  transform:none!important;
   box-shadow:none!important;
 }
-.home-feature-icon svg,
-.home-feature-icon svg[style]{width:44px!important;height:44px!important}
-.home-feature-tile strong{font-size:14px!important;line-height:1.25!important}
-@media(max-width:680px){
-  .home-feature-tile{aspect-ratio:1.18 / 1!important;min-height:0!important;padding:10px!important;gap:10px!important}
-  .home-feature-icon{width:56px!important;height:56px!important;flex-basis:56px!important}
-  .home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
+button:focus-visible,.btn:focus-visible{
+  outline:2px solid #8b7600;
+  outline-offset:2px;
 }
-
-
-/* FINAL: kartu Beranda dibuat lebih pendek, ikon tetap besar */
-.home-feature-tile{
-  aspect-ratio:auto!important;
-  height:126px!important;
-  min-height:126px!important;
-  max-height:126px!important;
-  padding:9px!important;
+/* Semua kelompok aksi memakai alur baris yang bisa turun rapi */
+.actions,.export-actions,.announcement-admin-actions,.announcement-form-actions,
+.studio-actions,.studio-char-align-actions,.barista-order-actions,
+.member-controls,.pos-cart-row .actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start;
+  flex-wrap:wrap!important;
   gap:8px!important;
-  align-items:center!important;
-  justify-content:center!important;
-  border-radius:12px!important;
+  min-width:0;
 }
-.home-feature-icon{
-  width:54px!important;height:54px!important;flex:0 0 54px!important;
-  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+.actions .btn,.export-actions .btn,.announcement-admin-actions .btn,
+.announcement-form-actions .btn,.studio-actions .btn,
+.studio-char-align-actions .btn,.barista-order-actions .btn,
+.member-controls .btn{
+  margin:0!important;
+  flex:0 0 auto;
 }
-.home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
-.home-feature-tile strong{font-size:13px!important;line-height:1.2!important}
-@media(max-width:680px){
- .home-feature-tile{height:116px!important;min-height:116px!important;max-height:116px!important;padding:8px!important;gap:7px!important}
- .home-feature-icon{width:52px!important;height:52px!important;flex-basis:52px!important}
- .home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
+/* Tombol ikon saja: tap target konsisten dan ikon tepat di tengah */
+.cashier-icon-btn,.point-icon-btn,
+button[aria-label="Edit"],button[aria-label="Hapus"],
+button[aria-label="Hapus pesanan"],button[aria-label="Hapus Pesanan"]{
+  width:38px!important;
+  min-width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  padding:8px!important;
+  border-radius:11px!important;
+  gap:0!important;
 }
-
-
-/* FINAL FIX: kartu fitur Beranda benar-benar persegi */
-.home-feature-tile{
-  aspect-ratio:1 / 1!important;
-  width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  padding:10px!important;
-  gap:9px!important;
-  align-items:center!important;
-  justify-content:center!important;
-  border-radius:12px!important;
+.cashier-icon-btn svg,.point-icon-btn svg,
+button[aria-label="Edit"] svg,button[aria-label="Hapus"] svg,
+button[aria-label="Hapus pesanan"] svg,button[aria-label="Hapus Pesanan"] svg{
+  width:17px!important;
+  height:17px!important;
+  flex:0 0 17px!important;
 }
-.home-feature-icon{
-  width:56px!important;
-  height:56px!important;
-  flex:0 0 56px!important;
-}
-.home-feature-icon svg,.home-feature-icon svg[style]{
-  width:44px!important;
-  height:44px!important;
-}
-@media(max-width:680px){
-  .home-feature-tile{
-    aspect-ratio:1 / 1!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-    padding:9px!important;
-    gap:8px!important;
-  }
-  .home-feature-icon{
-    width:54px!important;
-    height:54px!important;
-    flex-basis:54px!important;
-  }
-  .home-feature-icon svg,.home-feature-icon svg[style]{
-    width:44px!important;
-    height:44px!important;
-  }
-}
-
-
-
-
-/* PAOYIN HOME FEATURE TILES — inspired by Ghoustory's clean square menu */
+/* Menu fitur Beranda mengikuti kartu kotak Ghoustory, warna PAOYIN */
 .home-feature-grid,.home-subfeature-grid{
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:12px;
@@ -1108,12 +1027,15 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 .home-feature-tile{
   aspect-ratio:1/1!important;
   width:100%!important;
-  min-height:0!important;
   height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
   padding:12px!important;
   gap:10px!important;
+  border:0!important;
   border-radius:18px!important;
-  background:#FCDE0C!important;
+  background:var(--paoyin-yellow)!important;
+  color:var(--paoyin-ink)!important;
   box-shadow:0 3px 12px rgba(48,40,30,.07)!important;
   display:flex!important;
   flex-direction:column!important;
@@ -1121,28 +1043,26 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   justify-content:center!important;
   text-align:center!important;
 }
+.home-feature-tile:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(25,25,22,.12)!important}
 .home-feature-icon{
-  width:54px!important;
-  height:54px!important;
-  flex:0 0 54px!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
+  width:54px!important;height:54px!important;flex:0 0 54px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--paoyin-ink)!important;
 }
-.home-feature-icon svg,.home-feature-icon svg[style]{
-  width:48px!important;
-  height:48px!important;
-}
-.home-feature-tile strong{
-  font-size:13px!important;
-  line-height:1.2!important;
-  font-weight:650!important;
-  text-align:center!important;
-}
+.home-feature-icon svg,.home-feature-icon svg[style]{width:48px!important;height:48px!important}
+.home-feature-tile strong{font-size:13px!important;line-height:1.2!important;font-weight:700!important;color:var(--paoyin-ink)!important;text-align:center!important}
 @media(max-width:680px){
+  button:not(.nav):not(.home-feature-tile):not(.mobile-nav-backdrop):not(.mobile-menu-toggle){
+    min-height:38px;
+    padding:8px 11px;
+    font-size:11.5px;
+  }
+  .btn{min-height:38px!important;padding:8px 11px!important}
+  .actions,.export-actions,.announcement-admin-actions,.announcement-form-actions,
+  .studio-actions,.studio-char-align-actions,.barista-order-actions,.member-controls{
+    gap:6px!important;
+  }
   .home-feature-grid,.home-subfeature-grid{
     grid-template-columns:repeat(2,minmax(0,132px))!important;
     justify-content:center!important;
@@ -1150,29 +1070,14 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
     gap:10px!important;
   }
   .home-feature-tile{
-    width:132px!important;
-    max-width:132px!important;
-    padding:9px!important;
-    gap:8px!important;
-    border-radius:17px!important;
+    width:132px!important;max-width:132px!important;
+    padding:9px!important;gap:8px!important;border-radius:17px!important;
   }
-  .home-feature-icon{
-    width:56px!important;
-    height:56px!important;
-    flex-basis:56px!important;
-  }
-  .home-feature-icon svg,.home-feature-icon svg[style]{
-    width:50px!important;
-    height:50px!important;
-  }
-  .home-feature-tile strong{
-    font-size:12px!important;
-    line-height:1.2!important;
-  }
+  .home-feature-icon{width:56px!important;height:56px!important;flex-basis:56px!important}
+  .home-feature-icon svg,.home-feature-icon svg[style]{width:50px!important;height:50px!important}
+  .home-feature-tile strong{font-size:12px!important;line-height:1.2!important}
 }
 @media(max-width:300px){
-  .home-feature-grid,.home-subfeature-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  }
+  .home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .home-feature-tile{width:100%!important;max-width:132px!important}
 }
