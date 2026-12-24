@@ -582,6 +582,16 @@ function editUnpaidPosOrder(orderId){
  if(saveButton)saveButton.textContent='Simpan perubahan pesanan';
  document.querySelector('#cart-lines')?.scrollIntoView({behavior:'smooth',block:'center'});
 }
+function cashierIconAction(icon,label,handler,variant=''){
+ const paths={
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+  print:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/><path d="M18 12h.01"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  cancel:'<path d="m6 6 12 12M18 6 6 18"/>',
+  manage:'<path d="M3 7h18M5 7l1 13h12l1-13M9 7V4h6v3"/><path d="M10 11v5M14 11v5"/>'
+ };
+ return '<button class="btn cashier-icon-btn '+variant+'" type="button" aria-label="'+label+'" title="'+label+'" onclick="'+handler+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[icon]||paths.edit)+'</svg></button>';
+}
 function printPosOrder(orderId){
  const order=(db.orders||[]).find(x=>x.id===orderId);
  if(!order)return alert('Pesanan tidak ditemukan.');
@@ -607,7 +617,7 @@ function printPosOrder(orderId){
 function renderUnpaidPosOrders(){
  const target=$('#unpaid-pos-orders');if(!target)return;
  const open=(db.orders||[]).filter(x=>x.paymentStatus!=='Lunas'&&x.status!=='Dibatalkan');
- target.innerHTML=open.length?tbl(['Tanggal','Sumber','Atas nama','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+esc(o.customerName||'-')+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn" onclick="editUnpaidPosOrder(\''+o.id+'\')">Edit pesanan</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
+ target.innerHTML=open.length?tbl(['Tanggal','Sumber','Atas nama','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+esc(o.customerName||'-')+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td>'+cashierIconAction('print','Cetak nota',"printPosOrder('"+o.id+"')")+cashierIconAction('edit','Edit pesanan',"editUnpaidPosOrder('"+o.id+"')")+cashierIconAction('check','Konfirmasi pembayaran',"confirmPosOrderPayment('"+o.id+"')",'dark')+cashierIconAction('cancel','Batalkan pesanan',"cancelPosOrder('"+o.id+"')",'danger')+'</td></tr>')):note('Tidak ada pesanan belum dibayar.');
 }
 function editPaidPosOrder(orderId){
  const order=(db.orders||[]).find(x=>x.id===orderId);
@@ -636,7 +646,7 @@ async function renderPaidPosOrders(){
  const localRows=paid.slice().sort((a,b)=>new Date(b.timestamp||b.date||0)-new Date(a.timestamp||a.date||0)).map(o=>{
   const sale=db.sales.find(s=>s.id===(o.saleId||''));
   const itemText=(o.items||[]).map(i=>esc(i.name)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')+' × '+Number(i.qty||0)).join('<br>');
-  return '<tr><td>'+esc(o.date||'-')+'</td><td>'+esc(o.source||'Kasir')+'</td><td>'+esc(o.customerName||sale?.customerName||'-')+'</td><td>'+itemText+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.method||sale?.method||'-')+'</td><td>'+esc(o.saleId||o.id||'-')+'</td><td><div class="actions"><button class="btn" type="button" onclick="editPaidPosOrder(\''+o.id+'\')" '+(!sale?'disabled title="Data transaksi tidak tersedia"':'')+'>Edit pesanan</button><button class="btn dark" type="button" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button></div></td></tr>';
+  return '<tr><td>'+esc(o.date||'-')+'</td><td>'+esc(o.source||'Kasir')+'</td><td>'+esc(o.customerName||sale?.customerName||'-')+'</td><td>'+itemText+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.method||sale?.method||'-')+'</td><td>'+esc(o.saleId||o.id||'-')+'</td><td><div class="actions">'+cashierIconAction('edit','Edit pesanan',"editPaidPosOrder('"+o.id+"')")+cashierIconAction('print','Cetak nota',"printPosOrder('"+o.id+"')")+'</div></td></tr>';
  });
  target.innerHTML=tbl(['Tanggal','Sumber','Atas nama','Item','Total','Metode','No. transaksi','Aksi'],localRows);
  if(!cloudReady||!cloud)return;
@@ -646,7 +656,7 @@ async function renderPaidPosOrders(){
  if(!online.length)return;
  const rows=online.map(o=>{
   const items=(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.quantity||0)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')).join('<br>');
-  return '<tr><td>'+esc(o.created_at?new Date(o.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'}):'-')+'</td><td>Website</td><td>'+esc(o.customer_name||'-')+'</td><td>'+items+'</td><td><b>'+money(Number(o.total)||0)+'</b></td><td>'+esc(o.payment_method||'-')+'</td><td>'+esc(o.order_code||o.id)+'</td><td><div class="actions"><button class="btn" type="button" onclick="editOnlinePaidOrder(\''+o.id+'\')">Edit pesanan</button><button class="btn dark" type="button" onclick="printOnlinePaidOrderReceipt(\''+o.id+'\')">Cetak nota</button><button class="btn" type="button" onclick="page(\'pesanan\')">Kelola</button></div></td></tr>';
+  return '<tr><td>'+esc(o.created_at?new Date(o.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'}):'-')+'</td><td>Website</td><td>'+esc(o.customer_name||'-')+'</td><td>'+items+'</td><td><b>'+money(Number(o.total)||0)+'</b></td><td>'+esc(o.payment_method||'-')+'</td><td>'+esc(o.order_code||o.id)+'</td><td><div class="actions">'+cashierIconAction('edit','Edit pesanan',"editOnlinePaidOrder('"+o.id+"')")+cashierIconAction('print','Cetak nota',"printOnlinePaidOrderReceipt('"+o.id+"')")+cashierIconAction('manage','Kelola pesanan',"page('pesanan')")+'</div></td></tr>';
  });
  target.insertAdjacentHTML('beforeend','<h3>Pesanan website yang sudah lunas</h3>'+tbl(['Tanggal','Sumber','Atas nama','Item','Total','Metode','Kode pesanan','Aksi'],rows));
 }
