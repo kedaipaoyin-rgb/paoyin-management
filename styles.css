@@ -1127,3 +1127,35 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   .home-feature-icon svg,.home-feature-icon svg[style]{width:36px!important;height:36px!important}
   .home-feature-tile strong{font-size:12px!important;line-height:1.2!important}
 }
+
+
+/* MOBILE: kartu lebih ringkas, ikon lebih besar */
+@media(max-width:680px){
+  .home-feature-grid,.home-subfeature-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    justify-items:center!important;
+    gap:8px!important;
+  }
+  .home-feature-tile{
+    width:100%!important;
+    max-width:136px!important;
+    justify-self:center!important;
+    aspect-ratio:1/1!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:7px!important;
+    gap:7px!important;
+    border-radius:10px!important;
+  }
+  .home-feature-icon{
+    width:56px!important;
+    height:56px!important;
+    flex:0 0 56px!important;
+  }
+  .home-feature-icon svg,.home-feature-icon svg[style]{
+    width:48px!important;
+    height:48px!important;
+  }
+  .home-feature-tile strong{font-size:12px!important;line-height:1.2!important;text-align:center!important}
+}
