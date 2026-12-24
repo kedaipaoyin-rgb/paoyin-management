@@ -1744,3 +1744,7 @@ app.addEventListener('click',function(e){
  e.preventDefault();e.stopImmediatePropagation();
  try{handler(...values)}catch(err){alert('Gagal menghapus data: '+(err?.message||err))}
 },true);
+
+
+// Pastikan seluruh aksi kasir tersedia untuk atribut onclick pada semua browser.
+Object.assign(window,{addCart,checkout,saveUnpaidPosOrder,changePosQty,setPosQty,removePosCartItem,closePosOptions,savePosOptions,printPosOrder,editUnpaidPosOrder,confirmPosOrderPayment,cancelPosOrder});
