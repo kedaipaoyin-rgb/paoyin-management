@@ -963,3 +963,38 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   .home-feature-icon svg{width:36px!important;height:36px!important}
   .home-feature-tile strong{font-size:14px!important}
 }
+
+
+/* Beranda: ukuran kartu lebih proporsional, ikon lebih menonjol */
+.home-feature-tile{
+  aspect-ratio:1.22 / 1!important;
+  min-height:132px!important;
+  padding:14px!important;
+  gap:12px!important;
+}
+.home-feature-icon{
+  width:68px!important;
+  height:68px!important;
+  flex-basis:68px!important;
+}
+.home-feature-icon svg{
+  width:48px!important;
+  height:48px!important;
+}
+@media(max-width:680px){
+  .home-feature-tile{
+    aspect-ratio:1.18 / 1!important;
+    min-height:0!important;
+    padding:10px!important;
+    gap:10px!important;
+  }
+  .home-feature-icon{
+    width:62px!important;
+    height:62px!important;
+    flex-basis:62px!important;
+  }
+  .home-feature-icon svg{
+    width:44px!important;
+    height:44px!important;
+  }
+}
