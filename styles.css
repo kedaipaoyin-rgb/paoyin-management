@@ -929,3 +929,37 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 }
 .home-feature-icon svg{width:25px!important;height:25px!important}
 .home-feature-tile strong{color:#191916!important}
+
+
+/* Beranda: kartu fitur berbentuk persegi dengan ikon lebih besar */
+.home-feature-tile{
+  aspect-ratio:1 / 1!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:clamp(14px,2vw,22px)!important;
+  border-radius:14px!important;
+  align-items:center!important;
+  text-align:center!important;
+  justify-content:center!important;
+  gap:16px!important;
+}
+.home-feature-icon{
+  width:64px!important;
+  height:64px!important;
+  flex:0 0 64px!important;
+}
+.home-feature-icon svg{
+  width:40px!important;
+  height:40px!important;
+}
+.home-feature-tile strong{
+  font-size:clamp(14px,1.5vw,17px)!important;
+  line-height:1.25!important;
+}
+.home-feature-arrow{right:12px!important;bottom:8px!important}
+@media(max-width:680px){
+  .home-feature-tile{aspect-ratio:1 / 1!important;min-height:0!important;padding:12px!important;gap:12px!important}
+  .home-feature-icon{width:58px!important;height:58px!important;flex-basis:58px!important}
+  .home-feature-icon svg{width:36px!important;height:36px!important}
+  .home-feature-tile strong{font-size:14px!important}
+}
