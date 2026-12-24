@@ -1106,3 +1106,24 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   .home-feature-icon svg,.home-feature-icon svg[style]{width:36px!important;height:36px!important}
   .home-feature-tile strong{font-size:11px!important;line-height:1.15!important;text-align:center!important}
 }
+
+
+/* MOBILE: dua kartu persegi per baris */
+@media(max-width:680px){
+  .home-feature-grid,.home-subfeature-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  .home-feature-tile{
+    aspect-ratio:1/1!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:8px!important;
+    gap:7px!important;
+  }
+  .home-feature-icon{width:44px!important;height:44px!important;flex:0 0 44px!important}
+  .home-feature-icon svg,.home-feature-icon svg[style]{width:36px!important;height:36px!important}
+  .home-feature-tile strong{font-size:12px!important;line-height:1.2!important}
+}
