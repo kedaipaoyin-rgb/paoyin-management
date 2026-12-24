@@ -96,7 +96,8 @@ async function setDashboardOperationalStatus(nextStatus){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Hanya Owner dan Manager yang dapat mengubah status kedai.');
  if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap.');
  const form=document.querySelector('#operational-settings-form'),reason=String(form?.elements.reason?.value||'').trim(),nextOpen=String(form?.elements.nextOpen?.value||'').trim(),openTime=String(form?.elements.openTime?.value||'09:00'),closeTime=String(form?.elements.closeTime?.value||'16:00'),closureStart=String(form?.elements.closureStart?.value||'').trim(),closureEnd=String(form?.elements.closureEnd?.value||'').trim(),closureReason=String(form?.elements.closureReason?.value||'').trim(),sundayClosed=!!form?.elements.sundayClosed?.checked;
- if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(openTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(closeTime)||closeTime<=openTime)return alert('Jam buka dan jam tutup harus valid. Jam tutup harus setelah jam buka.');\n if((closureStart&&!closureEnd)||(!closureStart&&closureEnd)|| (closureStart&&closureEnd&&closureEnd<closureStart))return alert('Tanggal mulai dan tanggal terakhir libur harus diisi dengan benar.');
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(openTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(closeTime)||closeTime<=openTime)return alert('Jam buka dan jam tutup harus valid. Jam tutup harus setelah jam buka.');
+ if((closureStart&&!closureEnd)||(!closureStart&&closureEnd)|| (closureStart&&closureEnd&&closureEnd<closureStart))return alert('Tanggal mulai dan tanggal terakhir libur harus diisi dengan benar.');
  try{
   const {data:existing,error:readError}=await cloud.from('paoyin_site_content').select('content').eq('id','main').maybeSingle();if(readError)throw readError;
   const content={...(existing?.content||{})};
