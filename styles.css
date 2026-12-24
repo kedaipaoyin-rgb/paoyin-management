@@ -1058,3 +1058,16 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
   .home-feature-icon{width:28px!important;height:28px!important;flex-basis:28px!important}
   .home-feature-tile strong{font-size:.7rem!important}
 }
+
+
+/* FINAL ICON SIZE FIX — prevent later compact rules from shrinking home icons */
+.home-feature-icon{width:62px!important;height:62px!important;flex:0 0 62px!important}
+.home-feature-icon svg{width:40px!important;height:40px!important}
+@media(max-width:767px){
+ .home-feature-icon{width:52px!important;height:52px!important;flex:0 0 52px!important}
+ .home-feature-icon svg{width:38px!important;height:38px!important}
+}
+@media(max-width:360px){
+ .home-feature-icon{width:48px!important;height:48px!important;flex:0 0 48px!important}
+ .home-feature-icon svg{width:35px!important;height:35px!important}
+}
