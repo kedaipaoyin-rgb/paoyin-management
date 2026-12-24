@@ -608,7 +608,7 @@ async function confirmPosOrderPayment(orderId){
  }finally{window.__paoyinPosPaymentBusy=false}
 }
 function cancelPosOrder(orderId){const order=(db.orders||[]).find(x=>x.id===orderId);if(!order)return;if(!confirm('Batalkan pesanan ini? Pesanan batal tidak masuk penjualan.'))return;order.status='Dibatalkan';order.cancelledAt=new Date().toISOString();save();page('kasir')}
-async function checkout(){
+async async function checkout(){
  if(window.__paoyinCheckoutBusy)return;
  if(!cart.length)return alert('Keranjang kosong');
  window.__paoyinCheckoutBusy=true;
