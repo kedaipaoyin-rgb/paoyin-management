@@ -835,3 +835,70 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
+
+/* Compact form columns on narrow laptop and phone landscape widths */
+@media(max-width:950px){
+  #entry.entry-form,.entry-form{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    align-items:start!important;
+    gap:8px 10px!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  #entry.entry-form>.form-field,.entry-form>.form-field{
+    display:flex!important;
+    flex-direction:column!important;
+    grid-column:auto!important;
+    gap:3px!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  #entry.entry-form>.form-field>label,.entry-form>.form-field>label{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0 0 2px!important;
+    font-size:11px!important;
+    line-height:1.35!important;
+    overflow-wrap:anywhere!important;
+  }
+  #entry.entry-form>.form-field>.field,.entry-form>.form-field>.field,
+  #entry.entry-form>.form-field>input,.entry-form>.form-field>input,
+  #entry.entry-form>.form-field>select,.entry-form>.form-field>select{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    min-height:39px!important;
+    margin:0!important;
+    padding:8px 9px!important;
+    box-sizing:border-box!important;
+    font-size:14px!important;
+  }
+  #entry.entry-form>.form-field:has(textarea),
+  #entry.entry-form>.form-field:has(input[type=file]),
+  #entry.entry-form>.form-field-wide,
+  #entry.entry-form>.notice,
+  #entry.entry-form>.entry-submit,
+  #entry.entry-form>button[type=submit],
+  .entry-form>.form-field:has(textarea),
+  .entry-form>.form-field:has(input[type=file]),
+  .entry-form>.form-field-wide,
+  .entry-form>.notice,
+  .entry-form>.entry-submit,
+  .entry-form>button[type=submit]{grid-column:1/-1!important}
+  #entry.entry-form textarea,.entry-form textarea{width:100%!important;min-width:0!important;min-height:78px!important;margin:0!important;box-sizing:border-box!important}
+  #entry.entry-form>.entry-submit,.entry-form>.entry-submit{
+    width:100%!important;min-width:0!important;min-height:41px!important;margin:2px 0 0!important;
+  }
+}
+@media(max-width:359px){
+  #entry.entry-form,.entry-form{grid-template-columns:minmax(0,1fr)!important}
+}
