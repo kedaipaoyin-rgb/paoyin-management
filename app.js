@@ -176,6 +176,7 @@ function editSale(rid){
  if(oldLedger.length>1)return alert('Catatan kas penjualan tidak unik. Data tidak diubah.');
  const ask=(label,value)=>askEdit(label,value);
  const date=ask('Tanggal (YYYY-MM-DD)',x.date);if(date===null)return;
+ const customerName=ask('Atas nama customer',x.customerName||'');if(customerName===null)return;
  const items=[];
  for(const old of (x.items||[])){
   const p=db.products.find(z=>z.id===old.id);if(!p)return alert('Menu '+old.name+' sudah tidak tersedia. Periksa daftar produk.');
@@ -204,7 +205,7 @@ function editSale(rid){
  const computed=items.reduce((sum,z)=>sum+z.price*z.qty,0);
  const total=Number(ask('Total akhir transaksi (Rp)',computed));if(!Number.isFinite(total)||total<0)return alert('Nominal tidak valid.');
  const cogs=Number(x.cogs)||0;
-Object.assign(x,{date,items,total,method,accountId:account.id,cogs});
+Object.assign(x,{date,customerName,items,total,method,accountId:account.id,cogs});
  if(oldLedger.length){oldLedger.forEach((entry,index)=>{if(index===0)Object.assign(entry,{date,amount:total,accountId:account.id,direction:'in'});else db.ledger=db.ledger.filter(z=>z!==entry)});}
  else db.ledger.push({id:id(),date,accountId:account.id,direction:'in',amount:total,source:'Penjualan '+(x.source||'Kasir'),reference:rid});
  db.audit.push({time:new Date().toLocaleString('id-ID'),page:'riwayat',action:'Mengubah detail penjualan '+rid});
@@ -564,7 +565,7 @@ function printPosOrder(orderId){
 function renderUnpaidPosOrders(){
  const target=$('#unpaid-pos-orders');if(!target)return;
  const open=(db.orders||[]).filter(x=>x.paymentStatus!=='Lunas'&&x.status!=='Dibatalkan');
- target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn" onclick="editUnpaidPosOrder(\''+o.id+'\')">Edit pesanan</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
+ target.innerHTML=open.length?tbl(['Tanggal','Sumber','Atas nama','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+esc(o.customerName||'-')+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn" onclick="editUnpaidPosOrder(\''+o.id+'\')">Edit pesanan</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
 }
 function editPaidPosOrder(orderId){
  const order=(db.orders||[]).find(x=>x.id===orderId);
@@ -574,7 +575,7 @@ function editPaidPosOrder(orderId){
  const before=JSON.stringify(sale);
  editSale(sale.id);
  if(JSON.stringify(sale)===before)return;
- Object.assign(order,{date:sale.date,items:(sale.items||[]).map(i=>({...i})),total:sale.total,source:sale.source||order.source,method:sale.method,accountId:sale.accountId,updatedAt:new Date().toISOString()});
+ Object.assign(order,{date:sale.date,customerName:sale.customerName||'',items:(sale.items||[]).map(i=>({...i})),total:sale.total,source:sale.source||order.source,method:sale.method,accountId:sale.accountId,updatedAt:new Date().toISOString()});
  save();
  page('kasir');
 }
