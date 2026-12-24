@@ -1796,7 +1796,7 @@ function updateCashierBaristaStatus(orderId,next){
  save();
  barista();
 }
-function barista(){
+async function barista(){
  app.innerHTML=note('Satu antrean untuk seluruh pesanan PAOYIN. Pesanan online dan kasir masuk setelah pembayaran lunas; perubahan status antrean tidak membuat transaksi atau pemotongan stok baru.')+
  '<div class="section-head"><h2>Antrean minuman</h2><button class="btn" type="button" onclick="barista()">Muat ulang</button></div><div id="barista-queue">Memuat antrean…</div>';
  const target=$('#barista-queue');if(!target)return;
