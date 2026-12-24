@@ -1028,3 +1028,28 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   .home-feature-icon{width:56px!important;height:56px!important;flex-basis:56px!important}
   .home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
 }
+
+
+/* FINAL: kartu Beranda dibuat lebih pendek, ikon tetap besar */
+.home-feature-tile{
+  aspect-ratio:auto!important;
+  height:126px!important;
+  min-height:126px!important;
+  max-height:126px!important;
+  padding:9px!important;
+  gap:8px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border-radius:12px!important;
+}
+.home-feature-icon{
+  width:54px!important;height:54px!important;flex:0 0 54px!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+.home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
+.home-feature-tile strong{font-size:13px!important;line-height:1.2!important}
+@media(max-width:680px){
+ .home-feature-tile{height:116px!important;min-height:116px!important;max-height:116px!important;padding:8px!important;gap:7px!important}
+ .home-feature-icon{width:52px!important;height:52px!important;flex-basis:52px!important}
+ .home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
+}
