@@ -1515,7 +1515,7 @@ footer{color:#99968d!important}
   #app,.nav,.btn,.home-feature-tile,.product{animation:none!important;transition:none!important}
 }
 
-/* PAOYIN HOME — Ghoustory mobile proportions (single authoritative override) */
+/* PAOYIN HOME — match Ghoustory mobile card geometry; retain PAOYIN colors */
 @media(max-width:1024px){
   .home-feature-grid,.home-subfeature-grid{
     grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -1525,18 +1525,19 @@ footer{color:#99968d!important}
   .home-feature-tile{
     box-sizing:border-box!important;
     display:flex!important;
-    flex-direction:row!important;
+    flex-direction:column!important;
     align-items:center!important;
-    justify-content:flex-start!important;
+    justify-content:center!important;
     width:100%!important;
     min-width:0!important;
     min-height:62px!important;
     height:auto!important;
-    aspect-ratio:auto!important;
+    aspect-ratio:1/1!important;
     padding:9px!important;
     gap:8px!important;
     border-radius:13px!important;
-    text-align:left!important;
+    text-align:center!important;
+    background:var(--paoyin-yellow)!important;
   }
   .home-feature-icon{
     width:46px!important;
@@ -1552,18 +1553,18 @@ footer{color:#99968d!important}
     flex:0 0 30px!important;
   }
   .home-feature-tile strong{
-    flex:1 1 auto!important;
+    flex:0 1 auto!important;
     min-width:0!important;
-    max-width:none!important;
+    max-width:100%!important;
     font-size:11px!important;
     line-height:1.25!important;
-    text-align:left!important;
+    text-align:center!important;
     overflow-wrap:anywhere!important;
   }
   .home-feature-chevron{display:none!important}
 }
 @media(max-width:360px){
-  .home-feature-tile{min-height:58px!important;padding:8px!important;gap:6px!important}
+  .home-feature-tile{padding:8px!important;gap:6px!important}
   .home-feature-icon{width:40px!important;height:40px!important;flex-basis:40px!important}
   .home-feature-icon svg{width:27px!important;height:27px!important;max-width:27px!important;max-height:27px!important;flex-basis:27px!important}
   .home-feature-tile strong{font-size:10px!important}
