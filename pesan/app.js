@@ -32,7 +32,7 @@ function getPaoyinOperatingStatus(date=new Date()){
  }
  const openTime=paoyinOperationalSettings.openTime||"09:00",closeTime=paoyinOperationalSettings.closeTime||"16:00",openMinutes=Number(openTime.slice(0,2))*60+Number(openTime.slice(3,5)),closeMinutes=Number(closeTime.slice(0,2))*60+Number(closeTime.slice(3,5)),scheduledClosed=isSundayClosed||inDateClosure,scheduledOpen=!scheduledClosed&&minutes>=openMinutes&&minutes<closeMinutes;
  const nextLabel=getNextPaoyinOpening(date,minutes);
- const reason=inDateClosure?(paoyinOperationalSettings.closureReason||"Kedai sedang libur khusus"):isSundayClosed?"Kedai tutup rutin setiap hari Minggu":"";
+ const reason=inDateClosure?(paoyinOperationalSettings.closureReason||"Kedai sedang libur khusus"):isSundayClosed?"Kedai tutup rutin setiap hari Minggu":!scheduledOpen?"Di luar jam operasional ("+openTime+"–"+closeTime+" WIB)":"";
  return {isOpen:scheduledOpen,nextLabel,message:scheduledOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Kedai sedang tutup. "+(reason?reason+". ":"")+"Pesanan tetap bisa dilakukan dan akan diproses "+nextLabel+"."};
 }
 function renderOperatingStatus(){
