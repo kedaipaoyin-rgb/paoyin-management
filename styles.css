@@ -349,3 +349,76 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 .paoyin-loading-card p{font-size:11px}
 
 .pos-qty-control{display:flex;align-items:center;gap:5px;margin-top:7px}.pos-qty-control .btn{width:34px;height:34px;padding:0;margin:0;font-size:18px}.pos-qty-control .field{width:64px;height:34px;margin:0;padding:5px;text-align:center}.pos-cart-row>div{flex:1}
+
+
+/* Barista queue — clear responsive cards */
+.barista-page{display:grid;gap:18px;min-width:0}
+.barista-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 22px;border:1px solid #eee9dc;border-radius:16px;background:#fff}
+.barista-eyebrow{display:block;margin-bottom:6px;color:#8a7600;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.barista-intro h2{margin:0;font-size:22px;line-height:1.2}
+.barista-intro p{margin:6px 0 0;color:#777;font-size:12px}
+.barista-refresh{flex:0 0 auto;min-height:42px}
+.barista-section{display:grid;gap:12px}
+.barista-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.barista-section-heading h3{margin:0;font-size:17px}
+.barista-section-heading p{margin:4px 0 0;color:#888;font-size:11px}
+.barista-count{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:999px;background:#fcde0c;color:#191916;font-size:12px;font-weight:900}
+.barista-order-card{min-width:0;padding:16px;border:1px solid #eae7df;border-radius:15px;background:#fff;box-shadow:0 3px 12px #19191608}
+.barista-order-card.is-done{box-shadow:none}
+.barista-order-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.barista-order-ident{display:flex;align-items:center;gap:8px;min-width:0}
+.barista-order-number{font-size:15px;font-weight:900;overflow-wrap:anywhere}
+.barista-source{padding:4px 7px;border-radius:6px;font-size:9px;font-weight:900;letter-spacing:.5px}
+.barista-source.is-online{background:#e9f2ff;color:#285a91}
+.barista-source.is-cashier{background:#f2eee2;color:#66551d}
+.barista-status{padding:6px 10px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
+.barista-status.is-waiting{background:#fff3cf;color:#805e00}
+.barista-status.is-working{background:#e8efff;color:#345a9b}
+.barista-status.is-ready{background:#e5f5e9;color:#23633a}
+.barista-status.is-done{background:#efefed;color:#666}
+.barista-customer{margin-top:10px;font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.barista-order-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:5px;color:#777;font-size:11px}
+.barista-items{display:grid;gap:0;margin-top:13px;padding:3px 12px;border-radius:10px;background:#faf9f5}
+.barista-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 0;border-bottom:1px solid #ece9e1;font-size:13px}
+.barista-item:last-child{border-bottom:0}
+.barista-item-name{font-weight:750;overflow-wrap:anywhere}
+.barista-item>strong{font-size:13px;white-space:nowrap}
+.barista-item>small{grid-column:1/-1;color:#777;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.barista-after-hours{margin-top:10px;padding:9px 11px;border-radius:9px;background:#fff2d4;color:#805500;font-size:11px;font-weight:750;line-height:1.45}
+.barista-order-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:13px}
+.barista-action-primary{width:100%;min-height:45px;margin:0;border-radius:10px;font-size:13px;font-weight:850}
+.barista-empty,.barista-loading{padding:20px;border:1px dashed #ddd8ca;border-radius:13px;background:#fff;color:#777;text-align:center;font-size:12px}
+.barista-history{overflow:hidden;border:1px solid #eae7df;border-radius:14px;background:#fff}
+.barista-history>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;font-size:13px;font-weight:850}
+.barista-history>summary::-webkit-details-marker{display:none}
+.barista-history>summary:after{content:'＋';margin-left:auto;color:#777;font-size:16px}
+.barista-history[open]>summary:after{content:'−'}
+.barista-history-list{display:grid;gap:9px;padding:0 10px 10px}
+@media(max-width:700px){
+ .barista-page{gap:13px}
+ .barista-intro{align-items:flex-start;padding:15px;gap:10px;border-radius:13px}
+ .barista-intro h2{font-size:19px}
+ .barista-intro p{max-width:220px;font-size:11px;line-height:1.45}
+ .barista-refresh{min-height:39px;padding:9px 10px;font-size:11px;white-space:nowrap}
+ .barista-section{gap:9px}
+ .barista-section-heading h3{font-size:15px}
+ .barista-order-card{padding:13px;border-radius:13px}
+ .barista-order-top{align-items:flex-start}
+ .barista-order-ident{flex-wrap:wrap;gap:6px}
+ .barista-order-number{font-size:14px}
+ .barista-status{font-size:9px;padding:6px 8px}
+ .barista-customer{font-size:14px;margin-top:9px}
+ .barista-order-meta{gap:7px 12px;font-size:10px}
+ .barista-items{margin-top:11px;padding:2px 10px}
+ .barista-item{padding:9px 0;font-size:12px}
+ .barista-order-actions{margin-top:11px}
+ .barista-action-primary{min-height:48px;font-size:13px}
+ .barista-history>summary{padding:13px;font-size:12px}
+ .barista-history-list{padding:0 8px 8px}
+}
+@media(max-width:370px){
+ .barista-intro{flex-direction:column}
+ .barista-refresh{width:100%}
+ .barista-order-top{display:grid;grid-template-columns:1fr;gap:8px}
+ .barista-status{justify-self:start}
+}
