@@ -15,7 +15,8 @@ function getNextPaoyinOpening(date,minutes){
   const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(candidate);
   const closedByDate=!!(paoyinOperationalSettings.closureStart&&paoyinOperationalSettings.closureEnd&&key>=paoyinOperationalSettings.closureStart&&key<=paoyinOperationalSettings.closureEnd);
   if(paoyinOperationalSettings.sundayClosed&&weekday==="Sun"||closedByDate)continue;
-  const closeTime=paoyinOperationalSettings.closeTime||"16:00",closeMinutes=Number(closeTime.slice(0,2))*60+Number(closeTime.slice(3,5));\n  if(offset===0&&minutes>=closeMinutes)continue;
+  const closeTime=paoyinOperationalSettings.closeTime||"16:00",closeMinutes=Number(closeTime.slice(0,2))*60+Number(closeTime.slice(3,5));
+  if(offset===0&&minutes>=closeMinutes)continue;
   const dayLabel=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(candidate);
   return dayLabel+" pukul "+(paoyinOperationalSettings.openTime||"09:00")+" WIB";
  }
