@@ -1633,6 +1633,22 @@ function showAuthGate(message=''){
   }
  };
 }
+let supabaseSdkPromise=null;
+function loadSupabaseSdk(){
+ if(window.supabase?.createClient)return Promise.resolve(window.supabase);
+ if(supabaseSdkPromise)return supabaseSdkPromise;
+ supabaseSdkPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  let settled=false;
+  const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();reject(Error('Library Supabase tidak berhasil dimuat dalam 12 detik. Periksa koneksi internet atau pemblokir konten, lalu tekan Coba lagi.'))},12000);
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  script.async=true;
+  script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(window.supabase?.createClient)resolve(window.supabase);else reject(Error('Library Supabase termuat tetapi tidak dapat digunakan.'))};
+  script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);reject(Error('Gagal mengunduh library Supabase dari CDN. Periksa koneksi internet atau pemblokir konten.'))};
+  document.head.appendChild(script);
+ });
+ return supabaseSdkPromise;
+}
 function cloudStepWithTimeout(task,label,ms=18000){
  let timer;
  return Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label+' terlalu lama merespons. Periksa koneksi internet lalu tekan Coba lagi.')),ms)})]).finally(()=>clearTimeout(timer));
@@ -1640,7 +1656,7 @@ function cloudStepWithTimeout(task,label,ms=18000){
 async function initPaoyinCloud(){
  try{
   setSyncStatus('Menyiapkan koneksi akun…');
-  if(!window.supabase?.createClient)throw Error('Library koneksi belum termuat. Periksa internet lalu muat ulang.');
+  await cloudStepWithTimeout(loadSupabaseSdk(),'Pemuatan library koneksi',13000);
   cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
   setSyncStatus('Memeriksa sesi login…');
   const {data:{session},error}=await cloudStepWithTimeout(cloud.auth.getSession(),'Pemeriksaan sesi login',12000);if(error)throw error;
