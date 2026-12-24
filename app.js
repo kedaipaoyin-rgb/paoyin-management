@@ -1637,16 +1637,32 @@ let supabaseSdkPromise=null;
 function loadSupabaseSdk(){
  if(window.supabase?.createClient)return Promise.resolve(window.supabase);
  if(supabaseSdkPromise)return supabaseSdkPromise;
- supabaseSdkPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  let settled=false;
-  const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();reject(Error('Library Supabase tidak berhasil dimuat dalam 12 detik. Periksa koneksi internet atau pemblokir konten, lalu tekan Coba lagi.'))},12000);
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-  script.async=true;
-  script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(window.supabase?.createClient)resolve(window.supabase);else reject(Error('Library Supabase termuat tetapi tidak dapat digunakan.'))};
-  script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);reject(Error('Gagal mengunduh library Supabase dari CDN. Periksa koneksi internet atau pemblokir konten.'))};
-  document.head.appendChild(script);
- });
+ supabaseSdkPromise=(async()=>{
+  const sources=[
+   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+   'https://unpkg.com/@supabase/supabase-js@2'
+  ];
+  const failures=[];
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement('script');
+     let settled=false;
+     const finish=(error)=>{
+      if(settled)return;settled=true;clearTimeout(timer);
+      if(error){script.remove();reject(error)}else if(window.supabase?.createClient)resolve();else{script.remove();reject(Error('Library termuat tetapi createClient tidak tersedia.'))}
+     };
+     const timer=setTimeout(()=>finish(Error('Waktu tunggu CDN habis.')),10000);
+     script.src=src;script.async=true;
+     script.onload=()=>finish();
+     script.onerror=()=>finish(Error('CDN tidak dapat diakses.'));
+     document.head.appendChild(script);
+    });
+    if(window.supabase?.createClient)return window.supabase;
+   }catch(error){failures.push(src.includes('jsdelivr')?'jsDelivr: '+error.message:'unpkg: '+error.message)}
+  }
+  throw Error('Library Supabase gagal dimuat dari kedua CDN. '+failures.join(' | ')+'. Periksa koneksi internet atau pemblokir konten, lalu tekan Coba lagi.');
+ })();
  return supabaseSdkPromise;
 }
 function cloudStepWithTimeout(task,label,ms=18000){
@@ -1656,7 +1672,7 @@ function cloudStepWithTimeout(task,label,ms=18000){
 async function initPaoyinCloud(){
  try{
   setSyncStatus('Menyiapkan koneksi akun…');
-  await cloudStepWithTimeout(loadSupabaseSdk(),'Pemuatan library koneksi',13000);
+  await cloudStepWithTimeout(loadSupabaseSdk(),'Pemuatan library koneksi',23000);
   cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
   setSyncStatus('Memeriksa sesi login…');
   const {data:{session},error}=await cloudStepWithTimeout(cloud.auth.getSession(),'Pemeriksaan sesi login',12000);if(error)throw error;
