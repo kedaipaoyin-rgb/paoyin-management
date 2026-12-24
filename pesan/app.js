@@ -5,17 +5,19 @@ const $=s=>document.querySelector(s);
 let customerOrderCache=new Map();
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 const operatingTimeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
-let paoyinOperationalSettings={mode:"auto",status:"closed",reason:"",nextOpen:""};
+let paoyinOperationalSettings={mode:"auto",status:"closed",reason:"",nextOpen:"",closureStart:"",closureEnd:"",closureReason:"",sundayClosed:true};
 function getPaoyinOperatingStatus(date=new Date()){
  const parts=operatingTimeFormatter.formatToParts(date),values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- const minutes=Number(values.hour)*60+Number(values.minute),scheduledOpen=minutes>=540&&minutes<960;
+ const minutes=Number(values.hour)*60+Number(values.minute),localDate=values.year+"-"+values.month+"-"+values.day,weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(date),inDateClosure=!!(paoyinOperationalSettings.closureStart&&paoyinOperationalSettings.closureEnd&&localDate>=paoyinOperationalSettings.closureStart&&localDate<=paoyinOperationalSettings.closureEnd),isSundayClosed=paoyinOperationalSettings.sundayClosed&&weekday==="Sun";
  if(paoyinOperationalSettings.mode==="manual"){
-  const isOpen=paoyinOperationalSettings.status==="open",nextLabel=paoyinOperationalSettings.nextOpen||"saat kedai buka kembali";
+  const isOpen=paoyinOperationalSettings.status==="open";
   const reason=paoyinOperationalSettings.reason?paoyinOperationalSettings.reason+". ":"";
-  return {isOpen,nextLabel,message:isOpen?"Kedai sedang buka. Kami siap melayani pesananmu!":"Kedai sedang tutup. "+reason+"Pesanan tetap diterima dan akan diproses setelah kedai buka kembali"+(paoyinOperationalSettings.nextOpen?" ("+paoyinOperationalSettings.nextOpen+")":"")+"."};
+  return {isOpen,nextLabel:paoyinOperationalSettings.nextOpen||"saat kedai buka kembali",message:isOpen?"Kedai sedang buka. Kami siap melayani pesananmu!":"Kedai sedang tutup. "+reason+"Pesanan tetap diterima dan akan diproses setelah kedai buka kembali"+(paoyinOperationalSettings.nextOpen?" ("+paoyinOperationalSettings.nextOpen+")":"")+"."};
  }
- const nextLabel=minutes<540?"hari ini pukul 09.00 WIB":"besok pukul 09.00 WIB";
- return {isOpen:scheduledOpen,nextLabel,message:scheduledOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Pesanan tetap bisa dilakukan. Pesananmu akan dilanjutkan "+nextLabel+"."};
+ const scheduledClosed=isSundayClosed||inDateClosure,scheduledOpen=!scheduledClosed&&minutes>=540&&minutes<960;
+ const nextLabel=isSundayClosed?"Senin pukul 09.00 WIB":inDateClosure?(paoyinOperationalSettings.nextOpen||"setelah jadwal libur selesai"):minutes<540?"hari ini pukul 09.00 WIB":"besok pukul 09.00 WIB";
+ const reason=inDateClosure?(paoyinOperationalSettings.closureReason||"Kedai sedang libur khusus"):isSundayClosed?"Kedai tutup rutin setiap hari Minggu":"";
+ return {isOpen:scheduledOpen,nextLabel,message:scheduledOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Kedai sedang tutup. "+(reason?reason+". ":"")+"Pesanan tetap bisa dilakukan dan akan diproses "+nextLabel+"."};
 }
 function renderOperatingStatus(){
  const status=getPaoyinOperatingStatus();
@@ -1046,7 +1048,7 @@ async function loadSiteContent(){
   const {data,error}=await client.from("paoyin_site_content").select("content").eq("id","main").maybeSingle();
   if(error)throw error;
   const content={...siteContentDefaults,...(data?.content||{})};
-  paoyinOperationalSettings={mode:content.operatingMode==="manual"?"manual":"auto",status:content.operatingStatus==="open"?"open":"closed",reason:String(content.operatingReason||""),nextOpen:String(content.operatingNextOpen||"")};
+  paoyinOperationalSettings={mode:content.operatingMode==="manual"?"manual":"auto",status:content.operatingStatus==="open"?"open":"closed",reason:String(content.operatingReason||""),nextOpen:String(content.operatingNextOpen||""),closureStart:String(content.operatingClosureStart||""),closureEnd:String(content.operatingClosureEnd||""),closureReason:String(content.operatingClosureReason||""),sundayClosed:content.operatingSundayClosed!==false};
   renderOperatingStatus();
   document.querySelectorAll("[data-site-content]").forEach(el=>{
    const key=el.dataset.siteContent;
