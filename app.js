@@ -208,7 +208,7 @@ function editSale(rid){
  const needs=[];
  for(const p of items){
   const lines=db.recipes.filter(z=>z.productId===p.id);
-  if(db.ingredients.length&&!lines.length)return alert('Resep untuk menu '+p.name+' belum diatur.');
+  // Resep opsional saat mengedit transaksi; tanpa resep, stok menu tidak disesuaikan otomatis.
   for(const line of lines){
    const it=db.ingredients.find(z=>z.id===line.ingredientId);if(!it)return alert('Bahan resep '+p.name+' tidak ditemukan.');if(line.unit&&line.unit!==it.unit)return alert('Satuan resep '+p.name+' untuk bahan '+it.name+' tidak sama dengan satuan stok ('+line.unit+' vs '+it.unit+'). Perbaiki resep dahulu.');
    const amount=(+line.qty||0)*p.qty,existing=needs.find(z=>z.ingredientId===it.id);
@@ -501,11 +501,11 @@ function removePosCartItem(key){cart=cart.filter(x=>(x.lineKey||x.id)!==key);ren
 
 function averageUnitCost(ingredientId){const rows=db.purchases.filter(x=>x.ingredientId===ingredientId&&x.qty>0);const qty=rows.reduce((s,x)=>s+x.qty,0);return qty?rows.reduce((s,x)=>s+x.total,0)/qty:0}
 function calculateSaleConsumption(items){
- const needs=[];
+ const needs=[],missingRecipes=[];
  for(const p of items||[]){
   const qty=Number(p.qty)||0;if(qty<=0)throw Error('Jumlah menu tidak valid.');
   const lines=db.recipes.filter(x=>x.productId===p.id);
-  if(db.ingredients.length&&!lines.length)throw Error('Resep untuk menu '+(p.name||p.id)+' belum diatur. Lengkapi resep sebelum mencatat penjualan.');
+  if(!lines.length){if(db.ingredients.length)missingRecipes.push(p.name||p.id);continue;}
   for(const line of lines){
    const it=db.ingredients.find(x=>x.id===line.ingredientId);
    if(!it)throw Error('Bahan resep '+line.ingredientName+' tidak ditemukan. Periksa kembali resep menu '+p.name+'.');
@@ -520,7 +520,7 @@ function calculateSaleConsumption(items){
   if(!it||Number(it.qty||0)+1e-9<n.qty)throw Error('Stok '+n.name+' tidak cukup. Tersedia '+(Number(it?.qty)||0)+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');
  }
  const cogs=needs.reduce((sum,n)=>sum+n.qty*averageUnitCost(n.ingredientId),0);
- return {needs,cogs};
+ return {needs,cogs,missingRecipes};
 }
 function applySaleConsumption(sale,consumption){
  sale.cogs=Number(consumption.cogs)||0;
@@ -627,7 +627,7 @@ async function checkout(){
   if(db.sales.some(x=>x.id===sale.id))throw Error('Nomor transaksi sudah tercatat. Muat ulang kasir sebelum mencoba lagi.');
   applySaleConsumption(sale,consumption);
   db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan '+sale.source,reference:sale.id});
-  cart=[];save();alert(customerEmail?'Penjualan dicatat, stok diperbarui, HPP dihitung, dan poin customer berhasil ditambahkan.':'Penjualan dicatat, stok diperbarui, dan HPP dihitung. Poin tidak ditambahkan karena email akun customer tidak diisi.');page('dashboard');
+  cart=[];save();const stockNote=consumption.missingRecipes.length?' Menu tanpa resep ('+consumption.missingRecipes.join(', ')+') tidak memotong stok otomatis dan HPP-nya belum terhitung.':'';alert((customerEmail?'Penjualan dicatat dan poin customer berhasil ditambahkan.':'Penjualan berhasil dicatat. Poin tidak ditambahkan karena email akun customer tidak diisi.')+stockNote);page('dashboard');
  }catch(e){alert(e.message||'Penjualan belum berhasil dicatat.')}
  finally{window.__paoyinCheckoutBusy=false}
 }
