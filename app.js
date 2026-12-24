@@ -1446,10 +1446,27 @@ async function pesanan(){
 async function updateOnlineOrderStatus(orderId,status){
  const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Selesai','Dibatalkan'];
  if(!allowed.includes(status))return alert('Status pesanan tidak valid.');
+ if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap. Status belum diubah.');
+ const {data:currentOrder,error:readError}=await cloud.from('paoyin_online_orders').select('status,fulfillment').eq('id',orderId).single();
+ if(readError||!currentOrder)return alert('Status terbaru pesanan gagal dibaca. Tidak ada perubahan yang disimpan.');
+ const current=currentOrder.status||'Baru';
+ if(current===status)return;
+ if(['Selesai','Dibatalkan'].includes(current))return alert('Pesanan yang sudah selesai atau dibatalkan tidak dapat diubah lagi.');
+ const transitions={
+  Baru:['Dikonfirmasi','Disiapkan','Dibatalkan'],
+  Dikonfirmasi:['Disiapkan','Dibatalkan'],
+  Disiapkan:['Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Dibatalkan'],
+  'Siap diambil':['Selesai','Dibatalkan'],
+  'Mencari driver':['Driver ditemukan','Dalam perjalanan','Dibatalkan'],
+  'Driver ditemukan':['Dalam perjalanan','Dibatalkan'],
+  'Dalam perjalanan':['Selesai','Dibatalkan']
+ };
+ if(!(transitions[current]||[]).includes(status))return alert('Perubahan status tidak sesuai alur. Status saat ini: '+current+'.');
  let error=null;
  if(cloudMember?.role==='barista'){const result=await cloud.rpc('paoyin_barista_update_order_status',{p_order_id:orderId,p_status:status});error=result.error}
- else{const result=await cloud.from('paoyin_online_orders').update({status,updated_at:new Date().toISOString()}).eq('id',orderId);error=result.error}
- if(error){alert('Gagal memperbarui status: '+error.message);return}cloudMember?.role==='barista'?barista():pesanan();
+ else{const result=await cloud.from('paoyin_online_orders').update({status,updated_at:new Date().toISOString()}).eq('id',orderId).eq('status',current);error=result.error}
+ if(error){alert('Gagal memperbarui status: '+error.message);return}
+ cloudMember?.role==='barista'?barista():pesanan();
 }
 async function reviewOnlineCancellation(orderId,approve){
  const action=approve?'menyetujui pembatalan':'menolak permintaan pembatalan';
