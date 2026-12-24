@@ -1581,3 +1581,13 @@ footer{color:#99968d!important}
     max-height:30px!important;
   }
 }
+
+
+/* FIX: beri ruang aman yang cukup di atas isi burger pada iPhone */
+@media(max-width:700px){
+  .sidebar{
+    padding-top:max(72px, calc(env(safe-area-inset-top, 0px) + 28px))!important;
+    scroll-padding-top:72px!important;
+  }
+  .sidebar .brand{margin-top:0!important}
+}
