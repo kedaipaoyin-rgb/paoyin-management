@@ -422,3 +422,33 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
  .barista-order-top{display:grid;grid-template-columns:1fr;gap:8px}
  .barista-status{justify-self:start}
 }
+
+/* Operational settings: narrow-screen layout */
+#operational-settings-controls{width:100%;min-width:0;overflow:hidden}
+.panel:has(#operational-settings-controls){padding:16px}
+#operational-settings-controls .muted{line-height:1.55}
+#operational-settings-form{display:grid;gap:10px;width:100%;min-width:0}
+#operational-settings-form section{min-width:0;max-width:100%;box-sizing:border-box}
+#operational-settings-form input.field{width:100%;min-width:0;max-width:100%;min-height:44px;margin:0}
+#operational-settings-form section p{line-height:1.5}
+@media(max-width:700px){
+ .main{padding:12px 8px 20px;min-width:0}
+ .panel:has(#operational-settings-controls){padding:12px;border-radius:12px}
+ #operational-settings-controls{min-width:0}
+ #operational-settings-form{gap:9px}
+ #operational-settings-form section{padding:12px!important;border-radius:11px!important;margin:0!important}
+ #operational-settings-form section strong{display:block;font-size:13px;line-height:1.4}
+ #operational-settings-form section p{font-size:11px;line-height:1.5}
+ #operational-settings-form section div[style*="display:flex"]{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #operational-settings-form section div[style*="display:grid"]{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #operational-settings-form .btn{width:100%;min-height:44px;margin:0;padding:11px 12px;font-size:12px}
+ #operational-settings-form label{font-size:12px;line-height:1.4}
+ #operational-settings-form input.field{font-size:16px;min-height:44px}
+ #operational-settings-controls>div:first-child{align-items:flex-start!important;padding:12px!important}
+ #operational-settings-controls>div:first-child strong{font-size:18px!important}
+}
+@media(max-width:370px){
+ .main{padding-left:6px;padding-right:6px}
+ .panel:has(#operational-settings-controls){padding:10px}
+ #operational-settings-form section{padding:10px!important}
+}
