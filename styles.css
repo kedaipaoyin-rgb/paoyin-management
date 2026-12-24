@@ -580,3 +580,28 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   max-width:100%!important;
   overflow-wrap:anywhere;
 }
+
+
+/* Compact icon-only actions in cashier order tables */
+.cashier-icon-btn{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:36px!important;
+ min-width:36px!important;
+ height:36px!important;
+ min-height:36px!important;
+ padding:0!important;
+ margin:2px!important;
+ border-radius:9px!important;
+ vertical-align:middle;
+}
+.cashier-icon-btn svg{display:block;width:18px;height:18px;flex:0 0 18px}
+.cashier-icon-btn.danger{color:#a32920!important;border-color:#e7b8b3!important;background:#fff!important}
+.cashier-icon-btn:disabled{opacity:.35;cursor:not-allowed}
+#paid-pos-orders .actions,#unpaid-pos-orders .actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#paid-pos-orders td:last-child,#unpaid-pos-orders td:last-child{white-space:nowrap}
+@media(max-width:700px){
+ .cashier-icon-btn{width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
+ #paid-pos-orders td:last-child,#unpaid-pos-orders td:last-child{white-space:normal}
+}
