@@ -983,8 +983,8 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
  }
  .home-feature-icon svg{
   display:block!important;
-  width:70cqi!important;
-  height:70cqi!important;
+  width:50cqi!important;
+  height:50cqi!important;
   max-width:none!important;
   max-height:none!important;
   flex:0 0 auto!important;
