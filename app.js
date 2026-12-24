@@ -174,8 +174,6 @@ function editSale(rid){
  const x=db.sales.find(z=>z.id===rid);if(!x||x.refunded||db.refunds.some(z=>z.saleId===rid))return alert('Transaksi tidak tersedia untuk diedit.');
  const oldLedger=db.ledger.filter(z=>z.reference===rid&&z.direction==='in'&&String(z.source||'').startsWith('Penjualan'));
  if(oldLedger.length>1)return alert('Catatan kas penjualan tidak unik. Data tidak diubah.');
- const oldMoves=db.movements.filter(m=>m.type==='Keluar'&&m.reason==='Pemakaian produksi dari penjualan'&&m.memo==='Penjualan '+rid);
- if(db.ingredients.length&&oldMoves.length===0)return alert('Riwayat pemakaian stok transaksi ini tidak lengkap. Edit dibatalkan agar stok tidak salah.');
  const ask=(label,value)=>askEdit(label,value);
  const date=ask('Tanggal (YYYY-MM-DD)',x.date);if(date===null)return;
  const items=[];
@@ -205,28 +203,12 @@ function editSale(rid){
  }
  const computed=items.reduce((sum,z)=>sum+z.price*z.qty,0);
  const total=Number(ask('Total akhir transaksi (Rp)',computed));if(!Number.isFinite(total)||total<0)return alert('Nominal tidak valid.');
- const needs=[];
- for(const p of items){
-  const lines=db.recipes.filter(z=>z.productId===p.id);
-  // Resep opsional saat mengedit transaksi; tanpa resep, stok menu tidak disesuaikan otomatis.
-  for(const line of lines){
-   const it=db.ingredients.find(z=>z.id===line.ingredientId);if(!it)return alert('Bahan resep '+p.name+' tidak ditemukan.');if(line.unit&&line.unit!==it.unit)return alert('Satuan resep '+p.name+' untuk bahan '+it.name+' tidak sama dengan satuan stok ('+line.unit+' vs '+it.unit+'). Perbaiki resep dahulu.');
-   const amount=(+line.qty||0)*p.qty,existing=needs.find(z=>z.ingredientId===it.id);
-   if(existing)existing.qty+=amount;else needs.push({ingredientId:it.id,name:it.name,unit:it.unit,qty:amount});
-  }
- }
- const restored={};oldMoves.forEach(m=>{restored[m.ingredientId]=(restored[m.ingredientId]||0)+(+m.qty||0)});
- for(const n of needs){const it=db.ingredients.find(z=>z.id===n.ingredientId),available=(+it?.qty||0)+(restored[n.ingredientId]||0);if(!it||available+1e-9<n.qty)return alert('Stok '+n.name+' tidak cukup untuk perubahan transaksi. Tersedia '+available+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');}
- const cogs=needs.reduce((sum,n)=>sum+n.qty*averageUnitCost(n.ingredientId),0);
- oldMoves.forEach(m=>{const it=db.ingredients.find(z=>z.id===m.ingredientId);if(it)it.qty=+(it.qty+(+m.qty||0)).toFixed(3)});
- needs.forEach(n=>{const it=db.ingredients.find(z=>z.id===n.ingredientId);it.qty=+(it.qty-n.qty).toFixed(3)});
- db.movements=db.movements.filter(m=>!oldMoves.includes(m));
- needs.forEach(n=>db.movements.push({id:id(),date,itemName:n.name,ingredientId:n.ingredientId,qty:n.qty,unit:n.unit,type:'Keluar',reason:'Pemakaian produksi dari penjualan',memo:'Penjualan '+rid}));
- Object.assign(x,{date,items,total,method,accountId:account.id,cogs});
+ const cogs=Number(x.cogs)||0;
+Object.assign(x,{date,items,total,method,accountId:account.id,cogs});
  if(oldLedger.length){oldLedger.forEach((entry,index)=>{if(index===0)Object.assign(entry,{date,amount:total,accountId:account.id,direction:'in'});else db.ledger=db.ledger.filter(z=>z!==entry)});}
  else db.ledger.push({id:id(),date,accountId:account.id,direction:'in',amount:total,source:'Penjualan '+(x.source||'Kasir'),reference:rid});
  db.audit.push({time:new Date().toLocaleString('id-ID'),page:'riwayat',action:'Mengubah detail penjualan '+rid});
- save();page('riwayat');alert('Detail menu, jumlah, total, stok bahan, dan kas/rekening berhasil diperbarui.');
+ save();page('riwayat');alert('Detail menu, jumlah, total, dan kas/rekening berhasil diperbarui. Stok tidak diubah.');
 }
 function deleteSale(rid){const x=db.sales.find(z=>z.id===rid);if(!x)return;if(x.refunded||db.refunds.some(z=>z.saleId===rid))return alert('Transaksi yang sudah direfund tidak bisa dihapus.');if(x.customerEmail)return alert('Penjualan yang terkait akun customer tidak bisa dihapus langsung agar riwayat poin tetap akurat. Gunakan proses refund.');if(!confirm('Hapus penjualan ini dan kembalikan stok bahan sesuai catatan pemakaian?'))return;const moves=db.movements.filter(m=>m.type==='Keluar'&&m.reason==='Pemakaian produksi dari penjualan'&&m.memo==='Penjualan '+rid);moves.forEach(m=>{const it=db.ingredients.find(z=>z.id===m.ingredientId);if(it)it.qty=+(it.qty+(+m.qty||0)).toFixed(3)});db.movements=db.movements.filter(m=>!moves.includes(m));db.ledger=db.ledger.filter(z=>!(z.reference===rid&&z.direction==='in'&&String(z.source||'').startsWith('Penjualan')));db.sales=db.sales.filter(z=>z.id!==rid);save();page('riwayat')}
 
