@@ -63,7 +63,9 @@ footer{border-top:1px solid #e9e7e1;margin-top:26px;padding:18px 3px 4px;letter-
   body{min-width:320px;overflow-x:hidden}
   .sidebar{
     width:min(82vw,290px)!important;
-    padding:20px 14px!important;
+    height:100vh!important;
+    height:100dvh!important;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 14px 20px!important;
     transform:translateX(-105%);
     transition:transform .22s ease;
     box-shadow:12px 0 32px rgba(0,0,0,.22);
