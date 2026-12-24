@@ -452,3 +452,37 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
  .panel:has(#operational-settings-controls){padding:10px}
  #operational-settings-form section{padding:10px!important}
 }
+
+
+/* Operasional: compact, hemat ruang di layar HP */
+.operational-advanced{padding:0!important;overflow:hidden}
+.operational-advanced>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none}
+.operational-advanced>summary::-webkit-details-marker{display:none}
+.operational-advanced>summary:after{content:'＋';font-size:17px;color:#777;margin-left:auto}
+.operational-advanced[open]>summary:after{content:'−'}
+.operational-advanced>summary span{font-size:10px;color:#888;font-weight:500}
+.operational-advanced-body{padding:0 12px 12px}
+#operational-settings-form section{padding:12px!important}
+#operational-settings-form section p{margin-bottom:8px!important}
+#operational-settings-form section div[style*="display:grid"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#operational-settings-form section div[style*="display:flex"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
+#operational-settings-form section div[style*="display:flex"] .btn:last-child{grid-column:1/-1}
+#operational-settings-form .btn{min-height:38px;padding:8px 9px;font-size:11px}
+#operational-settings-form input.field{min-height:39px;padding:8px 9px;font-size:14px}
+#operational-settings-form label{font-size:11px}
+@media(max-width:700px){
+ #operational-settings-controls>div:first-child{padding:10px!important;margin-bottom:9px!important}
+ #operational-settings-controls>div:first-child strong{font-size:17px!important}
+ #operational-settings-form{gap:7px}
+ #operational-settings-form section{padding:10px!important}
+ #operational-settings-form section div[style*="display:grid"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #operational-settings-form section div[style*="display:flex"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #operational-settings-form .btn{min-height:36px;padding:7px 6px;font-size:10px;line-height:1.25}
+ #operational-settings-form input.field{min-height:38px;font-size:14px;padding:7px 8px}
+ #operational-settings-form label{font-size:10px}
+ .operational-advanced>summary{min-height:40px}
+ .operational-advanced-body{padding:0 9px 10px}
+}
+@media(max-width:370px){
+ #operational-settings-form section div[style*="display:grid"]{grid-template-columns:minmax(0,1fr)!important}
+}
