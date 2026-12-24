@@ -998,3 +998,33 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
     height:44px!important;
   }
 }
+
+
+/* FINAL OVERRIDE: ukuran kartu Beranda; mengalahkan aturan lama !important */
+.home-feature-tile{
+  aspect-ratio:1.3 / 1!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:12px!important;
+  gap:10px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  border-radius:12px!important;
+}
+.home-feature-icon{
+  width:56px!important;
+  height:56px!important;
+  flex:0 0 56px!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.home-feature-icon svg,
+.home-feature-icon svg[style]{width:44px!important;height:44px!important}
+.home-feature-tile strong{font-size:14px!important;line-height:1.25!important}
+@media(max-width:680px){
+  .home-feature-tile{aspect-ratio:1.18 / 1!important;min-height:0!important;padding:10px!important;gap:10px!important}
+  .home-feature-icon{width:56px!important;height:56px!important;flex-basis:56px!important}
+  .home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
+}
