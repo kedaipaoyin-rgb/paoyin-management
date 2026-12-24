@@ -602,7 +602,7 @@ async function renderPaidPosOrders(){
  let changed=false;
  (db.sales||[]).filter(s=>!s.refunded).forEach(s=>{
   if(!db.orders.some(o=>o.saleId===s.id)){
-   db.orders.push({id:id(),saleId:s.id,date:s.date,timestamp:s.timestamp,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp});
+   db.orders.push({id:id(),saleId:s.id,date:s.date,timestamp:s.timestamp,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||(s.onlineOrderId?'Website':'Kasir'),status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp});
    changed=true;
   }
  });
