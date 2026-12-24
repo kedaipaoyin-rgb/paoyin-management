@@ -5,14 +5,17 @@ const $=s=>document.querySelector(s);
 let customerOrderCache=new Map();
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 const operatingTimeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+let paoyinOperationalSettings={mode:"auto",status:"closed",reason:"",nextOpen:""};
 function getPaoyinOperatingStatus(date=new Date()){
  const parts=operatingTimeFormatter.formatToParts(date),values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- const minutes=Number(values.hour)*60+Number(values.minute),isOpen=minutes>=540&&minutes<960;
- const nextOpen=new Date(date);
- if(minutes>=960)nextOpen.setDate(nextOpen.getDate()+1);
- nextOpen.setHours(9,0,0,0);
+ const minutes=Number(values.hour)*60+Number(values.minute),scheduledOpen=minutes>=540&&minutes<960;
+ if(paoyinOperationalSettings.mode==="manual"){
+  const isOpen=paoyinOperationalSettings.status==="open",nextLabel=paoyinOperationalSettings.nextOpen||"saat kedai buka kembali";
+  const reason=paoyinOperationalSettings.reason?paoyinOperationalSettings.reason+". ":"";
+  return {isOpen,nextLabel,message:isOpen?"Kedai sedang buka. Kami siap melayani pesananmu!":"Kedai sedang tutup. "+reason+"Pesanan tetap diterima dan akan diproses setelah kedai buka kembali"+(paoyinOperationalSettings.nextOpen?" ("+paoyinOperationalSettings.nextOpen+")":"")+"."};
+ }
  const nextLabel=minutes<540?"hari ini pukul 09.00 WIB":"besok pukul 09.00 WIB";
- return {isOpen,nextLabel,message:isOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Pesanan tetap bisa dilakukan. Pesananmu akan dilanjutkan "+nextLabel+"."};
+ return {isOpen:scheduledOpen,nextLabel,message:scheduledOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Pesanan tetap bisa dilakukan. Pesananmu akan dilanjutkan "+nextLabel+"."};
 }
 function renderOperatingStatus(){
  const status=getPaoyinOperatingStatus();
@@ -417,7 +420,7 @@ $("#checkout-form").addEventListener("submit",e=>{
  $("#payment-accounts").innerHTML='<div class="qris-payment"><img src="./QRIS%20PAOYIN.png" alt="QRIS resmi PAOYIN KEDAI"><p><b>PAOYIN KEDAI</b><br>Pindai QRIS resmi ini, lalu masukkan nominal sesuai total pesanan.</p></div>';
   $("#payment-instructions").textContent="Pembayaran hanya melalui QRIS. Pindai kode di bawah dan masukkan nominal sesuai total pesanan.";
  const operatingStatus=getPaoyinOperatingStatus();
- $("#payment-hours-note").textContent=operatingStatus.isOpen?"Kedai sedang buka. Pesanan akan diproses sesuai antrean.":"Kedai SEDANG TUTUP — "+(operatingStatus.nextLabel==="hari ini pukul 09.00 WIB"?"Pesanan akan dilanjutkan hari ini pukul 09.00 WIB.":"Pesanan akan dilanjutkan besok pukul 09.00 WIB.");
+ $("#payment-hours-note").textContent=operatingStatus.isOpen?"Kedai sedang buka. Pesanan akan diproses sesuai antrean.":operatingStatus.message;
  $("#payment-confirm").disabled=false;$("#payment-confirm").textContent="Konfirmasi Pesanan & WhatsApp →";
  $("#checkout-dialog").close();$("#payment-dialog").showModal();
 });
@@ -1035,7 +1038,7 @@ $("#account-signout").addEventListener("click",async()=>{
  if(error)$("#account-error").textContent="Belum berhasil keluar. Coba lagi.";
 });
 
-renderCart();loadMenu();loadBuy2Promo();loadPublicReviews();loadPublicPaymentInfo();loadSiteContent();initCustomerAuth().catch(error=>console.warn('Inisialisasi akun Paople gagal',error)).finally(()=>{const splash=document.querySelector('#paoyin-customer-loading');const elapsed=Date.now()-(window.__paoyinLoadingStarted||Date.now());setTimeout(()=>{if(splash)splash.classList.add('is-hidden');clearTimeout(window.__paoyinLoadingFallback)},Math.max(0,3000-elapsed))});
+renderCart();loadMenu();loadBuy2Promo();loadPublicReviews();loadPublicPaymentInfo();loadSiteContent();setInterval(loadSiteContent,30000);initCustomerAuth().catch(error=>console.warn('Inisialisasi akun Paople gagal',error)).finally(()=>{const splash=document.querySelector('#paoyin-customer-loading');const elapsed=Date.now()-(window.__paoyinLoadingStarted||Date.now());setTimeout(()=>{if(splash)splash.classList.add('is-hidden');clearTimeout(window.__paoyinLoadingFallback)},Math.max(0,3000-elapsed))});
 
 const siteContentDefaults={"introEyebrow":"CERITA PAOYIN","introText":"Di PAOYIN, kami percaya setiap jeda kecil bisa membuat hari terasa lebih baik. Kami menyajikan minuman yang menemani kerja, obrolan, dan momen favoritmu.","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN Kedai","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN Kedai","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 async function loadSiteContent(){
@@ -1043,6 +1046,8 @@ async function loadSiteContent(){
   const {data,error}=await client.from("paoyin_site_content").select("content").eq("id","main").maybeSingle();
   if(error)throw error;
   const content={...siteContentDefaults,...(data?.content||{})};
+  paoyinOperationalSettings={mode:content.operatingMode==="manual"?"manual":"auto",status:content.operatingStatus==="open"?"open":"closed",reason:String(content.operatingReason||""),nextOpen:String(content.operatingNextOpen||"")};
+  renderOperatingStatus();
   document.querySelectorAll("[data-site-content]").forEach(el=>{
    const key=el.dataset.siteContent;
    if(Object.prototype.hasOwnProperty.call(content,key))el.textContent=String(content[key]??"");
