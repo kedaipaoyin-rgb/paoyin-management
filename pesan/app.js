@@ -15,9 +15,9 @@ function getNextPaoyinOpening(date,minutes){
   const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(candidate);
   const closedByDate=!!(paoyinOperationalSettings.closureStart&&paoyinOperationalSettings.closureEnd&&key>=paoyinOperationalSettings.closureStart&&key<=paoyinOperationalSettings.closureEnd);
   if(paoyinOperationalSettings.sundayClosed&&weekday==="Sun"||closedByDate)continue;
-  if(offset===0&&minutes>=960)continue;
+  const closeTime=paoyinOperationalSettings.closeTime||"16:00",closeMinutes=Number(closeTime.slice(0,2))*60+Number(closeTime.slice(3,5));\n  if(offset===0&&minutes>=closeMinutes)continue;
   const dayLabel=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(candidate);
-  return dayLabel+" pukul 09.00 WIB";
+  return dayLabel+" pukul "+(paoyinOperationalSettings.openTime||"09:00")+" WIB";
  }
  return "setelah jadwal libur selesai";
 }
@@ -29,7 +29,7 @@ function getPaoyinOperatingStatus(date=new Date()){
   const reason=paoyinOperationalSettings.reason?paoyinOperationalSettings.reason+". ":"";
   return {isOpen,nextLabel:paoyinOperationalSettings.nextOpen||"saat kedai buka kembali",message:isOpen?"Kedai sedang buka. Kami siap melayani pesananmu!":"Kedai sedang tutup. "+reason+"Pesanan tetap diterima dan akan diproses setelah kedai buka kembali"+(paoyinOperationalSettings.nextOpen?" ("+paoyinOperationalSettings.nextOpen+")":"")+"."};
  }
- const scheduledClosed=isSundayClosed||inDateClosure,scheduledOpen=!scheduledClosed&&minutes>=540&&minutes<960;
+ const openTime=paoyinOperationalSettings.openTime||"09:00",closeTime=paoyinOperationalSettings.closeTime||"16:00",openMinutes=Number(openTime.slice(0,2))*60+Number(openTime.slice(3,5)),closeMinutes=Number(closeTime.slice(0,2))*60+Number(closeTime.slice(3,5)),scheduledClosed=isSundayClosed||inDateClosure,scheduledOpen=!scheduledClosed&&minutes>=openMinutes&&minutes<closeMinutes;
  const nextLabel=getNextPaoyinOpening(date,minutes);
  const reason=inDateClosure?(paoyinOperationalSettings.closureReason||"Kedai sedang libur khusus"):isSundayClosed?"Kedai tutup rutin setiap hari Minggu":"";
  return {isOpen:scheduledOpen,nextLabel,message:scheduledOpen?"Kami siap melayani! Silakan pilih menu favoritmu dan pesan sekarang.":"Kedai sedang tutup. "+(reason?reason+". ":"")+"Pesanan tetap bisa dilakukan dan akan diproses "+nextLabel+"."};
@@ -1063,7 +1063,7 @@ async function loadSiteContent(){
   const {data,error}=await client.from("paoyin_site_content").select("content").eq("id","main").maybeSingle();
   if(error)throw error;
   const content={...siteContentDefaults,...(data?.content||{})};
-  paoyinOperationalSettings={mode:content.operatingMode==="manual"?"manual":"auto",status:content.operatingStatus==="open"?"open":"closed",reason:String(content.operatingReason||""),nextOpen:String(content.operatingNextOpen||""),closureStart:String(content.operatingClosureStart||""),closureEnd:String(content.operatingClosureEnd||""),closureReason:String(content.operatingClosureReason||""),sundayClosed:content.operatingSundayClosed!==false};
+  paoyinOperationalSettings={mode:content.operatingMode==="manual"?"manual":"auto",status:content.operatingStatus==="open"?"open":"closed",reason:String(content.operatingReason||""),nextOpen:String(content.operatingNextOpen||""),closureStart:String(content.operatingClosureStart||""),closureEnd:String(content.operatingClosureEnd||""),closureReason:String(content.operatingClosureReason||""),sundayClosed:content.operatingSundayClosed!==false,openTime:String(content.operatingOpenTime||"09:00"),closeTime:String(content.operatingCloseTime||"16:00")};
   renderOperatingStatus();
   document.querySelectorAll("[data-site-content]").forEach(el=>{
    const key=el.dataset.siteContent;
