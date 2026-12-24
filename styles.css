@@ -902,3 +902,30 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 @media(max-width:359px){
   #entry.entry-form,.entry-form{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Beranda: satu bidang rounded kuning PAOYIN, tanpa kotak ikon bertumpuk */
+.home-feature-tile{
+  background:#FCDE0C!important;
+  border:0!important;
+  border-radius:16px!important;
+  box-shadow:none!important;
+  color:#191916!important;
+}
+.home-feature-tile:hover{
+  background:#FCDE0C!important;
+  border:0!important;
+  box-shadow:0 5px 14px rgba(25,25,22,.10)!important;
+  transform:translateY(-1px);
+}
+.home-feature-icon{
+  width:42px!important;
+  height:42px!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border:0!important;
+  color:#191916!important;
+}
+.home-feature-icon svg{width:25px!important;height:25px!important}
+.home-feature-tile strong{color:#191916!important}
