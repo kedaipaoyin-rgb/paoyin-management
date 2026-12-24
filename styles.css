@@ -990,3 +990,41 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
   flex:0 0 auto!important;
  }
 }
+
+
+/* HOME FEATURE — match exact Ghoustory mobile proportions */
+.home-feature-tile{
+ container-type:normal!important;
+ aspect-ratio:1/1!important;
+ height:auto!important;
+ min-height:0!important;
+ padding:clamp(13px,2vw,22px)!important;
+ gap:10px!important;
+}
+.home-feature-icon{
+ width:58px!important;
+ height:58px!important;
+ aspect-ratio:1/1!important;
+ flex:0 0 58px!important;
+ padding:0!important;
+ box-sizing:border-box!important;
+ border-radius:16px!important;
+}
+.home-feature-icon svg{
+ width:34px!important;
+ height:34px!important;
+ flex:0 0 34px!important;
+}
+@media(max-width:767px){
+ .home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+ .home-feature-tile{aspect-ratio:1/1!important;padding:12px 9px!important;gap:8px!important;border-radius:17px!important}
+ .home-feature-icon{width:49px!important;height:49px!important;flex:0 0 49px!important;border-radius:14px!important}
+ .home-feature-icon svg{width:30px!important;height:30px!important;flex:0 0 30px!important}
+ .home-feature-tile strong{font-size:12px!important;line-height:1.3!important}
+}
+@media(max-width:360px){
+ .home-feature-grid,.home-subfeature-grid{gap:9px!important}
+ .home-feature-icon{width:49px!important;height:49px!important;flex-basis:49px!important}
+ .home-feature-icon svg{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .home-feature-tile strong{font-size:11px!important}
+}
