@@ -486,3 +486,58 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 @media(max-width:370px){
  #operational-settings-form section div[style*="display:grid"]{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Hard alignment fix: operational form must stay inside the mobile content column */
+#operational-settings-controls,
+#operational-settings-form,
+#operational-settings-form > section,
+#operational-settings-form .operational-advanced-body,
+#operational-settings-form .operational-advanced-body > div,
+#operational-settings-form section > div {
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+#operational-settings-form input,
+#operational-settings-form input.field {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+#operational-settings-form section > div[style*="display:grid"],
+#operational-settings-form section > div[style*="display:flex"],
+#operational-settings-form .operational-advanced-body > div[style*="display:grid"] {
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+@media(max-width:700px){
+  .main{
+    width:calc(100% - 62px)!important;
+    max-width:calc(100% - 62px)!important;
+    min-width:0!important;
+    padding-left:8px!important;
+    padding-right:8px!important;
+    overflow-x:clip!important;
+  }
+  #operational-settings-controls{overflow-x:clip!important}
+  #operational-settings-form{width:100%!important;max-width:100%!important}
+  #operational-settings-form section > div[style*="display:grid"],
+  #operational-settings-form .operational-advanced-body > div[style*="display:grid"]{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:7px!important;
+  }
+  #operational-settings-form section > div[style*="display:flex"]{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:6px!important;
+  }
+  #operational-settings-form section,
+  #operational-settings-form details{overflow:hidden!important}
+  #operational-settings-form .btn{width:100%!important;max-width:100%!important;margin:0!important}
+}
