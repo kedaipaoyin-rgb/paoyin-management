@@ -984,6 +984,7 @@ async function signInWithGoogle(){
  const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
  if(error){$("#account-error").textContent="Login Google belum aktif. Silakan coba lagi nanti.";console.error(error);$("#google-login").disabled=false;$("#google-login").textContent="Lanjutkan dengan Google"}
 }
+$("#google-login")?.addEventListener("click",signInWithGoogle);
 $("#member-card-close")?.addEventListener("click",()=>$("#member-card-dialog")?.close());
 $("#account-member-status")?.addEventListener("click",openCustomerMemberCard);
 $("#account-member-status")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openCustomerMemberCard()}});
