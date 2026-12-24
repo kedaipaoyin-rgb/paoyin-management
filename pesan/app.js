@@ -8,7 +8,7 @@ const operatingTimeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jak
 let paoyinOperationalSettings={mode:"auto",status:"closed",reason:"",nextOpen:"",closureStart:"",closureEnd:"",closureReason:"",sundayClosed:true};
 function getPaoyinOperatingStatus(date=new Date()){
  const parts=operatingTimeFormatter.formatToParts(date),values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- const minutes=Number(values.hour)*60+Number(values.minute),localDate=values.year+"-"+values.month+"-"+values.day,weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(date),inDateClosure=!!(paoyinOperationalSettings.closureStart&&paoyinOperationalSettings.closureEnd&&localDate>=paoyinOperationalSettings.closureStart&&localDate<=paoyinOperationalSettings.closureEnd),isSundayClosed=paoyinOperationalSettings.sundayClosed&&weekday==="Sun";
+ const minutes=Number(values.hour)*60+Number(values.minute),dateParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date),dateValues=Object.fromEntries(dateParts.map(x=>[x.type,x.value])),localDate=dateValues.year+"-"+dateValues.month+"-"+dateValues.day,weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(date),inDateClosure=!!(paoyinOperationalSettings.closureStart&&paoyinOperationalSettings.closureEnd&&localDate>=paoyinOperationalSettings.closureStart&&localDate<=paoyinOperationalSettings.closureEnd),isSundayClosed=paoyinOperationalSettings.sundayClosed&&weekday==="Sun";
  if(paoyinOperationalSettings.mode==="manual"){
   const isOpen=paoyinOperationalSettings.status==="open";
   const reason=paoyinOperationalSettings.reason?paoyinOperationalSettings.reason+". ":"";
