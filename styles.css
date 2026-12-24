@@ -1067,3 +1067,68 @@ html,body{min-height:100%;overflow-x:hidden}
  .home-floating-label{font-size:10.5px!important}
  .home-floating-item strong{font-size:11px!important}
 }
+
+
+/* PAOYIN HOME ICON SIZE — actual glyph 50px, compact tile layout */
+.home-feature-grid,.home-subfeature-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:14px!important;
+}
+.home-feature-tile{
+  aspect-ratio:1/1!important;
+  min-height:0!important;
+  padding:14px!important;
+  gap:10px!important;
+  border-radius:17px!important;
+}
+.home-feature-icon{
+  width:62px!important;
+  height:62px!important;
+  flex:0 0 62px!important;
+  border-radius:13px!important;
+  background:transparent!important;
+}
+.home-feature-icon svg{
+  width:50px!important;
+  height:50px!important;
+  max-width:50px!important;
+  max-height:50px!important;
+  flex:0 0 50px!important;
+  stroke-width:1.8!important;
+}
+.home-feature-tile strong{
+  font-size:12px!important;
+  line-height:1.25!important;
+  max-width:16ch!important;
+}
+@media(max-width:767px){
+  .home-feature-grid,.home-subfeature-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;
+  }
+  .home-feature-tile{
+    aspect-ratio:1/1!important;
+    padding:10px 7px!important;
+    gap:7px!important;
+    border-radius:15px!important;
+  }
+  .home-feature-icon{
+    width:58px!important;
+    height:58px!important;
+    flex-basis:58px!important;
+  }
+  .home-feature-icon svg{
+    width:50px!important;
+    height:50px!important;
+    max-width:50px!important;
+    max-height:50px!important;
+    flex-basis:50px!important;
+  }
+  .home-feature-tile strong{font-size:11px!important}
+}
+@media(max-width:360px){
+  .home-feature-grid,.home-subfeature-grid{gap:8px!important}
+  .home-feature-icon{width:54px!important;height:54px!important;flex-basis:54px!important}
+  .home-feature-icon svg{width:46px!important;height:46px!important;max-width:46px!important;max-height:46px!important;flex-basis:46px!important}
+}
