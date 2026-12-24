@@ -1096,3 +1096,13 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
     height:44px!important;
   }
 }
+
+
+/* MOBILE: kartu tetap persegi, tetapi lebih kecil dengan tiga kolom */
+@media(max-width:680px){
+  .home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+  .home-feature-tile{aspect-ratio:1/1!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:7px!important;gap:6px!important;border-radius:10px!important}
+  .home-feature-icon{width:42px!important;height:42px!important;flex:0 0 42px!important}
+  .home-feature-icon svg,.home-feature-icon svg[style]{width:36px!important;height:36px!important}
+  .home-feature-tile strong{font-size:11px!important;line-height:1.15!important;text-align:center!important}
+}
