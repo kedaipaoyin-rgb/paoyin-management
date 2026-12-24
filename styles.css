@@ -517,8 +517,8 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 }
 @media(max-width:700px){
   .main{
-    width:calc(100% - 62px)!important;
-    max-width:calc(100% - 62px)!important;
+    width:auto!important;
+    max-width:none!important;
     min-width:0!important;
     padding-left:8px!important;
     padding-right:8px!important;
