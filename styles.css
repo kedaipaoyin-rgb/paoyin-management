@@ -1168,11 +1168,11 @@ html,body{min-height:100%;overflow-x:hidden}
   justify-content:space-around!important;
   align-items:center!important;
   gap:clamp(12px,4vw,42px)!important;
-  background:rgba(255,255,255,.97)!important;
-  border:1px solid #e9e5d8!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
   border-radius:20px!important;
-  box-shadow:0 8px 28px rgba(25,25,22,.16)!important;
-  backdrop-filter:blur(12px)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
 }
 .home-floating-item{flex:1 1 0!important;gap:3px!important}
 .home-floating-icon{
