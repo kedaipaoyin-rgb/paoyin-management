@@ -959,3 +959,34 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
  .home-feature-icon{width:70%!important;flex-basis:70%!important}
  .home-feature-tile strong{font-size:11px!important}
 }
+
+
+/* HOME ICON FIX — ukuran simbol dihitung langsung dari lebar tile kuning */
+@media(max-width:767px){
+ .home-feature-tile{
+  container-type:inline-size!important;
+  aspect-ratio:auto!important;
+  height:auto!important;
+  min-height:0!important;
+  padding:12px 9px!important;
+  gap:8px!important;
+  justify-content:center!important;
+ }
+ .home-feature-icon{
+  width:max-content!important;
+  height:auto!important;
+  aspect-ratio:auto!important;
+  flex:0 0 auto!important;
+  padding:6px!important;
+  box-sizing:content-box!important;
+  border-radius:14px!important;
+ }
+ .home-feature-icon svg{
+  display:block!important;
+  width:70cqi!important;
+  height:70cqi!important;
+  max-width:none!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+ }
+}
