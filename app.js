@@ -1871,33 +1871,36 @@ function updateCashierBaristaStatus(orderId,next){
  barista();
 }
 async function barista(){
- app.innerHTML=note('Satu antrean untuk seluruh pesanan PAOYIN. Pesanan online dan kasir masuk setelah pembayaran lunas; perubahan status antrean tidak membuat transaksi atau pemotongan stok baru.')+
- '<div class="section-head"><h2>Antrean minuman</h2><button class="btn" type="button" onclick="barista()">Muat ulang</button></div><div id="barista-queue">Memuat antrean…</div>';
+ app.innerHTML='<div class="barista-page">'+
+  '<div class="barista-intro"><div><span class="barista-eyebrow">PAOYIN · AREA PRODUKSI</span><h2>Antrean Barista</h2><p>Pesanan lunas dari website dan kasir terkumpul di sini.</p></div><button class="btn barista-refresh" type="button" onclick="barista()">↻ Muat ulang</button></div>'+
+  '<div id="barista-queue"><div class="barista-loading">Memuat antrean…</div></div></div>';
  const target=$('#barista-queue');if(!target)return;
  const render=online=>{
   const ordersBefore=(db.orders||[]).length;
   (db.sales||[]).filter(s=>!s.onlineOrderId).forEach(s=>{if(!(db.orders||[]).some(o=>o.saleId===s.id)){db.orders=db.orders||[];db.orders.push({id:id(),saleId:s.id,date:s.date||today(),timestamp:s.timestamp||new Date().toISOString(),items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,baristaStatus:'Menunggu dibuat',baristaCreatedAt:new Date().toISOString()});}});
   if((db.orders||[]).length>ordersBefore)save();
- const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
+  const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
    const linked=(db.orders||[]).find(o=>o.saleId===s.id);
    return {kind:'kasir',id:linked?.id||s.id,saleId:s.id,code:linked?.id||s.id,source:s.source||'Kasir',created:s.timestamp||s.date,customer:linked?.customerName||'Pesanan kasir',items:s.items||[],fulfillment:linked?.fulfillment||'pickup',status:linked?.baristaStatus||'Menunggu dibuat',total:s.total,method:s.method,linked};
   });
   const web=(online||[]).filter(o=>o.payment_status==='Lunas'&&o.status!=='Dibatalkan').map(o=>({kind:'online',id:o.id,code:o.order_code,source:'Online',created:o.created_at,customer:o.customer_name||'Paople',items:(o.items||[]).map(i=>({...i,qty:Number(i.quantity)||0})),fulfillment:o.fulfillment==='delivery'?'delivery':o.fulfillment==='dine_in'?'dine_in':'pickup',status:o.status||'Baru',total:o.total}));
   const all=[...web,...cashier].sort((a,b)=>new Date(a.created||0)-new Date(b.created||0));
-  const active=all.filter(o=>o.kind==='online'? !['Selesai','Dibatalkan'].includes(o.status):o.status!=='Sudah diserahkan');
+  const active=all.filter(o=>o.kind==='online'?!['Selesai','Dibatalkan'].includes(o.status):o.status!=='Sudah diserahkan');
   const done=all.filter(o=>o.kind==='online'?o.status==='Selesai':o.status==='Sudah diserahkan');
   const card=o=>{
-   const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+' × '+Number(i.qty||0)+'</b>'+(i.variantLabel||Object.keys(i.options||{}).length?'<div class="muted" style="margin:2px 0 7px">'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</div>':'')+'</div>').join('');
-   const when=o.created?new Date(o.created).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'-';
-   const origin=o.kind==='online'?'ONLINE':'KASIR';
+   const items=(o.items||[]).map(i=>'<div class="barista-item"><div class="barista-item-name">'+esc(i.name)+'</div><strong>× '+Number(i.qty??i.quantity??0)+'</strong>'+(i.variantLabel||Object.keys(i.options||{}).length?'<small>'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</small>':'')+'</div>').join('');
+   const when=o.created?new Date(o.created).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
    const status=o.status||'Menunggu dibuat';
+   const statusClass=/Menunggu|Baru|Dikonfirmasi/.test(status)?'waiting':/Sedang dibuat|Disiapkan/.test(status)?'working':/Siap/.test(status)?'ready':'done';
+   const fulfillment=o.fulfillment==='delivery'?'Pesan antar':o.fulfillment==='dine_in'?'Makan di tempat':'Ambil di kedai';
    const actions=o.kind==='online'
-    ? (status==='Baru'||status==='Dikonfirmasi'?'<button class="btn" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Disiapkan\')">Mulai dibuat</button>':'')+
-      (status==='Disiapkan'?'<button class="btn dark" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+(o.fulfillment==='delivery'?'Dalam perjalanan':'Siap diambil')+'\')">'+(o.fulfillment==='delivery'?'Siap diantar':'Siap diambil')+'</button>':(status==='Siap diambil'||status==='Dalam perjalanan'?'<button class="btn" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Selesai\')">Tandai selesai</button>':''))
-    : (status==='Menunggu dibuat'?'<button class="btn dark" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Sedang dibuat\')">Mulai dibuat</button>':status==='Sedang dibuat'?'<button class="btn dark" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Siap diserahkan\')">Selesai dibuat</button>':status==='Siap diserahkan'?'<button class="btn" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Sudah diserahkan\')">Sudah diserahkan</button>':'');
-   return '<section class="panel"><div class="section-head"><b>'+esc(o.code)+' · '+esc(o.customer)+'</b><span class="badge">'+esc(status)+'</span></div><p><span class="muted">'+origin+' · '+esc(when)+'</span></p><div>'+items+'</div><p class="muted">'+(o.fulfillment==='delivery'?'Pesan antar':o.fulfillment==='dine_in'?'Makan di tempat':'Ambil di kedai')+'</p>'+(o.kind==='online'&&orderWasPlacedAfterHours(o.created)?'<p style="padding:7px 10px;border-radius:8px;background:#fff0d2;color:#805500;font-size:12px;font-weight:700">Antrean luar jam operasional · mulai 09.00 WIB</p>':'')+'<div class="actions">'+actions+'</div></section>';
+    ? (status==='Baru'||status==='Dikonfirmasi'?'<button class="btn barista-action-primary" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Disiapkan\')">Mulai dibuat</button>':'')+
+      (status==='Disiapkan'?'<button class="btn dark barista-action-primary" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+(o.fulfillment==='delivery'?'Dalam perjalanan':'Siap diambil')+'\')">'+(o.fulfillment==='delivery'?'Siap diantar':'Siap diambil')+'</button>':(status==='Siap diambil'||status==='Dalam perjalanan'?'<button class="btn barista-action-primary" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\'Selesai\')">Tandai selesai</button>':'' ))
+    : (status==='Menunggu dibuat'?'<button class="btn dark barista-action-primary" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Sedang dibuat\')">Mulai dibuat</button>':status==='Sedang dibuat'?'<button class="btn dark barista-action-primary" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Siap diserahkan\')">Selesai dibuat</button>':status==='Siap diserahkan'?'<button class="btn barista-action-primary" type="button" onclick="updateCashierBaristaStatus(\''+o.id+'\',\'Sudah diserahkan\')">Sudah diserahkan</button>':'');
+   return '<article class="barista-order-card '+(statusClass==='done'?'is-done':'')+'"><div class="barista-order-top"><div class="barista-order-ident"><span class="barista-order-number">'+esc(o.code)+'</span><span class="barista-source '+(o.kind==='online'?'is-online':'is-cashier')+'">'+(o.kind==='online'?'ONLINE':'KASIR')+'</span></div><span class="barista-status is-'+statusClass+'">'+esc(status)+'</span></div><div class="barista-customer">'+esc(o.customer||'Pesanan kasir')+'</div><div class="barista-order-meta"><span>◷ '+esc(when)+' WIB</span><span>'+esc(fulfillment)+'</span></div><div class="barista-items">'+(items||'<div class="barista-item">Rincian minuman tidak tersedia</div>')+'</div>'+(o.kind==='online'&&orderWasPlacedAfterHours(o.created)?'<div class="barista-after-hours">Antrean di luar jam operasional · mulai diproses pukul 09.00 WIB</div>':'')+(actions?'<div class="barista-order-actions">'+actions+'</div>':'')+'</article>';
   };
-  target.innerHTML='<h3>Menunggu / sedang dikerjakan ('+active.length+')</h3>'+(active.map(card).join('')||note('Tidak ada antrean aktif.'))+'<h3 style="margin-top:22px">Riwayat selesai ('+done.length+')</h3>'+(done.slice().reverse().map(card).join('')||note('Belum ada pesanan yang selesai dibuat.'));
+  target.innerHTML='<section class="barista-section"><div class="barista-section-heading"><div><h3>Perlu dikerjakan</h3><p>Pesanan yang masih dalam proses</p></div><span class="barista-count">'+active.length+'</span></div>'+(active.map(card).join('')||'<div class="barista-empty">Tidak ada antrean aktif.</div>')+'</section>'+
+   '<details class="barista-history"><summary><span>Riwayat pesanan selesai</span><span class="barista-count">'+done.length+'</span></summary><div class="barista-history-list">'+(done.slice().reverse().map(card).join('')||'<div class="barista-empty">Belum ada pesanan selesai.</div>')+'</div></details>';
  };
  if(!cloudReady||!cloud){render([]);target.insertAdjacentHTML('afterbegin',note('Koneksi online belum siap. Penjualan kasir tetap ditampilkan; muat ulang untuk mengambil pesanan website.'));return}
  const {data,error}=await cloud.from('paoyin_online_orders').select('*').order('created_at',{ascending:true}).limit(100);
