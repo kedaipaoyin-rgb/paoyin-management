@@ -603,9 +603,39 @@ async function renderPaidPosOrders(){
  if(!online.length)return;
  const rows=online.map(o=>{
   const items=(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.quantity||0)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')).join('<br>');
-  return '<tr><td>'+esc(o.created_at?new Date(o.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'}):'-')+'</td><td>Website</td><td>'+items+'</td><td><b>'+money(Number(o.total)||0)+'</b></td><td>'+esc(o.payment_method||'-')+'</td><td>'+esc(o.order_code||o.id)+'</td><td><button class="btn dark" type="button" onclick="printOnlinePaidOrderReceipt(\''+o.id+'\')">Cetak nota</button> <button class="btn" type="button" onclick="page(\'pesanan\')">Kelola pesanan</button></td></tr>';
+  return '<tr><td>'+esc(o.created_at?new Date(o.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'}):'-')+'</td><td>Website</td><td>'+esc(o.customer_name||'-')+'</td><td>'+items+'</td><td><b>'+money(Number(o.total)||0)+'</b></td><td>'+esc(o.payment_method||'-')+'</td><td>'+esc(o.order_code||o.id)+'</td><td><div class="actions"><button class="btn" type="button" onclick="editOnlinePaidOrder(\''+o.id+'\')">Edit pesanan</button><button class="btn dark" type="button" onclick="printOnlinePaidOrderReceipt(\''+o.id+'\')">Cetak nota</button><button class="btn" type="button" onclick="page(\'pesanan\')">Kelola</button></div></td></tr>';
  });
- target.insertAdjacentHTML('beforeend','<h3>Pesanan website yang sudah lunas</h3>'+tbl(['Tanggal','Sumber','Item','Total','Metode','Kode pesanan','Aksi'],rows));
+ target.insertAdjacentHTML('beforeend','<h3>Pesanan website yang sudah lunas</h3>'+tbl(['Tanggal','Sumber','Atas nama','Item','Total','Metode','Kode pesanan','Aksi'],rows));
+}
+async function editOnlinePaidOrder(orderId){
+ if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap.');
+ if(!['owner','manager','operational','cashier'].includes(cloudMember?.role))return alert('Akun ini tidak memiliki izin mengedit pesanan.');
+ const {data:o,error}=await cloud.from('paoyin_online_orders').select('*').eq('id',orderId).eq('payment_status','Lunas').is('recorded_sale_id',null).single();
+ if(error||!o)return alert('Pesanan tidak ditemukan, belum lunas, atau sudah dicatat ke penjualan. Perbarui melalui transaksi terkait.');
+ const ask=(label,value)=>{const v=prompt(label,value??'');return v===null?null:v.trim()};
+ const customerName=ask('Nama customer',o.customer_name||'');if(customerName===null)return;
+ const items=[];
+ for(const old of (o.items||[])){
+  const qtyText=ask('Jumlah '+old.name+' (isi 0 untuk menghapus)',String(old.quantity??1));if(qtyText===null)return;
+  const qty=Number(qtyText);if(!Number.isInteger(qty)||qty<0)return alert('Jumlah menu tidak valid.');
+  if(qty>0)items.push({...old,quantity:qty});
+ }
+ while(true){
+  const name=ask('Tambahkan menu? Ketik nama menu persis, atau kosong untuk selesai','');if(name===null)return;if(!name)break;
+  const p=db.products.find(x=>x.active==='Aktif'&&x.name.toLowerCase()===name.toLowerCase());
+  if(!p)return alert('Menu aktif tidak ditemukan di Produk & Menu.');
+  if(items.some(x=>x.product_id===p.id))return alert('Menu tersebut sudah ada dalam pesanan.');
+  const qty=Number(ask('Jumlah '+p.name,'1'));if(!Number.isInteger(qty)||qty<1)return alert('Jumlah harus bilangan bulat minimal 1.');
+  items.push({product_id:p.id,name:p.name,price:Number(p.price)||0,quantity:qty,options:{},variantLabel:''});
+ }
+ if(!items.length)return alert('Pesanan harus memiliki minimal satu menu.');
+ const calculated=items.reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.quantity)||0),0);
+ const total=Number(ask('Total akhir pesanan (Rp)',String(calculated)));if(!Number.isFinite(total)||total<0)return alert('Total pesanan tidak valid.');
+ if(!confirm('Simpan perubahan pesanan lunas ini? Pastikan total sesuai pembayaran yang sudah diterima. Total baru: '+money(total)))return;
+ const {data,error:saveError}=await cloud.from('paoyin_online_orders').update({customer_name:customerName,items,total,updated_at:new Date().toISOString()}).eq('id',orderId).eq('payment_status','Lunas').is('recorded_sale_id',null).select('id').maybeSingle();
+ if(saveError)return alert('Gagal menyimpan perubahan pesanan: '+saveError.message);
+ if(!data)return alert('Pesanan berubah atau sudah tercatat di penjualan. Muat ulang daftar Kasir.');
+ alert('Pesanan website berhasil diperbarui.');await renderPaidPosOrders();
 }
 function printOnlinePaidOrderReceipt(orderId){
  if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap.');
@@ -1799,6 +1829,7 @@ app.addEventListener('click',function(e){
 
 // Pastikan seluruh aksi kasir tersedia untuk atribut onclick pada semua browser.
 Object.assign(window,{addCart,checkout,saveUnpaidPosOrder,changePosQty,setPosQty,removePosCartItem,closePosOptions,savePosOptions,printPosOrder,editUnpaidPosOrder,editPaidPosOrder,confirmPosOrderPayment,cancelPosOrder});
+Object.assign(window,{editOnlinePaidOrder});
 
 
 
