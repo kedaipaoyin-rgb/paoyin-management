@@ -182,7 +182,7 @@ function editSale(rid){
  for(const old of (x.items||[])){
   const p=db.products.find(z=>z.id===old.id);if(!p)return alert('Menu '+old.name+' sudah tidak tersedia. Periksa daftar produk.');
   const qty=Number(ask('Jumlah '+p.name+' (isi 0 untuk menghapus)',old.qty));if(!Number.isFinite(qty)||qty<0)return alert('Jumlah menu tidak valid.');
-  if(qty>0)items.push({id:p.id,name:p.name,price:+old.price||+p.price,qty});
+  if(qty>0)items.push({...old,id:p.id,name:p.name,price:Number(old.price)||Number(p.price),basePrice:Number(old.basePrice??p.price)||Number(p.price),options:{...(old.options||{})},variantLabel:old.variantLabel||Object.entries(old.options||{}).map(([k,v])=>k+': '+v).join(', '),qty});
  }
  while(true){
   const name=ask('Tambahkan menu lain? Ketik nama menu persis, atau kosong untuk selesai','');if(name===null)return;if(!name)break;
@@ -584,14 +584,40 @@ function renderUnpaidPosOrders(){
  const open=(db.orders||[]).filter(x=>x.paymentStatus!=='Lunas'&&x.status!=='Dibatalkan');
  target.innerHTML=open.length?tbl(['Tanggal','Sumber','Item','Total','Status','Aksi'],open.slice().reverse().map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+esc(o.source)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td>'+money(o.total)+'</td><td>'+esc(o.paymentStatus)+'</td><td><button class="btn" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button> <button class="btn" onclick="editUnpaidPosOrder(\''+o.id+'\')">Edit pesanan</button> <button class="btn dark" onclick="confirmPosOrderPayment(\''+o.id+'\')">Konfirmasi pembayaran</button> <button class="btn" onclick="cancelPosOrder(\''+o.id+'\')">Batalkan</button></td></tr>')):note('Tidak ada pesanan belum dibayar.');
 }
+function editPaidPosOrder(orderId){
+ const order=(db.orders||[]).find(x=>x.id===orderId);
+ if(!order||order.paymentStatus!=='Lunas'||order.status==='Dibatalkan')return alert('Pesanan lunas tidak ditemukan.');
+ const sale=db.sales.find(x=>x.id===(order.saleId||''));
+ if(!sale)return alert('Data penjualan terkait tidak ditemukan. Edit dibatalkan agar kas dan stok tetap akurat.');
+ const before=JSON.stringify(sale);
+ editSale(sale.id);
+ if(JSON.stringify(sale)===before)return;
+ Object.assign(order,{date:sale.date,items:(sale.items||[]).map(i=>({...i})),total:sale.total,source:sale.source||order.source,method:sale.method,accountId:sale.accountId,updatedAt:new Date().toISOString()});
+ save();
+ page('kasir');
+}
 function renderPaidPosOrders(){
  const target=$('#paid-pos-orders');if(!target)return;
- const paid=(db.orders||[]).filter(x=>x.paymentStatus==='Lunas'&&x.status!=='Dibatalkan');
- target.innerHTML=paid.length?tbl(['Tanggal','Sumber','Item','Total','Metode','No. transaksi','Aksi'],paid.slice().reverse().map(o=>{
+ db.orders=db.orders||[];
+ // Backfill transaksi kasir yang sudah lunas agar tidak hilang dari daftar kasir.
+ (db.sales||[]).filter(s=>!s.refunded).forEach(s=>{
+  let order=db.orders.find(o=>o.saleId===s.id);
+  if(!order){
+   order={id:id(),saleId:s.id,date:s.date,timestamp:s.timestamp,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp};
+   db.orders.push(order);
+  }else{
+   Object.assign(order,{date:s.date,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||order.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp});
+  }
+ });
+ const paid=db.orders.filter(x=>x.paymentStatus==='Lunas'&&x.status!=='Dibatalkan');
+ if(paid.length)save();
+ target.innerHTML=paid.length?tbl(['Tanggal','Sumber','Item','Total','Metode','No. transaksi','Aksi'],paid.slice().sort((a,b)=>new Date(b.timestamp||b.date||0)-new Date(a.timestamp||a.date||0)).map(o=>{
   const sale=db.sales.find(s=>s.id===(o.saleId||''));
-  return '<tr><td>'+esc(o.date||'-')+'</td><td>'+esc(o.source||'-')+'</td><td>'+(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.qty||0)).join('<br>')+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.method||sale?.method||'-')+'</td><td>'+esc(o.saleId||'-')+'</td><td><button class="btn" type="button" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button></td></tr>';
+  const itemText=(o.items||[]).map(i=>esc(i.name)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')+' × '+Number(i.qty||0)).join('<br>');
+  return '<tr><td>'+esc(o.date||'-')+'</td><td>'+esc(o.source||'-')+'</td><td>'+itemText+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.method||sale?.method||'-')+'</td><td>'+esc(o.saleId||o.id||'-')+'</td><td><div class="actions"><button class="btn" type="button" onclick="editPaidPosOrder(\''+o.id+'\')" '+(!sale?'disabled title="Data transaksi tidak tersedia"':'')+'>Edit pesanan</button><button class="btn dark" type="button" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button></div></td></tr>';
  })) : note('Belum ada pesanan yang dibayar.');
 }
+
 async function confirmPosOrderPayment(orderId){
  if(window.__paoyinPosPaymentBusy)return;
  window.__paoyinPosPaymentBusy=true;
@@ -1756,7 +1782,7 @@ app.addEventListener('click',function(e){
 
 
 // Pastikan seluruh aksi kasir tersedia untuk atribut onclick pada semua browser.
-Object.assign(window,{addCart,checkout,saveUnpaidPosOrder,changePosQty,setPosQty,removePosCartItem,closePosOptions,savePosOptions,printPosOrder,editUnpaidPosOrder,confirmPosOrderPayment,cancelPosOrder});
+Object.assign(window,{addCart,checkout,saveUnpaidPosOrder,changePosQty,setPosQty,removePosCartItem,closePosOptions,savePosOptions,printPosOrder,editUnpaidPosOrder,editPaidPosOrder,confirmPosOrderPayment,cancelPosOrder});
 
 
 
