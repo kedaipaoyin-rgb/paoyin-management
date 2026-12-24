@@ -596,25 +596,43 @@ function editPaidPosOrder(orderId){
  save();
  page('kasir');
 }
-function renderPaidPosOrders(){
+async function renderPaidPosOrders(){
  const target=$('#paid-pos-orders');if(!target)return;
  db.orders=db.orders||[];
  let changed=false;
- // Backfill transaksi kasir yang sudah lunas agar tidak hilang dari daftar kasir.
  (db.sales||[]).filter(s=>!s.refunded).forEach(s=>{
-  let order=db.orders.find(o=>o.saleId===s.id);
-  if(!order){
-   order={id:id(),saleId:s.id,date:s.date,timestamp:s.timestamp,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp};
-   db.orders.push(order);changed=true;
+  if(!db.orders.some(o=>o.saleId===s.id)){
+   db.orders.push({id:id(),saleId:s.id,date:s.date,timestamp:s.timestamp,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp});
+   changed=true;
   }
  });
- const paid=db.orders.filter(x=>x.paymentStatus==='Lunas'&&x.status!=='Dibatalkan');
  if(changed)save();
- target.innerHTML=paid.length?tbl(['Tanggal','Sumber','Item','Total','Metode','No. transaksi','Aksi'],paid.slice().sort((a,b)=>new Date(b.timestamp||b.date||0)-new Date(a.timestamp||a.date||0)).map(o=>{
+ const paid=db.orders.filter(x=>x.paymentStatus==='Lunas'&&x.status!=='Dibatalkan');
+ const localRows=paid.slice().sort((a,b)=>new Date(b.timestamp||b.date||0)-new Date(a.timestamp||a.date||0)).map(o=>{
   const sale=db.sales.find(s=>s.id===(o.saleId||''));
   const itemText=(o.items||[]).map(i=>esc(i.name)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')+' × '+Number(i.qty||0)).join('<br>');
-  return '<tr><td>'+esc(o.date||'-')+'</td><td>'+esc(o.source||'-')+'</td><td>'+itemText+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.method||sale?.method||'-')+'</td><td>'+esc(o.saleId||o.id||'-')+'</td><td><div class="actions"><button class="btn" type="button" onclick="editPaidPosOrder(\''+o.id+'\')" '+(!sale?'disabled title="Data transaksi tidak tersedia"':'')+'>Edit pesanan</button><button class="btn dark" type="button" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button></div></td></tr>';
- })) : note('Belum ada pesanan yang dibayar.');
+  return '<tr><td>'+esc(o.date||'-')+'</td><td>'+esc(o.source||'Kasir')+'</td><td>'+itemText+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.method||sale?.method||'-')+'</td><td>'+esc(o.saleId||o.id||'-')+'</td><td><div class="actions"><button class="btn" type="button" onclick="editPaidPosOrder(\''+o.id+'\')" '+(!sale?'disabled title="Data transaksi tidak tersedia"':'')+'>Edit pesanan</button><button class="btn dark" type="button" onclick="printPosOrder(\''+o.id+'\')">Cetak nota</button></div></td></tr>';
+ });
+ target.innerHTML=tbl(['Tanggal','Sumber','Item','Total','Metode','No. transaksi','Aksi'],localRows);
+ if(!cloudReady||!cloud)return;
+ const {data,error}=await cloud.from('paoyin_online_orders').select('*').eq('payment_status','Lunas').neq('status','Dibatalkan').order('created_at',{ascending:false}).limit(100);
+ if(error){target.insertAdjacentHTML('beforeend',note('Pesanan website lunas belum dapat dimuat: '+esc(error.message)));return}
+ const online=(data||[]).filter(o=>!o.recorded_sale_id);
+ if(!online.length)return;
+ const rows=online.map(o=>{
+  const items=(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.quantity||0)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')).join('<br>');
+  return '<tr><td>'+esc(o.created_at?new Date(o.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'}):'-')+'</td><td>Website</td><td>'+items+'</td><td><b>'+money(Number(o.total)||0)+'</b></td><td>'+esc(o.payment_method||'-')+'</td><td>'+esc(o.order_code||o.id)+'</td><td><button class="btn dark" type="button" onclick="printOnlinePaidOrderReceipt(\''+o.id+'\')">Cetak nota</button> <button class="btn" type="button" onclick="page(\'pesanan\')">Kelola pesanan</button></td></tr>';
+ });
+ target.insertAdjacentHTML('beforeend','<h3>Pesanan website yang sudah lunas</h3>'+tbl(['Tanggal','Sumber','Item','Total','Metode','Kode pesanan','Aksi'],rows));
+}
+function printOnlinePaidOrderReceipt(orderId){
+ if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap.');
+ cloud.from('paoyin_online_orders').select('*').eq('id',orderId).eq('payment_status','Lunas').single().then(({data:o,error})=>{
+  if(error||!o)return alert('Pesanan website tidak ditemukan atau belum lunas.');
+  const temp={id:o.order_code||o.id,date:new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),timestamp:o.created_at,items:(o.items||[]).map(i=>({id:i.product_id,name:i.name,price:Number(i.price)||0,qty:Number(i.quantity)||0,variantLabel:i.variantLabel||''})),total:Number(o.total)||0,source:'Website',paymentStatus:'Lunas',method:o.payment_method||'QRIS'};
+  db.orders=db.orders||[];db.orders.push(temp);
+  try{printPosOrder(temp.id)}finally{db.orders=db.orders.filter(x=>x!==temp)}
+ });
 }
 
 async function confirmPosOrderPayment(orderId){
@@ -1826,7 +1844,9 @@ async function barista(){
  '<div class="section-head"><h2>Antrean minuman</h2><button class="btn" type="button" onclick="barista()">Muat ulang</button></div><div id="barista-queue">Memuat antrean…</div>';
  const target=$('#barista-queue');if(!target)return;
  const render=online=>{
+  const ordersBefore=(db.orders||[]).length;
   (db.sales||[]).filter(s=>!s.onlineOrderId).forEach(s=>{if(!(db.orders||[]).some(o=>o.saleId===s.id)){db.orders=db.orders||[];db.orders.push({id:id(),saleId:s.id,date:s.date||today(),timestamp:s.timestamp||new Date().toISOString(),items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,baristaStatus:'Menunggu dibuat',baristaCreatedAt:new Date().toISOString()});}});
+  if((db.orders||[]).length>ordersBefore)save();
  const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
    const linked=(db.orders||[]).find(o=>o.saleId===s.id);
    return {kind:'kasir',id:linked?.id||s.id,saleId:s.id,code:linked?.id||s.id,source:s.source||'Kasir',created:s.timestamp||s.date,customer:linked?.customerName||'Pesanan kasir',items:s.items||[],fulfillment:linked?.fulfillment||'pickup',status:linked?.baristaStatus||'Menunggu dibuat',total:s.total,method:s.method,linked};
@@ -1853,4 +1873,11 @@ async function barista(){
  if(error){render([]);target.insertAdjacentHTML('afterbegin',note('Pesanan kasir ditampilkan. Gagal memuat pesanan website: '+esc(error.message)));return}
  render(data||[]);
 }
-Object.assign(window,{barista,updateCashierBaristaStatus,checkout,confirmPosOrderPayment});
+Object.assign(window,{barista,updateCashierBaristaStatus,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt});
+
+// Segarkan antrean otomatis agar perubahan dari perangkat lain terlihat.
+if(!window.__paoyinBaristaAutoRefresh){
+ window.__paoyinBaristaAutoRefresh=setInterval(()=>{
+  if(current==='barista'&&!document.hidden&&cloudReady&&!cloudBusy)barista();
+ },15000);
+}
