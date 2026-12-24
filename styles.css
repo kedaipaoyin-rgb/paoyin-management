@@ -1053,3 +1053,46 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
  .home-feature-icon{width:52px!important;height:52px!important;flex-basis:52px!important}
  .home-feature-icon svg,.home-feature-icon svg[style]{width:44px!important;height:44px!important}
 }
+
+
+/* FINAL FIX: kartu fitur Beranda benar-benar persegi */
+.home-feature-tile{
+  aspect-ratio:1 / 1!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  padding:10px!important;
+  gap:9px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border-radius:12px!important;
+}
+.home-feature-icon{
+  width:56px!important;
+  height:56px!important;
+  flex:0 0 56px!important;
+}
+.home-feature-icon svg,.home-feature-icon svg[style]{
+  width:44px!important;
+  height:44px!important;
+}
+@media(max-width:680px){
+  .home-feature-tile{
+    aspect-ratio:1 / 1!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:9px!important;
+    gap:8px!important;
+  }
+  .home-feature-icon{
+    width:54px!important;
+    height:54px!important;
+    flex-basis:54px!important;
+  }
+  .home-feature-icon svg,.home-feature-icon svg[style]{
+    width:44px!important;
+    height:44px!important;
+  }
+}
