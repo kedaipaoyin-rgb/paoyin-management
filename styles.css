@@ -1199,3 +1199,56 @@ html,body{min-height:100%;overflow-x:hidden}
  .home-floating-label{font-size:9px!important}
  .home-floating-item strong{font-size:10px!important}
 }
+
+
+/* PAOYIN floating finance dock — adapted from Ghoustory Control Room */
+.home-floating-summary{
+  position:fixed!important;
+  left:calc(258px + 24px)!important;
+  right:24px!important;
+  bottom:16px!important;
+  width:auto!important;
+  max-width:620px!important;
+  margin-inline:auto!important;
+  padding:8px 10px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-around!important;
+  gap:8px!important;
+  border:1px solid rgba(25,25,22,.10)!important;
+  border-radius:999px!important;
+  background:rgba(255,255,255,.70)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.25)!important;
+  backdrop-filter:blur(18px) saturate(1.25)!important;
+  box-shadow:0 10px 30px rgba(25,25,22,.13), inset 0 1px 0 rgba(255,255,255,.45)!important;
+  z-index:40!important;
+}
+.home-floating-item{
+  min-width:0!important;
+  padding:4px 8px!important;
+  border-radius:999px!important;
+  gap:2px!important;
+}
+.home-floating-icon{
+  width:36px!important;height:36px!important;flex:0 0 36px!important;
+  border-radius:50%!important;
+  background:rgba(252,222,12,.92)!important;
+}
+.home-floating-icon svg{width:22px!important;height:22px!important;max-width:22px!important;max-height:22px!important}
+.home-floating-label{font-size:9px!important;letter-spacing:.01em!important}
+.home-floating-item strong{font-size:10px!important;font-weight:800!important}
+@media(max-width:700px){
+ .home-floating-summary{
+   left:12px!important;right:12px!important;
+   bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;
+   max-width:none!important;
+   padding:7px 6px!important;
+   gap:2px!important;
+   border-radius:999px!important;
+ }
+ .home-floating-item{padding:4px 3px!important;gap:2px!important}
+ .home-floating-icon{width:34px!important;height:34px!important;flex-basis:34px!important}
+ .home-floating-icon svg{width:21px!important;height:21px!important;max-width:21px!important;max-height:21px!important}
+ .home-floating-label{font-size:9px!important}
+ .home-floating-item strong{font-size:10px!important}
+}
