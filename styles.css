@@ -915,6 +915,18 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
 .cashier-icon-btn svg,.point-icon-btn svg,button[aria-label="Edit"] svg,button[aria-label="Hapus"] svg,button[aria-label="Hapus pesanan"] svg,button[aria-label="Hapus Pesanan"] svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 .entry-form>button[type="submit"],.data-form>button[type="submit"]{min-height:40px!important;border-radius:10px!important}
 
+/* HEADER — tetap terlihat saat halaman digulir, seperti Ghoustory */
+.topbar{
+ position:sticky!important;
+ top:0!important;
+ z-index:20!important;
+ background:var(--paper,#f7f7f5)!important;
+ padding-top:14px!important;
+ padding-bottom:14px!important;
+ border-bottom:1px solid #e8e6df!important;
+ box-shadow:0 4px 10px rgba(25,25,22,.035)!important;
+}
+
 /* PAOYIN HOME — single source of truth; Ghoustory proportions */
 .home-feature-grid,.home-subfeature-grid{
  display:grid!important;
