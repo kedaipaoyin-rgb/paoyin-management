@@ -1252,3 +1252,265 @@ html,body{min-height:100%;overflow-x:hidden}
  .home-floating-label{font-size:9px!important}
  .home-floating-item strong{font-size:10px!important}
 }
+
+
+/* =========================================================
+   PAOYIN DESIGN SYSTEM — Ghoustory Control Room adaptation
+   One consistent system for header, navigation, tiles, forms,
+   cards, tables, dialogs and mobile spacing.
+   ========================================================= */
+:root{
+  --paoyin-yellow:#FCDE0C;
+  --paoyin-ink:#191916;
+  --paoyin-paper:#F6F5F1;
+  --paoyin-surface:#FFFFFF;
+  --paoyin-line:#E8E6DF;
+  --paoyin-muted:#77756D;
+  --paoyin-radius:16px;
+  --paoyin-shadow:0 8px 24px rgba(25,25,22,.055);
+}
+html{scroll-padding-top:92px}
+body{background:var(--paoyin-paper)!important;color:var(--paoyin-ink);-webkit-font-smoothing:antialiased}
+.sidebar{
+  width:258px!important;
+  padding:22px 14px 16px!important;
+  background:#191916!important;
+  border-right:1px solid #30302b!important;
+  box-shadow:5px 0 24px rgba(25,25,22,.045);
+  scrollbar-width:thin;
+  scrollbar-color:#555 #191916;
+}
+.brand{padding:4px 9px 23px!important;border-bottom:1px solid #30302b;margin-bottom:12px}
+.brand-logo{width:42px;height:42px;object-fit:contain;border-radius:12px}
+.side-label{padding:10px 11px 7px!important;font-size:9px!important;letter-spacing:.15em!important;color:#85847c!important}
+.nav{
+  min-height:40px!important;
+  padding:9px 11px!important;
+  margin:2px 0!important;
+  gap:11px!important;
+  border:1px solid transparent!important;
+  border-radius:11px!important;
+  color:#c3c2bb!important;
+  font-size:11.5px!important;
+  font-weight:650!important;
+  transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+.nav:hover{background:#2b2b25!important;color:#fff!important;transform:translateX(2px)}
+.nav.active,.nav-group .nav.active{
+  background:var(--paoyin-yellow)!important;
+  border-color:rgba(252,222,12,.7)!important;
+  color:var(--paoyin-ink)!important;
+  box-shadow:0 4px 12px rgba(252,222,12,.12);
+}
+.nav-icon,.group-icon{width:18px!important;min-width:18px!important;display:inline-flex!important;align-items:center;justify-content:center;opacity:1!important}
+.nav-icon svg,.group-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-group{margin:5px 0!important}
+.nav-group summary{
+  min-height:40px!important;
+  padding:9px 11px!important;
+  border:1px solid transparent;
+  border-radius:11px!important;
+  color:#deddd7!important;
+  font-size:11.5px!important;
+  transition:background .18s ease,color .18s ease;
+}
+.nav-group summary:hover,.nav-group[open] summary{background:#292923!important;color:var(--paoyin-yellow)!important}
+.nav-group summary i{transition:transform .2s ease!important}
+.sidebar-bottom{border-top:1px solid #30302b!important;padding:15px 10px 2px!important;color:#77766f!important}
+
+/* Sticky app header: fixed to viewport, never scrolls away. */
+.main{
+  min-width:0!important;
+  padding-top:92px!important;
+  padding-bottom:116px!important;
+  overflow:visible!important;
+}
+.main>.topbar{
+  position:fixed!important;
+  top:0!important;
+  left:258px!important;
+  right:0!important;
+  width:auto!important;
+  min-height:72px!important;
+  margin:0!important;
+  padding:11px clamp(18px,3vw,38px)!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:14px!important;
+  background:rgba(246,245,241,.92)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.15)!important;
+  backdrop-filter:blur(18px) saturate(1.15)!important;
+  border-bottom:1px solid rgba(25,25,22,.09)!important;
+  box-shadow:0 5px 20px rgba(25,25,22,.055)!important;
+  z-index:24!important;
+}
+.topbar .eyebrow{font-size:9px!important;letter-spacing:.16em!important;color:#858278!important}
+.topbar h1{font-size:21px!important;line-height:1.15!important;letter-spacing:-.035em!important;font-weight:800!important;margin:3px 0 0!important}
+.top-right{display:flex;align-items:center;gap:12px}
+.sync-pill{border-radius:999px!important;padding:7px 11px!important;background:#fff!important;border:1px solid var(--paoyin-line)!important;font-size:10px!important}
+.avatar{width:40px!important;height:40px!important;flex:0 0 40px!important;border:1px solid rgba(25,25,22,.10)!important;box-shadow:0 3px 10px rgba(25,25,22,.08)!important}
+.mobile-menu-toggle{width:40px!important;height:40px!important;border-radius:12px!important;border:1px solid var(--paoyin-line)!important;background:#fff!important;box-shadow:0 3px 10px rgba(25,25,22,.045)!important}
+.mobile-menu-toggle svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+
+/* Consistent page transitions and content width. */
+#app{min-width:0;animation:paoyinPageIn .22s ease both}
+@keyframes paoyinPageIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+#app>*{min-width:0;max-width:100%}
+h1,h2,h3{letter-spacing:-.025em}
+h2{font-size:16px!important;font-weight:800!important}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card,.panel{
+  border:1px solid var(--paoyin-line)!important;
+  border-radius:var(--paoyin-radius)!important;
+  background:var(--paoyin-surface)!important;
+  box-shadow:var(--paoyin-shadow)!important;
+}
+.card:hover{border-color:#dedbd1!important}
+.metric{letter-spacing:-.045em!important;font-variant-numeric:tabular-nums}
+.metric-label{font-size:11px!important;font-weight:650!important;color:var(--paoyin-muted)!important}
+.notice{border-radius:13px!important;border-color:#efdf91!important;background:#fff8d8!important}
+.empty{padding:28px 16px!important;color:#89877f!important}
+
+/* Inputs and forms: compact, aligned, comfortable touch targets. */
+.entry-form,.data-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;max-width:100%!important}
+.entry-form .form-field,.data-form .form-field{min-width:0}
+.entry-form label,.data-form label,form label{display:block;margin-bottom:5px;font-size:11px!important;font-weight:700!important;color:#5f5d55!important}
+.entry-form .field,.data-form .field,.field{
+  min-width:0!important;
+  min-height:42px!important;
+  padding:10px 12px!important;
+  border:1px solid #e4e2da!important;
+  border-radius:11px!important;
+  background:#fff!important;
+  color:var(--paoyin-ink)!important;
+  box-shadow:inset 0 1px 2px rgba(25,25,22,.025)!important;
+  transition:border-color .16s ease,box-shadow .16s ease!important;
+}
+.entry-form .field:focus,.data-form .field:focus,.field:focus{
+  outline:none!important;border-color:#d4b900!important;
+  box-shadow:0 0 0 3px rgba(252,222,12,.22)!important;
+}
+.entry-form textarea.field,.data-form textarea.field{min-height:88px!important;resize:vertical}
+.entry-form>button[type=submit],.data-form>button[type=submit]{grid-column:1/-1;justify-self:start;min-width:128px}
+input[type=checkbox],input[type=radio]{accent-color:#b49b00}
+select.field{cursor:pointer}
+
+/* Buttons and interactive controls follow one shape and motion language. */
+button,.btn,a.nav{ -webkit-tap-highlight-color:transparent }
+.btn{
+  min-height:38px!important;
+  padding:9px 13px!important;
+  border-radius:11px!important;
+  font-size:11px!important;
+  font-weight:750!important;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease,border-color .16s ease!important;
+}
+.btn:active,.home-feature-tile:active{transform:scale(.975)!important}
+button:focus-visible,.btn:focus-visible,.nav:focus-visible,.home-feature-tile:focus-visible{outline:2px solid #9a8300!important;outline-offset:3px!important}
+.btn.dark{background:#191916!important;color:#fff!important}
+.actions{gap:6px!important}
+
+/* Home tiles: compact two-column mobile layout, clear large glyphs. */
+.home-feature-grid,.home-subfeature-grid{gap:13px!important}
+.home-feature-tile{
+  aspect-ratio:1/1!important;
+  border-radius:18px!important;
+  background:var(--paoyin-yellow)!important;
+  box-shadow:0 4px 14px rgba(25,25,22,.065)!important;
+  transition:transform .18s ease,box-shadow .18s ease!important;
+}
+.home-feature-tile:hover{transform:translateY(-2px)!important;box-shadow:0 9px 20px rgba(25,25,22,.10)!important}
+.home-feature-icon{background:rgba(25,25,22,.055)!important;border-radius:15px!important}
+.home-feature-icon svg{stroke-width:1.85!important}
+.home-feature-tile strong{font-size:12px!important;font-weight:800!important;letter-spacing:-.015em!important}
+
+/* Tables, filters and POS panels. */
+.table-wrap{border:1px solid var(--paoyin-line)!important;border-radius:13px!important;box-shadow:0 3px 12px rgba(25,25,22,.035)!important}
+.table th{background:#faf9f6!important;color:#77756d!important;font-size:10px!important;font-weight:800!important;letter-spacing:.035em}
+.table td{font-size:11px!important}
+.table tr:last-child td{border-bottom:0}
+.filter-row{gap:10px!important}
+.product{border:1px solid var(--paoyin-line)!important;border-radius:13px!important;transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease!important}
+.product:hover{border-color:#d5bd20!important;transform:translateY(-1px);box-shadow:0 5px 14px rgba(25,25,22,.07)}
+footer{color:#99968d!important}
+
+/* Dialogs and popovers: one calm rounded surface. */
+[role=dialog],.modal,.popover{border-radius:18px}
+.mobile-nav-backdrop{backdrop-filter:blur(2px)}
+
+/* Floating finance capsule: 30% transparent glass, Ghoustory-inspired. */
+.home-floating-summary{
+  position:fixed!important;
+  left:calc(258px + 22px)!important;
+  right:22px!important;
+  bottom:16px!important;
+  width:auto!important;
+  max-width:610px!important;
+  margin:0 auto!important;
+  padding:8px 12px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-around!important;
+  gap:8px!important;
+  border:1px solid rgba(25,25,22,.11)!important;
+  border-radius:999px!important;
+  background:rgba(255,255,255,.70)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.25)!important;
+  backdrop-filter:blur(18px) saturate(1.25)!important;
+  box-shadow:0 10px 28px rgba(25,25,22,.13),inset 0 1px 0 rgba(255,255,255,.5)!important;
+  z-index:40!important;
+}
+.home-floating-item{flex:1 1 0!important;min-width:0!important;padding:3px 5px!important;gap:2px!important}
+.home-floating-icon{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:50%!important;background:rgba(252,222,12,.94)!important;box-shadow:none!important}
+.home-floating-icon svg{width:21px!important;height:21px!important;max-width:21px!important;max-height:21px!important}
+.home-floating-label{font-size:9px!important;font-weight:700!important;color:#68665e!important}
+.home-floating-item strong{font-size:10px!important;font-weight:850!important;white-space:nowrap!important}
+
+/* Mobile: keep the header fixed, use the existing slide-in menu, save space. */
+@media(max-width:700px){
+  .main{margin-left:0!important;width:100%!important;padding:78px 12px 100px!important}
+  .main>.topbar{
+    left:0!important;right:0!important;width:100%!important;
+    min-height:64px!important;padding:8px 12px!important;gap:9px!important;
+  }
+  .topbar h1{font-size:18px!important}
+  .topbar .eyebrow{font-size:8px!important}
+  .top-right{gap:7px!important}
+  .sync-pill{max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 8px!important;font-size:9px!important}
+  .avatar{width:36px!important;height:36px!important;flex-basis:36px!important}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  .card,.panel{padding:13px!important;border-radius:13px!important}
+  .entry-form,.data-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .entry-form .field,.data-form .field,.field{min-height:40px!important;padding:9px 10px!important}
+  .entry-form>button[type=submit],.data-form>button[type=submit]{grid-column:1/-1;width:100%}
+  .home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .home-feature-tile{border-radius:16px!important;padding:10px 7px!important;gap:7px!important}
+  .home-feature-icon{width:58px!important;height:58px!important;flex-basis:58px!important}
+  .home-feature-icon svg{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important;flex-basis:48px!important}
+  .home-feature-tile strong{font-size:11px!important}
+  .home-floating-summary{
+    left:11px!important;right:11px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 9px)!important;
+    max-width:none!important;padding:7px 5px!important;gap:2px!important;
+  }
+  .home-floating-item{padding:3px 2px!important;gap:2px!important}
+  .home-floating-icon{width:32px!important;height:32px!important;flex-basis:32px!important}
+  .home-floating-icon svg{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important}
+  .home-floating-label{font-size:8.5px!important}
+  .home-floating-item strong{font-size:9px!important}
+  .table-wrap{border-radius:10px!important}
+  .table th,.table td{padding:9px 8px!important}
+  .export-actions{gap:6px!important}
+  footer{padding-bottom:18px!important}
+}
+@media(max-width:380px){
+  .main{padding-left:9px!important;padding-right:9px!important}
+  .entry-form,.data-form{grid-template-columns:minmax(0,1fr)}
+  .entry-form>button[type=submit],.data-form>button[type=submit]{grid-column:1}
+  .home-feature-grid,.home-subfeature-grid{gap:8px!important}
+  .home-feature-icon{width:52px!important;height:52px!important;flex-basis:52px!important}
+  .home-feature-icon svg{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;flex-basis:44px!important}
+  .sync-pill{max-width:88px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app,.nav,.btn,.home-feature-tile,.product{animation:none!important;transition:none!important}
+}
