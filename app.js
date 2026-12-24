@@ -253,7 +253,6 @@ function editSale(rid){
   if(!linkedShift)return alert('Shift asal penjualan tidak ditemukan. Edit dibatalkan agar rekonsiliasi kas tetap aman.');
   const shiftDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(linkedShift.openedAt));
   const saleDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date+'T12:00:00+07:00'));
-  if(account.id!==linkedShift.accountId)return alert('Akun penjualan tidak boleh dipindah dari akun shift asal ('+(db.accounts.find(a=>a.id===linkedShift.accountId)?.name||'akun shift')+').');
   if(saleDay!==shiftDay)return alert('Tanggal penjualan yang terhubung shift harus tetap pada tanggal shift ('+shiftDay+').');
  }
  const computed=items.reduce((sum,z)=>sum+z.price*z.qty,0);
