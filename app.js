@@ -1801,7 +1801,7 @@ function barista(){
  '<div class="section-head"><h2>Antrean minuman</h2><button class="btn" type="button" onclick="barista()">Muat ulang</button></div><div id="barista-queue">Memuat antrean…</div>';
  const target=$('#barista-queue');if(!target)return;
  const render=online=>{
-  const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
+  (db.sales||[]).filter(s=>!s.onlineOrderId).forEach(s=>{if(!(db.orders||[]).some(o=>o.saleId===s.id)){db.orders=db.orders||[];db.orders.push({id:id(),saleId:s.id,date:s.date||today(),timestamp:s.timestamp||new Date().toISOString(),items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,baristaStatus:'Menunggu dibuat',baristaCreatedAt:new Date().toISOString()});}});\n const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
    const linked=(db.orders||[]).find(o=>o.saleId===s.id);
    return {kind:'kasir',id:linked?.id||s.id,saleId:s.id,code:linked?.id||s.id,source:s.source||'Kasir',created:s.timestamp||s.date,customer:linked?.customerName||'Pesanan kasir',items:s.items||[],fulfillment:linked?.fulfillment||'pickup',status:linked?.baristaStatus||'Menunggu dibuat',total:s.total,method:s.method,linked};
   });
