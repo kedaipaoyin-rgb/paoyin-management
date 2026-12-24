@@ -1534,9 +1534,9 @@ async function fetchCloudRow(){
  const {data,error}=await cloud.from('paoyin_state').select('payload,version,updated_at,owner_id').eq('id','paoyin_main').maybeSingle();
  if(error)throw error;return data;
 }
-async function bootstrapCloudState(){
- const {data:{user},error:userError}=await cloud.auth.getUser();if(userError)throw userError;
- cloudUser=user;if(!user)throw Error('Sesi login tidak ditemukan.');setProfileAvatar(user);
+async function bootstrapCloudState(sessionUser){
+ cloudUser=sessionUser;if(!cloudUser)throw Error('Sesi login tidak ditemukan.');setProfileAvatar(cloudUser);
+ const user=cloudUser;
  const email=(user.email||'').toLowerCase();
  const {data:member,error:memberError}=await cloud.from('paoyin_members').select('email,role,active').eq('email',email).maybeSingle();
  if(memberError)throw memberError;
@@ -1612,10 +1612,11 @@ function showAuthGate(message=''){
  document.body.classList.add('auth-locked');
  let gate=document.querySelector('#auth-gate');
  if(!gate){
-  document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1>Masuk ke PAOYIN</h1><p>Gunakan Gmail Google yang sudah didaftarkan oleh pemilik PAOYIN. Setiap perangkat dapat memakai akun masing-masing.</p><button class="btn dark" id="google-login" type="button">Masuk dengan Google</button><p id="auth-message" class="muted"></p></section></div>');
+  document.body.insertAdjacentHTML('beforeend','<div id="auth-gate"><section class="auth-card"><div class="auth-brand">PAOYIN <small>MANAGEMENT</small></div><h1>Masuk ke PAOYIN</h1><p>Gunakan Gmail Google yang sudah didaftarkan oleh pemilik PAOYIN. Setiap perangkat dapat memakai akun masing-masing.</p><button class="btn dark" id="google-login" type="button">Masuk dengan Google</button><button class="btn" id="retry-cloud" type="button" style="margin-top:8px">Coba lagi</button><p id="auth-message" class="muted"></p></section></div>');
   gate=document.querySelector('#auth-gate');
  }
  if(message)gate.querySelector('#auth-message').textContent=message;
+ gate.querySelector('#retry-cloud').onclick=()=>location.reload();
  gate.querySelector('#google-login').onclick=async()=>{
   const button=gate.querySelector('#google-login');
   button.disabled=true;button.textContent='Menghubungkan ke Google…';
@@ -1632,13 +1633,20 @@ function showAuthGate(message=''){
   }
  };
 }
+function cloudStepWithTimeout(task,label,ms=18000){
+ let timer;
+ return Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label+' terlalu lama merespons. Periksa koneksi internet lalu tekan Coba lagi.')),ms)})]).finally(()=>clearTimeout(timer));
+}
 async function initPaoyinCloud(){
  try{
+  setSyncStatus('Menyiapkan koneksi akun…');
   if(!window.supabase?.createClient)throw Error('Library koneksi belum termuat. Periksa internet lalu muat ulang.');
   cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
-  const {data:{session},error}=await cloud.auth.getSession();if(error)throw error;
+  setSyncStatus('Memeriksa sesi login…');
+  const {data:{session},error}=await cloudStepWithTimeout(cloud.auth.getSession(),'Pemeriksaan sesi login',12000);if(error)throw error;
   if(!session){setSyncStatus('Belum masuk');showAuthGate();return}
-  await bootstrapCloudState();
+  setSyncStatus('Memuat data PAOYIN…');
+  await cloudStepWithTimeout(bootstrapCloudState(session.user),'Pemuatan data PAOYIN',20000);
  }catch(e){setSyncStatus('Koneksi gagal: '+e.message);showAuthGate('Koneksi cloud belum siap: '+e.message)}
 }
 function readSheetSettings(){const f=$('#entry');if(f){db.settings.apiUrl=(f.elements.apiUrl?.value||'').trim();db.settings.apiKey=(f.elements.apiKey?.value||'').trim();save()}}
