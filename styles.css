@@ -636,3 +636,72 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
 .home-floating-label{font-size:12px;color:var(--muted,#777);font-weight:600}
 .home-floating-item strong{font-size:clamp(12px,2vw,15px);font-weight:750;color:var(--text,#191916);white-space:nowrap}
 @media(max-width:420px){.home-floating-summary{gap:clamp(12px,4vw,22px);padding-top:24px}.home-floating-icon{width:42px;height:42px;border-radius:15px}.home-floating-label{font-size:11px}.home-floating-item strong{font-size:11px}}
+
+
+/* Mobile forms: compact two-column layout without horizontal overflow */
+#entry.entry-form{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row;
+  align-items:start!important;
+  gap:8px 10px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#entry.entry-form>.form-field{
+  grid-column:auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+#entry.entry-form>.form-field-wide,
+#entry.entry-form>.form-field:has(textarea),
+#entry.entry-form>.form-field:has(input[type="file"]),
+#entry.entry-form>.notice,
+#entry.entry-form>.entry-submit{
+  grid-column:1/-1!important;
+}
+#entry.entry-form>.form-field>label{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0 0 3px!important;
+  font-size:11px!important;
+  line-height:1.35!important;
+  overflow-wrap:anywhere;
+}
+#entry.entry-form>.form-field>.field,
+#entry.entry-form>.form-field>input,
+#entry.entry-form>.form-field>select,
+#entry.entry-form>.form-field>textarea{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:8px 9px!important;
+  box-sizing:border-box!important;
+  font-size:14px!important;
+}
+#entry.entry-form>.form-field>textarea{min-height:86px!important}
+#entry.entry-form>.entry-submit{
+  width:100%!important;
+  min-width:0!important;
+  justify-self:stretch!important;
+  min-height:42px!important;
+  margin:2px 0 0!important;
+}
+@media(max-width:359px){
+  #entry.entry-form{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
+  #entry.entry-form>.form-field,
+  #entry.entry-form>.form-field-wide,
+  #entry.entry-form>.form-field:has(textarea),
+  #entry.entry-form>.form-field:has(input[type="file"]){grid-column:1!important}
+}
