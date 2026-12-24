@@ -599,18 +599,17 @@ function editPaidPosOrder(orderId){
 function renderPaidPosOrders(){
  const target=$('#paid-pos-orders');if(!target)return;
  db.orders=db.orders||[];
+ let changed=false;
  // Backfill transaksi kasir yang sudah lunas agar tidak hilang dari daftar kasir.
  (db.sales||[]).filter(s=>!s.refunded).forEach(s=>{
   let order=db.orders.find(o=>o.saleId===s.id);
   if(!order){
    order={id:id(),saleId:s.id,date:s.date,timestamp:s.timestamp,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp};
-   db.orders.push(order);
-  }else{
-   Object.assign(order,{date:s.date,items:(s.items||[]).map(i=>({...i})),total:s.total,source:s.source||order.source||'Kasir',status:'Dibayar',paymentStatus:'Lunas',method:s.method,accountId:s.accountId,paidAt:s.timestamp});
+   db.orders.push(order);changed=true;
   }
  });
  const paid=db.orders.filter(x=>x.paymentStatus==='Lunas'&&x.status!=='Dibatalkan');
- if(paid.length)save();
+ if(changed)save();
  target.innerHTML=paid.length?tbl(['Tanggal','Sumber','Item','Total','Metode','No. transaksi','Aksi'],paid.slice().sort((a,b)=>new Date(b.timestamp||b.date||0)-new Date(a.timestamp||a.date||0)).map(o=>{
   const sale=db.sales.find(s=>s.id===(o.saleId||''));
   const itemText=(o.items||[]).map(i=>esc(i.name)+(i.variantLabel?' <small class="muted">('+esc(i.variantLabel)+')</small>':'')+' × '+Number(i.qty||0)).join('<br>');
