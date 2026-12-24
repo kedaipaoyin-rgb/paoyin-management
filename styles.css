@@ -923,14 +923,14 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
 .cashier-icon-btn,.point-icon-btn,button[aria-label="Edit"],button[aria-label="Hapus"],button[aria-label="Hapus pesanan"],button[aria-label="Hapus Pesanan"]{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:7px!important;border-radius:10px!important;gap:0!important}
 .cashier-icon-btn svg,.point-icon-btn svg,button[aria-label="Edit"] svg,button[aria-label="Hapus"] svg,button[aria-label="Hapus pesanan"] svg,button[aria-label="Hapus Pesanan"] svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 .entry-form>button[type="submit"],.data-form>button[type="submit"]{min-height:40px!important;border-radius:10px!important}
-/* Beranda: kotak fitur persegi, dua kolom di HP, ikon lebih besar. */
-.home-feature-grid,.home-subfeature-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;align-items:stretch!important}
-.home-feature-tile{position:relative!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:9px!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;aspect-ratio:1/1!important;padding:12px 8px!important;border:1px solid rgba(25,25,22,.07)!important;border-radius:14px!important;background:var(--paoyin-yellow)!important;color:var(--paoyin-ink)!important;box-shadow:0 3px 10px rgba(25,25,22,.07)!important;text-align:center!important;white-space:normal!important}
-.home-feature-tile:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(25,25,22,.12)!important}
-.home-feature-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:68px!important;height:68px!important;flex:0 0 68px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--paoyin-ink)!important}
-.home-feature-icon svg{display:block!important;width:62px!important;height:62px!important;max-width:none!important;max-height:none!important;fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important}
-.home-feature-tile strong{display:block!important;max-width:100%!important;font-size:12px!important;line-height:1.2!important;font-weight:800!important;color:var(--paoyin-ink)!important;text-align:center!important;overflow-wrap:anywhere!important}
-.home-feature-chevron{position:absolute!important;right:8px!important;bottom:5px!important;font-size:17px!important;line-height:1!important;color:rgba(25,25,22,.55)!important}
+/* Beranda: ukuran kartu dan ikon mengikuti Ghoustory Control Room */
+.home-feature-grid,.home-subfeature-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;align-items:stretch!important}
+.home-feature-tile{position:relative!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:13px!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;aspect-ratio:1/1!important;padding:clamp(13px,2vw,22px)!important;border:0!important;border-radius:21px!important;background:var(--paoyin-yellow)!important;color:var(--paoyin-ink)!important;box-shadow:0 3px 14px rgba(48,40,30,.07)!important;text-align:center!important;white-space:normal!important}
+.home-feature-tile:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(25,25,22,.10)!important}
+.home-feature-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:50px!important;height:50px!important;flex:0 0 50px!important;margin:0!important;padding:0!important;border:0!important;border-radius:14px!important;background:rgba(25,25,22,.08)!important;box-shadow:none!important;color:var(--paoyin-ink)!important;font-size:1.6rem!important}
+.home-feature-icon svg{display:block!important;width:32px!important;height:32px!important;max-width:none!important;max-height:none!important;fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.home-feature-tile strong{display:block!important;max-width:15ch!important;font-size:13px!important;line-height:1.3!important;font-weight:700!important;color:var(--paoyin-ink)!important;text-align:center!important;overflow-wrap:anywhere!important}
+.home-feature-chevron{display:none!important}
 .home-group-head{margin:0 0 14px!important}
 .home-back{min-height:34px!important;padding:7px 11px!important;border-radius:9px!important;background:#fff4b3!important;color:#191916!important;font-size:11px!important;font-weight:800!important}
 .home-floating-summary{display:flex!important;justify-content:center!important;align-items:flex-start!important;gap:clamp(18px,5vw,54px)!important;padding:22px 8px 18px!important;margin:8px auto 0!important;max-width:850px!important}
@@ -939,21 +939,16 @@ button:focus-visible,.btn:focus-visible{outline:2px solid #8b7600;outline-offset
 .home-floating-icon svg{width:24px!important;height:24px!important}
 .home-floating-label{font-size:11px!important}
 .home-floating-item strong{font-size:12px!important;white-space:nowrap!important}
-@media(max-width:950px){.home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-@media(max-width:680px){
- button:not(.nav):not(.home-feature-tile):not(.mobile-nav-backdrop):not(.mobile-menu-toggle){min-height:35px;padding:7px 9px;font-size:10.5px}
- .btn{min-height:35px!important;padding:7px 9px!important}
- .actions,.export-actions,.announcement-admin-actions,.announcement-form-actions,.studio-actions,.studio-char-align-actions,.barista-order-actions,.member-controls{gap:6px!important}
- .home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;justify-items:stretch!important;gap:10px!important}
- .home-feature-tile{width:100%!important;max-width:148px!important;justify-self:center!important;padding:9px 7px!important;gap:7px!important;border-radius:13px!important}
- .home-feature-icon{width:68px!important;height:68px!important;flex-basis:68px!important}
- .home-feature-icon svg{width:62px!important;height:62px!important}
- .home-feature-tile strong{font-size:11.5px!important}
- .home-feature-chevron{right:7px!important;bottom:4px!important;font-size:15px!important}
+@media(max-width:767px){
+ .home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 11px!important;justify-items:stretch!important}
+ .home-feature-tile{width:100%!important;max-width:none!important;padding:12px 9px!important;gap:10px!important;border-radius:17px!important}
+ .home-feature-icon{width:46px!important;height:46px!important;flex-basis:46px!important;border-radius:15px!important;font-size:1.5rem!important}
+ .home-feature-icon svg{width:30px!important;height:30px!important}
+ .home-feature-tile strong{font-size:12px!important;line-height:1.25!important}
  .home-floating-summary{gap:clamp(12px,4vw,22px)!important;padding-top:18px!important}
  .home-floating-icon{width:38px!important;height:38px!important;border-radius:13px!important}
  .home-floating-icon svg{width:22px!important;height:22px!important}
  .home-floating-label{font-size:10px!important}
  .home-floating-item strong{font-size:10.5px!important}
 }
-@media(max-width:359px){.home-feature-grid,.home-subfeature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.home-feature-tile{max-width:138px!important}}
+@media(max-width:360px){.home-feature-grid,.home-subfeature-grid{gap:8px!important}.home-feature-tile{padding:9px 7px!important}.home-feature-icon{width:42px!important;height:42px!important;flex-basis:42px!important}.home-feature-icon svg{width:28px!important;height:28px!important}.home-feature-tile strong{font-size:11px!important}}
