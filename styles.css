@@ -705,3 +705,133 @@ input[type="checkbox"],input[type="radio"]{vertical-align:middle;accent-color:#c
   #entry.entry-form>.form-field:has(textarea),
   #entry.entry-form>.form-field:has(input[type="file"]){grid-column:1!important}
 }
+
+
+/* PAOYIN mobile form layout — final shared rules */
+@media(max-width:700px){
+  .entry-form,
+  #entry.entry-form{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    align-items:start!important;
+    justify-items:stretch!important;
+    gap:9px 10px!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  .entry-form > .form-field,
+  #entry.entry-form > .form-field{
+    grid-column:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:3px!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .entry-form > .form-field:has(textarea),
+  .entry-form > .form-field:has(input[type=file]),
+  .entry-form > .form-field-wide,
+  .entry-form > .notice,
+  .entry-form > .entry-submit,
+  .entry-form > button,
+  .entry-form > p,
+  .entry-form > h3{
+    grid-column:1/-1!important;
+  }
+  .entry-form > .form-field label,
+  .entry-form > label{
+    display:block!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0 0 2px!important;
+    font-size:11px!important;
+    line-height:1.35!important;
+    overflow-wrap:anywhere!important;
+  }
+  .entry-form .field,
+  .entry-form input:not([type=checkbox]):not([type=radio]),
+  .entry-form select,
+  .entry-form textarea{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    min-height:39px!important;
+    margin:0!important;
+    padding:8px 9px!important;
+    font-size:14px!important;
+  }
+  .entry-form textarea,
+  .entry-form > .form-field:has(textarea){grid-column:1/-1!important}
+  .entry-form textarea{min-height:78px!important}
+  .entry-form > .entry-submit,
+  .entry-form > button[type=submit]{
+    width:100%!important;
+    min-width:0!important;
+    min-height:41px!important;
+    justify-self:stretch!important;
+    margin:2px 0 0!important;
+  }
+  /* Operational settings used to be explicitly forced into one column. */
+  #operational-settings-form section > div[style*="display:grid"],
+  #operational-settings-form .operational-advanced-body > div[style*="display:grid"]{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  #operational-settings-form section > div[style*="display:flex"]{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;
+  }
+  #operational-settings-form section > div,
+  #operational-settings-form .operational-advanced-body > div{
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #operational-settings-form input.field,
+  #operational-settings-form input[type=date]{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #operational-settings-form .btn{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:38px!important;
+    margin:0!important;
+    padding:8px 7px!important;
+    font-size:11px!important;
+  }
+  .announcement-form-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+    min-width:0!important;
+  }
+  .announcement-form-grid > .form-field{min-width:0!important;width:100%!important}
+}
+@media(max-width:359px){
+  .entry-form,#entry.entry-form{grid-template-columns:minmax(0,1fr)!important}
+  .entry-form > .form-field,
+  .entry-form > .form-field-wide,
+  .entry-form > .form-field:has(textarea),
+  .entry-form > .form-field:has(input[type=file]),
+  .entry-form > .entry-submit{grid-column:1!important}
+  #operational-settings-form section > div[style*="display:grid"],
+  #operational-settings-form section > div[style*="display:flex"],
+  #operational-settings-form .operational-advanced-body > div[style*="display:grid"]{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
