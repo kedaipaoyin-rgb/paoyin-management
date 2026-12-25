@@ -1548,7 +1548,7 @@ async function pesanan(){
  const target=document.querySelector('#online-orders-content');
  const {data,error}=await cloud.from('paoyin_online_orders').select('*').order('created_at',{ascending:false}).limit(100);
  if(error){target.innerHTML=note('Gagal memuat pesanan: '+esc(error.message));return}
- let autoRecorded=false;for(const paidOrder of (data||[]).filter(x=>x.payment_status==='Lunas'&&!x.recorded_sale_id)){if(await recordOnlinePaidSale(paidOrder.id,{quiet:true}))autoRecorded=true}if(autoRecorded){pesanan();return}
+ let autoRecorded=false;for(const paidOrder of (data||[]).filter(x=>x.status==='Selesai'&&x.payment_status==='Lunas'&&!x.recorded_sale_id)){if(await recordOnlinePaidSale(paidOrder.id,{quiet:true}))autoRecorded=true}if(autoRecorded){pesanan();return}
  const statuses=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Selesai','Dibatalkan'];
  target.innerHTML=tbl(['Kode / Waktu','Paople','Jenis pesanan','Menu','Total','Pembayaran','Status / Aksi'],(data||[]).map(o=>{
   const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+'</b> × '+Number(i.quantity||0)+(i.variantLabel||Object.keys(i.options||{}).length?' <small class="muted">'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</small>':'')+'</div>').join('');
@@ -1558,7 +1558,7 @@ async function pesanan(){
   const detail=o.fulfillment==='delivery'?'<div class="muted">'+esc(o.delivery_address||'')+'</div>':'';
   const options=statuses.map(st=>'<option value="'+st+'" '+(o.status===st?'selected':'')+'>'+st+'</option>').join('');
   const paymentOptions=['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].map(st=>{const current=o.payment_status||'Belum dibayar';const disabled=(st==='Dikembalikan'&&!['Lunas','Dikembalikan'].includes(current))||(current==='Dikembalikan'&&st!=='Dikembalikan')||(current==='Lunas'&&!['Lunas','Dikembalikan'].includes(st));return '<option value="'+st+'" '+(disabled?'disabled ':'')+(current===st?'selected':'')+'>'+st+'</option>'}).join('');
-  const recordButton=o.recorded_sale_id?'<small class="muted">Tercatat '+esc(o.recorded_sale_id)+'</small>':(o.payment_status==='Lunas'?'<button class="btn dark" onclick="catatPenjualanOnline(\''+o.id+'\')">Coba catat pemasukan</button>':'');
+  const recordButton=o.recorded_sale_id?'<small class="muted">Tercatat '+esc(o.recorded_sale_id)+'</small>':(o.status==='Selesai'&&o.payment_status==='Lunas'?'<button class="btn dark" onclick="catatPenjualanOnline(\''+o.id+'\')">Coba catat pemasukan</button>':'');
   const driverInfo=o.fulfillment==='delivery'?'<div class="muted">'+esc([o.driver_service,o.driver_name,o.driver_vehicle].filter(Boolean).join(' · ')||'Info driver belum diisi')+'</div><button class="btn" type="button" onclick="editOnlineDriverInfo(\''+o.id+'\')">'+(o.driver_name?'Ubah info pengantar':'Isi info pengantar')+'</button>':'';
   const cancelAction=o.cancel_requested_at?'<div class="muted" style="margin-top:8px;color:#9a5b00"><b>Permintaan pembatalan</b><br>'+esc(o.cancel_reason||'Tanpa alasan')+'</div><button class="btn dark" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',true)">Setujui pembatalan</button> <button class="btn" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',false)">Tolak</button>':'';
   const deleteAction=o.status==='Dibatalkan'&&['Belum dibayar','Dikembalikan'].includes(o.payment_status)&&!o.recorded_sale_id?'<button class="btn" type="button" style="margin-top:8px;border-color:#a12d20;color:#a12d20" onclick="deleteCancelledOnlineOrder(\''+o.id+'\')" aria-label="Hapus pesanan" title="Hapus pesanan"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>':'';
@@ -1589,6 +1589,7 @@ async function updateOnlineOrderStatus(orderId,status){
  if(cloudMember?.role==='barista'){const result=await cloud.rpc('paoyin_barista_update_order_status',{p_order_id:orderId,p_status:status});error=result.error}
  else{const result=await cloud.from('paoyin_online_orders').update({status,updated_at:new Date().toISOString()}).eq('id',orderId).eq('status',current);error=result.error}
  if(error){alert('Gagal memperbarui status: '+error.message);return}
+ if(status==='Selesai')await recordOnlinePaidSale(orderId);
  cloudMember?.role==='barista'?barista():pesanan();
 }
 async function reviewOnlineCancellation(orderId,approve){
@@ -1644,7 +1645,8 @@ async function recordOnlinePaidSale(orderId,{quiet=false}={}){
  try{
   const {data:o,error}=await cloud.from('paoyin_online_orders').select('*').eq('id',orderId).single();
   if(error||!o)throw Error('Pesanan tidak ditemukan.');
-  if(o.payment_status!=='Lunas')throw Error('Pesanan belum berstatus Lunas.');
+  if(o.status!=='Selesai')throw Error('Penjualan online hanya dicatat setelah pesanan berstatus Selesai.');
+  if(o.payment_status!=='Lunas')throw Error('Pembayaran pesanan belum Lunas.');
   if(o.recorded_sale_id){
    const linked=db.sales.find(s=>s.id===o.recorded_sale_id||s.onlineOrderId===orderId);
    if(linked)return true;
@@ -1661,13 +1663,13 @@ async function recordOnlinePaidSale(orderId,{quiet=false}={}){
   }
   await syncCloudNow();
   if(cloudDirty)throw Error('Penjualan tersimpan di perangkat, tetapi sinkronisasi cloud belum berhasil. Jangan catat ulang; sistem akan menggunakan transaksi yang sama saat dicoba kembali.');
-  const {data:marked,error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:sale.id,updated_at:new Date().toISOString()}).eq('id',orderId).eq('payment_status','Lunas').is('recorded_sale_id',null).select('id,recorded_sale_id').maybeSingle();
+  const {data:marked,error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:sale.id,updated_at:new Date().toISOString()}).eq('id',orderId).eq('payment_status','Lunas').eq('status','Selesai').is('recorded_sale_id',null).select('id,recorded_sale_id').maybeSingle();
   if(markError)throw Error('Pemasukan sudah tersimpan, tetapi penanda transaksi server gagal: '+markError.message+'. Jangan catat ulang; perlu sinkronisasi penanda.');
   if(!marked){
    const {data:latest,error:latestError}=await cloud.from('paoyin_online_orders').select('recorded_sale_id').eq('id',orderId).single();
    if(latestError||latest?.recorded_sale_id!==sale.id)throw Error('Penanda transaksi berubah di server. Periksa transaksi ini sebelum mencoba lagi agar tidak tercatat ganda.');
   }
-  if(!quiet)alert('Pembayaran '+o.order_code+' sudah dicatat otomatis sebagai penjualan dan pemasukan ke '+(db.accounts.find(a=>a.id===sale.accountId)?.name||'akun penerimaan')+'.');
+  if(!quiet)alert('Pesanan '+o.order_code+' sudah Selesai dan Lunas, lalu dicatat sebagai penjualan dan pemasukan ke '+(db.accounts.find(a=>a.id===sale.accountId)?.name||'akun penerimaan')+'.');
   return true;
  }catch(e){if(!quiet)alert('Pembayaran sudah diperbarui, tetapi pencatatan pemasukan belum selesai: '+e.message);else console.error('Pencatatan otomatis pesanan online gagal:',e);return false}
  finally{onlineSaleLocks.delete(orderId)}
