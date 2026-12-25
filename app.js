@@ -2027,3 +2027,43 @@ if(!window.__paoyinBaristaAutoRefresh){
   if(current==='barista'&&!document.hidden&&cloudReady&&!cloudBusy)barista();
  },15000);
 }
+
+
+// Liquid magnetic interaction untuk kartu beranda: mendukung sentuhan jari dan pointer.
+(()=>{
+ if(window.__paoyinLiquidTilesReady)return;
+ window.__paoyinLiquidTilesReady=true;
+ let activeTile=null,pointerId=null;
+ const reset=()=>{
+  if(!activeTile)return;
+  activeTile.classList.remove('is-liquid-active');
+  activeTile.style.removeProperty('--liquid-x');
+  activeTile.style.removeProperty('--liquid-y');
+  activeTile.style.removeProperty('--liquid-scale');
+  activeTile.style.removeProperty('--liquid-px');
+  activeTile.style.removeProperty('--liquid-py');
+  activeTile=null;pointerId=null;
+ };
+ document.addEventListener('pointerdown',e=>{
+  const tile=e.target.closest('.home-feature-tile');
+  if(!tile||!document.querySelector('#app')?.contains(tile)||e.button>0)return;
+  reset();activeTile=tile;pointerId=e.pointerId;
+  tile.classList.add('is-liquid-active');
+  const r=tile.getBoundingClientRect();
+  tile.style.setProperty('--liquid-px',((e.clientX-r.left)/r.width*100)+'%');
+  tile.style.setProperty('--liquid-py',((e.clientY-r.top)/r.height*100)+'%');
+  tile.style.setProperty('--liquid-scale','1.025');
+ });
+ document.addEventListener('pointermove',e=>{
+  if(!activeTile||e.pointerId!==pointerId)return;
+  const r=activeTile.getBoundingClientRect();
+  const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  activeTile.style.setProperty('--liquid-x',(Math.max(-13,Math.min(13,dx*.13)))+'px');
+  activeTile.style.setProperty('--liquid-y',(Math.max(-13,Math.min(13,dy*.13)))+'px');
+  activeTile.style.setProperty('--liquid-px',((e.clientX-r.left)/r.width*100)+'%');
+  activeTile.style.setProperty('--liquid-py',((e.clientY-r.top)/r.height*100)+'%');
+ });
+ document.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)reset()});
+ document.addEventListener('pointercancel',e=>{if(e.pointerId===pointerId)reset()});
+ window.addEventListener('blur',reset);
+})();
