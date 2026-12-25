@@ -1676,11 +1676,33 @@ async function recordOnlinePaidSale(orderId,{quiet=false}={}){
 }
 async function updateOnlinePaymentStatus(orderId,payment_status){
  if(!['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].includes(payment_status))return;
- if(payment_status==='Dikembalikan'&&!confirm('Tandai pembayaran sebagai Dikembalikan? Jika poin sudah diberikan, PAOYIN akan membalik poin transaksi dan bonus terkait secara otomatis.')){pesanan();return}
- const patch={payment_status,updated_at:new Date().toISOString(),payment_confirmed_at:payment_status==='Lunas'?new Date().toISOString():null};
- const {error}=await cloud.from('paoyin_online_orders').update(patch).eq('id',orderId);
+ if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap. Status pembayaran belum diubah.');
+ const {data:current,error:readError}=await cloud.from('paoyin_online_orders').select('payment_status,status,recorded_sale_id,order_code').eq('id',orderId).single();
+ if(readError||!current)return alert('Data pembayaran terbaru gagal dibaca. Tidak ada perubahan yang disimpan.');
+ if(current.payment_status===payment_status)return;
+ if(payment_status==='Dikembalikan'&&!confirm('Tandai pembayaran sebagai Dikembalikan? Jika pemasukan sudah tercatat, PAOYIN akan mencatat uang refund keluar dari akun penerimaan dan membalik poin transaksi.')){pesanan();return}
+ const sale=(db.sales||[]).find(x=>x.onlineOrderId===orderId||x.id===current.recorded_sale_id);
+ if(payment_status==='Dikembalikan'&&current.recorded_sale_id&&!sale)return alert('Penjualan terkait belum ditemukan di data lokal. Refund tidak diproses agar saldo tidak salah.');
+ const {error}=await cloud.from('paoyin_online_orders').update({payment_status,updated_at:new Date().toISOString(),payment_confirmed_at:payment_status==='Lunas'?new Date().toISOString():null}).eq('id',orderId).eq('payment_status',current.payment_status);
  if(error){alert('Gagal memperbarui pembayaran: '+error.message);return}
- if(payment_status==='Lunas')await recordOnlinePaidSale(orderId);
+ if(payment_status==='Dikembalikan'&&sale&&!sale.refunded){
+  try{
+   const existingRefund=(db.refunds||[]).find(x=>x.saleId===sale.id);
+   if(!existingRefund){
+    const {data:loyaltyResult,error:loyaltyError}=await cloud.rpc('paoyin_refund_cashier_sale_points',{p_sale_id:sale.id});
+    if(loyaltyError)throw Error('Poin belum berhasil disesuaikan: '+loyaltyError.message);
+    const refund={id:id(),saleId:sale.id,date:today(),amount:Number(sale.total)||0,accountId:sale.accountId,reason:'Pesanan website dikembalikan',memo:'Refund otomatis pesanan '+(current.order_code||orderId),loyaltyReversed:!loyaltyResult?.no_loyalty_record,loyaltyPointsReversed:Number(loyaltyResult?.reversed)||0};
+    db.refunds=db.refunds||[];db.refunds.push(refund);
+    db.ledger.push({id:id(),date:refund.date,accountId:refund.accountId,direction:'out',amount:refund.amount,source:'Refund penjualan',reference:refund.id});
+   }
+   sale.refunded=true;sale.refundedAt=new Date().toISOString();save();await syncCloudNow();
+   if(cloudDirty)throw Error('Refund tercatat di perangkat, tetapi sinkronisasi belum selesai. Jangan ubah status pembayaran lagi; periksa sinkronisasi.');
+  }catch(e){
+   await cloud.from('paoyin_online_orders').update({payment_status:current.payment_status,updated_at:new Date().toISOString()}).eq('id',orderId).eq('payment_status','Dikembalikan');
+   alert('Status refund belum tuntas: '+e.message);pesanan();return;
+  }
+ }
+ if(payment_status==='Lunas'&&current.status==='Selesai')await recordOnlinePaidSale(orderId);
  pesanan();
 }
 async function catatPenjualanOnline(orderId){
