@@ -1674,7 +1674,3 @@ footer{color:#99968d!important}
 /* Perbesar identitas Kedai PAOYIN pada header */
 .topbar .eyebrow{font-size:12px!important;font-weight:800!important;letter-spacing:.35px!important}
 @media(max-width:700px){.topbar .eyebrow{font-size:11px!important;letter-spacing:.3px!important}}
-
-/* Paoyin homepage combined Promo & Loyalty tile: mirror both sidebar icons. */
-.home-feature-icon-pair{gap:2px!important}
-.home-feature-icon-pair svg{width:23px!important;height:23px!important;flex:0 0 23px!important}
