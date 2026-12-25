@@ -567,7 +567,8 @@ async function loadHppData(){
  if(error)throw Error('Data HPP tidak dapat dimuat: '+error.message);
  (data||[]).forEach(x=>hppMap.set(x.product_id,Number(x.hpp)||0));
 }
-function pengaturanhpp(){
+async function pengaturanhpp(){
+ await loadHppData();
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML=note('Akses hanya untuk Owner dan Manager.');return}
  app.innerHTML=note('Isi HPP manual per porsi di halaman ini. Nilai HPP tersimpan terpisah dan tidak dikirim ke akun Kasir/Barista maupun website pelanggan.')+'<section class="panel"><h2>HPP per menu</h2><p class="muted">HPP tidak ditampilkan di Produk & Menu. Perbarui nilai jika biaya per porsi berubah.</p>'+tbl(['Menu','Harga jual','HPP per porsi','Aksi'],db.products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td><input class="field" type="number" min="0" step="1" id="hpp-value-'+esc(p.id)+'" value="'+(Number(hppMap.get(p.id))||0)+'" style="max-width:150px"></td><td><button class="btn dark" type="button" onclick="saveHpp(\''+esc(p.id)+'\')">Simpan</button></td></tr>'))+'</section>';
 }
@@ -878,7 +879,8 @@ function printMonthlyReport(month){
  w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:14px Arial,sans-serif;color:#191916;padding:28px}h1{font-size:22px}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}td:last-child{text-align:right}.note{margin-top:24px;color:#555;font-size:12px}@media print{button{display:none}}</style><h1>'+esc(title)+'</h1><p>Periode '+esc(d.from)+' s/d '+esc(d.to)+'</p><table><tbody>'+rows.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+esc(typeof x[1]==='number'&&['Jumlah transaksi','Cup terjual'].includes(x[0])?x[1].toLocaleString('id-ID'):money(x[1]))+'</td></tr>').join('')+'</tbody></table><p class="note">Laporan internal PAOYIN. Penjualan hanya menghitung transaksi yang memenuhi status selesai dan tidak dibatalkan/direfund. Penggantian uang pribadi tidak dihitung sebagai pengeluaran kedua.</p><script>window.onload=()=>window.print()<\/script></html>');
  w.document.close();
 }
-function laporan(){
+async function laporan(){
+ await loadHppData();
  ensureMonthlyReports();
  const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
  const inRange=x=>x.date>=from&&x.date<=to;
@@ -1875,7 +1877,7 @@ function setProfileAvatar(user){
  }
 }
 function setSyncStatus(message){syncStatus=message;const el=$('#sync-status'),pill=$('#sync-status-pill');if(el)el.textContent=message;if(pill)pill.textContent=message}
-function cloudPayload(){const p=JSON.parse(JSON.stringify(db));delete p.settings;(p.products||[]).forEach(x=>delete x.hpp);(p.sales||[]).forEach(s=>{delete s.cogs;(s.items||[]).forEach(i=>delete i.hppEach)});return p}
+function cloudPayload(){const p=JSON.parse(JSON.stringify(db));delete p.settings;delete p.monthlyReports;(p.products||[]).forEach(x=>delete x.hpp);(p.sales||[]).forEach(s=>{delete s.cogs;(s.items||[]).forEach(i=>delete i.hppEach)});return p}
 function applyCloudPayload(payload){
  if(!payload||typeof payload!=='object')throw Error('Data cloud tidak valid.');
  const fresh=empty();
