@@ -1908,7 +1908,7 @@ async function bootstrapCloudState(sessionUser){
  }
  if(!row.owner_id)throw Error('Data utama PAOYIN belum memiliki pemilik yang valid.');
  const localHasData=Object.keys(local).some(k=>Array.isArray(local[k])&&local[k].length>(k==='people'?1:k==='accounts'?2:0));
- if(localHasData&&JSON.stringify(local)!==JSON.stringify(row.payload))localStorage.setItem(KEY+'_before_cloud_restore',JSON.stringify({savedAt:new Date().toISOString(),data:db}));
+ if(localHasData&&JSON.stringify(local)!==JSON.stringify(row.payload))localStorage.setItem(KEY+'_before_cloud_restore',JSON.stringify({savedAt:new Date().toISOString(),data:local}));
  applyCloudPayload(row.payload);await loadHppData();cloudVersion=Number(row.version)||1;cloudDirty=false;cloudReady=true;
  page(canOpenPage(current)?current:(rolePages()[0]||'dashboard'));setSyncStatus('Tersinkron · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
  subscribeCloud();startCloudPolling();
