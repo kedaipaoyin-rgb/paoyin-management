@@ -1618,3 +1618,10 @@ footer{color:#99968d!important}
 
 /* Geser kapsul tombol mengambang sedikit ke atas, sebesar 5% tinggi elemennya */
 .home-floating-summary{transform:translateY(-5%)!important}
+
+
+/* Floating finance button: posisi tetap 5% dari tepi bawah viewport */
+.home-floating-summary{
+  bottom:5vh!important;
+  transform:none!important;
+}
