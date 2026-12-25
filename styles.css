@@ -1614,3 +1614,7 @@ footer{color:#99968d!important}
   justify-self:center!important;
   aspect-ratio:1/1!important;
 }
+
+
+/* Geser kapsul tombol mengambang sedikit ke atas, sebesar 5% tinggi elemennya */
+.home-floating-summary{transform:translateY(-5%)!important}
