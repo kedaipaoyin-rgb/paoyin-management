@@ -1621,30 +1621,67 @@ async function editOnlineDriverInfo(orderId){
  if(saveError)return alert('Gagal menyimpan info driver: '+saveError.message);
  pesanan();
 }
+const onlineSaleLocks=new Set();
+function onlineReceivingAccount(paymentMethod){
+ const method=String(paymentMethod||'QRIS').toLowerCase();
+ const accounts=db.accounts||[];
+ let matches=accounts.filter(a=>{
+  const type=String(a.type||'').toLowerCase(),name=String(a.name||'').toLowerCase();
+  if(method.includes('qris'))return type==='qris'||name.includes('qris');
+  if(method.includes('tunai')||method.includes('cash'))return type==='kas'||name.includes('kas');
+  if(method.includes('transfer')||method.includes('bank'))return type==='bank'||name.includes('rekening')||name.includes('bank');
+  if(method.includes('ewallet')||method.includes('e-wallet'))return type.includes('wallet')||name.includes('wallet');
+  return false;
+ });
+ if(matches.length===1)return matches[0];
+ if(!matches.length&&accounts.length===1)return accounts[0];
+ return null;
+}
+async function recordOnlinePaidSale(orderId,{quiet=false}={}){
+ if(onlineSaleLocks.has(orderId))return false;
+ onlineSaleLocks.add(orderId);
+ try{
+  const {data:o,error}=await cloud.from('paoyin_online_orders').select('*').eq('id',orderId).single();
+  if(error||!o)throw Error('Pesanan tidak ditemukan.');
+  if(o.payment_status!=='Lunas')throw Error('Pesanan belum berstatus Lunas.');
+  if(o.recorded_sale_id){
+   const linked=db.sales.find(s=>s.id===o.recorded_sale_id||s.onlineOrderId===orderId);
+   if(linked)return true;
+   throw Error('Pesanan sudah ditandai tercatat di server, tetapi data penjualannya belum ditemukan. Perlu pemeriksaan agar tidak terjadi transaksi ganda.');
+  }
+  let sale=db.sales.find(x=>x.onlineOrderId===orderId);
+  if(!sale){
+   const account=onlineReceivingAccount(o.payment_method);
+   if(!account)throw Error('Akun penerimaan untuk metode '+(o.payment_method||'QRIS')+' belum ditemukan atau tidak unik. Periksa menu Kas & Rekening; pembayaran tetap Lunas dan bisa dicatat ulang setelah akun sesuai tersedia.');
+   sale={id:id(),onlineOrderId:orderId,orderCode:o.order_code,date:new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),timestamp:o.created_at,items:(o.items||[]).map(i=>({id:i.product_id,name:i.name,price:Number(i.price)||0,qty:Number(i.quantity)||0})),total:Number(o.total)||0,cogs:0,method:o.payment_method||'QRIS',accountId:account.id,source:'Website',customerName:o.customer_name||''};
+   db.sales.push(sale);
+   db.ledger.push({id:id(),date:today(),accountId:account.id,direction:'in',amount:sale.total,source:'Penjualan online '+o.order_code,reference:sale.id});
+   save();
+  }
+  await syncCloudNow();
+  if(cloudDirty)throw Error('Penjualan tersimpan di perangkat, tetapi sinkronisasi cloud belum berhasil. Jangan catat ulang; sistem akan menggunakan transaksi yang sama saat dicoba kembali.');
+  const {data:marked,error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:sale.id,updated_at:new Date().toISOString()}).eq('id',orderId).eq('payment_status','Lunas').is('recorded_sale_id',null).select('id,recorded_sale_id').maybeSingle();
+  if(markError)throw Error('Pemasukan sudah tersimpan, tetapi penanda transaksi server gagal: '+markError.message+'. Jangan catat ulang; perlu sinkronisasi penanda.');
+  if(!marked){
+   const {data:latest,error:latestError}=await cloud.from('paoyin_online_orders').select('recorded_sale_id').eq('id',orderId).single();
+   if(latestError||latest?.recorded_sale_id!==sale.id)throw Error('Penanda transaksi berubah di server. Periksa transaksi ini sebelum mencoba lagi agar tidak tercatat ganda.');
+  }
+  if(!quiet)alert('Pembayaran '+o.order_code+' sudah dicatat otomatis sebagai penjualan dan pemasukan ke '+(db.accounts.find(a=>a.id===sale.accountId)?.name||'akun penerimaan')+'.');
+  return true;
+ }catch(e){if(!quiet)alert('Pembayaran sudah diperbarui, tetapi pencatatan pemasukan belum selesai: '+e.message);else console.error('Pencatatan otomatis pesanan online gagal:',e);return false}
+ finally{onlineSaleLocks.delete(orderId)}
+}
 async function updateOnlinePaymentStatus(orderId,payment_status){
  if(!['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].includes(payment_status))return;
  if(payment_status==='Dikembalikan'&&!confirm('Tandai pembayaran sebagai Dikembalikan? Jika poin sudah diberikan, PAOYIN akan membalik poin transaksi dan bonus terkait secara otomatis.')){pesanan();return}
  const patch={payment_status,updated_at:new Date().toISOString(),payment_confirmed_at:payment_status==='Lunas'?new Date().toISOString():null};
  const {error}=await cloud.from('paoyin_online_orders').update(patch).eq('id',orderId);
- if(error){alert('Gagal memperbarui pembayaran: '+error.message);return}pesanan();
+ if(error){alert('Gagal memperbarui pembayaran: '+error.message);return}
+ if(payment_status==='Lunas')await recordOnlinePaidSale(orderId);
+ pesanan();
 }
 async function catatPenjualanOnline(orderId){
- const {data:o,error}=await cloud.from('paoyin_online_orders').select('*').eq('id',orderId).single();
- if(error||!o)return alert('Pesanan tidak ditemukan.');
- if(o.status!=='Selesai'||o.payment_status!=='Lunas')return alert('Selesaikan pesanan dan verifikasi pembayaran terlebih dahulu.');
- if(o.recorded_sale_id)return alert('Pesanan ini sudah tercatat sebagai penjualan.');
- const existingSale=db.sales.find(x=>x.onlineOrderId===orderId);
- if(existingSale){await syncCloudNow();if(cloudDirty)return alert('Penjualan sudah ada di data lokal tetapi belum tersinkron. Periksa status sinkronisasi.');const {error:markError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:existingSale.id}).eq('id',orderId);if(markError)return alert('Penjualan sudah ada di data lokal. Gagal memperbarui penanda server: '+markError.message);return pesanan()}
- if(!db.accounts.length)return alert('Buat akun kas/rekening penerimaan terlebih dahulu.');
- const choices=db.accounts.map((a,i)=>(i+1)+'. '+a.name).join('\n');
- const chosen=Number(prompt('Pilih akun penerimaan:\n'+choices,'1'));
- const account=db.accounts[chosen-1];if(!account)return;
- const sale={id:id(),onlineOrderId:orderId,orderCode:o.order_code,date:new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),timestamp:o.created_at,items:(o.items||[]).map(i=>({id:i.product_id,name:i.name,price:Number(i.price)||0,qty:Number(i.quantity)||0})),total:Number(o.total)||0,cogs:0,method:o.payment_method||'Transfer bank',accountId:account.id};
- db.sales.push(sale);db.ledger.push({id:id(),date:today(),accountId:account.id,direction:'in',amount:sale.total,source:'Penjualan online '+o.order_code,reference:sale.id});
- save();await syncCloudNow();if(cloudDirty)return alert('Data penjualan belum berhasil tersinkron. Periksa status sinkronisasi sebelum mencoba lagi.');
- const {error:updateError}=await cloud.from('paoyin_online_orders').update({recorded_sale_id:sale.id,updated_at:new Date().toISOString()}).eq('id',orderId).is('recorded_sale_id',null);
- if(updateError){alert('Penjualan tersimpan lokal/cloud. Namun penanda pesanan belum tersimpan di server: '+updateError.message+'. Jangan catat ulang sebelum dicek.');return}
- alert('Pesanan '+o.order_code+' sudah dicatat sebagai penjualan dan pemasukan. Stok tidak dipotong karena resep belum diaktifkan.');pesanan();
+ return recordOnlinePaidSale(orderId);
 }
 function barista(){
  app.innerHTML=note('Layar kerja barista. Perbarui status saat minuman mulai dibuat dan saat siap diserahkan.')+'<div class="section-head"><h2>Antrean minuman</h2><button class="btn" onclick="barista()">Muat ulang</button></div><div id="barista-queue">Memuat antrean…</div>';
