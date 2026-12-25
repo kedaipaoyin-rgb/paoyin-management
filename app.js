@@ -2029,41 +2029,43 @@ if(!window.__paoyinBaristaAutoRefresh){
 }
 
 
-// Liquid magnetic interaction untuk kartu beranda: mendukung sentuhan jari dan pointer.
+// Liquid Magnetic untuk kartu beranda: deformasi sudut elastis + pantulan cahaya yang mengikuti sentuhan.
 (()=>{
  if(window.__paoyinLiquidTilesReady)return;
  window.__paoyinLiquidTilesReady=true;
  let activeTile=null,pointerId=null;
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const reset=()=>{
   if(!activeTile)return;
   activeTile.classList.remove('is-liquid-active');
-  activeTile.style.removeProperty('--liquid-x');
-  activeTile.style.removeProperty('--liquid-y');
-  activeTile.style.removeProperty('--liquid-scale');
-  activeTile.style.removeProperty('--liquid-px');
-  activeTile.style.removeProperty('--liquid-py');
+  ['--liquid-radius','--liquid-xp','--liquid-yp'].forEach(v=>activeTile.style.removeProperty(v));
   activeTile=null;pointerId=null;
+ };
+ const update=(tile,x,y)=>{
+  const r=tile.getBoundingClientRect();
+  const px=clamp((x-r.left)/r.width,0,1),py=clamp((y-r.top)/r.height,0,1);
+  const corners=[[0,0],[1,0],[1,1],[0,1]];
+  const radii=corners.map(([cx,cy])=>{
+   const d=Math.hypot((px-cx)*.85,(py-cy)*.85);
+   const influence=Math.exp(-d*3.2);
+   return Math.round(clamp(21-12*influence+5*(1-influence),9,27));
+  });
+  tile.style.setProperty('--liquid-radius',radii.map(v=>v+'px').join(' '));
+  tile.style.setProperty('--liquid-xp',(px*100)+'%');
+  tile.style.setProperty('--liquid-yp',(py*100)+'%');
  };
  document.addEventListener('pointerdown',e=>{
   const tile=e.target.closest('.home-feature-tile');
   if(!tile||!document.querySelector('#app')?.contains(tile)||e.button>0)return;
   reset();activeTile=tile;pointerId=e.pointerId;
   tile.classList.add('is-liquid-active');
-  const r=tile.getBoundingClientRect();
-  tile.style.setProperty('--liquid-px',((e.clientX-r.left)/r.width*100)+'%');
-  tile.style.setProperty('--liquid-py',((e.clientY-r.top)/r.height*100)+'%');
-  tile.style.setProperty('--liquid-scale','1.025');
+  update(tile,e.clientX,e.clientY);
  });
  document.addEventListener('pointermove',e=>{
   if(!activeTile||e.pointerId!==pointerId)return;
-  const r=activeTile.getBoundingClientRect();
-  const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-  activeTile.style.setProperty('--liquid-x',(Math.max(-13,Math.min(13,dx*.13)))+'px');
-  activeTile.style.setProperty('--liquid-y',(Math.max(-13,Math.min(13,dy*.13)))+'px');
-  activeTile.style.setProperty('--liquid-px',((e.clientX-r.left)/r.width*100)+'%');
-  activeTile.style.setProperty('--liquid-py',((e.clientY-r.top)/r.height*100)+'%');
+  update(activeTile,e.clientX,e.clientY);
  });
  document.addEventListener('pointerup',e=>{if(e.pointerId===pointerId)reset()});
  document.addEventListener('pointercancel',e=>{if(e.pointerId===pointerId)reset()});
  window.addEventListener('blur',reset);
-})();
+})();;
