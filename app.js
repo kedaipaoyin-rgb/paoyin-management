@@ -1,5 +1,5 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const empty=()=>({announcements:[],products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],expenseDues:[],orders:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],audit:[],settings:{apiUrl:'',apiKey:''},payment:{bankName:'',accountName:'',accountNumber:'',whatsapp:'',instructions:'Transfer sesuai total pesanan, lalu konfirmasi ke WhatsApp PAOYIN.'}});
+const empty=()=>({announcements:[],products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],expenseDues:[],orders:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],refunds:[],shifts:[],monthlyReports:[],audit:[],settings:{apiUrl:'',apiKey:''},payment:{bankName:'',accountName:'',accountNumber:'',whatsapp:'',instructions:'Transfer sesuai total pesanan, lalu konfirmasi ke WhatsApp PAOYIN.'}});
 let savedDbRaw=null;try{savedDbRaw=localStorage.getItem(KEY)}catch(storageReadError){console.error('Gagal membaca penyimpanan lokal PAOYIN:',storageReadError)}let db;try{db=JSON.parse(savedDbRaw)||empty()}catch(parseError){db=empty();if(savedDbRaw){try{localStorage.setItem(KEY+'_corrupt_backup',savedDbRaw)}catch(backupError){console.error('Cadangan data lokal gagal dibuat:',backupError)}}}const defaultDb=empty();const invalidCollections=Object.keys(defaultDb).filter(k=>Array.isArray(defaultDb[k])&&!Array.isArray(db[k]));if(invalidCollections.length){try{localStorage.setItem(KEY+'_before_repair',JSON.stringify({savedAt:new Date().toISOString(),invalidCollections,data:db}))}catch{}}for(const k in defaultDb){if(db[k]===undefined||(Array.isArray(defaultDb[k])&&!Array.isArray(db[k])))db[k]=defaultDb[k]}if(!db.settings||typeof db.settings!=='object'||Array.isArray(db.settings))db.settings=defaultDb.settings;if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard',editingUnpaidOrderId=null;
 let appReady=false,syncTimer=null,cloudBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
 const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv';
@@ -796,26 +796,111 @@ function resep(){
  });
  app.innerHTML+='<h2>Komposisi resep</h2>'+tbl(['Menu','Bahan baku','Kebutuhan per porsi','Aksi'],db.recipes.map(x=>'<tr><td>'+esc(x.productName)+'</td><td>'+esc(x.ingredientName)+'</td><td>'+x.qty+' '+esc(x.unit)+rowActions('resep',x.id)+'</tr>'));
 }
+function monthBounds(month){
+ const [year,number]=month.split('-').map(Number);
+ const last=new Date(Date.UTC(year,number,0)).getUTCDate();
+ return {from:month+'-01',to:month+'-'+String(last).padStart(2,'0')};
+}
+function buildMonthlyReport(month){
+ const {from,to}=monthBounds(month),inRange=x=>String(x.date||'')>=from&&String(x.date||'')<=to;
+ const sales=(db.sales||[]).filter(x=>inRange(x)&&isCountableSale(x));
+ const expenses=(db.expenses||[]).filter(inRange);
+ const refunds=(db.refunds||[]).filter(inRange);
+ const saleTotal=sales.reduce((a,x)=>a+(+x.total||0),0);
+ const cogs=sales.reduce((a,x)=>a+(+x.cogs||0),0);
+ const expenseTotal=expenses.reduce((a,x)=>a+(+x.amount||0),0);
+ const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji'));
+ const salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
+ const personalRows=expenses.filter(x=>x.fundType==='personal_due');
+ const personalPaid=personalRows.reduce((a,x)=>a+(+x.amount||0),0);
+ const businessPaid=expenses.filter(x=>x.fundType==='business').reduce((a,x)=>a+(+x.amount||0),0);
+ const ownerCapitalPaid=expenses.filter(x=>x.fundType==='capital').reduce((a,x)=>a+(+x.amount||0),0);
+ const cups=sales.reduce((a,x)=>a+(x.items||[]).reduce((n,i)=>n+(+i.qty||0),0),0);
+ const ledger=(db.ledger||[]).filter(inRange);
+ const cashIn=ledger.filter(x=>x.direction==='in').reduce((a,x)=>a+(+x.amount||0),0);
+ const cashOut=ledger.filter(x=>x.direction==='out').reduce((a,x)=>a+(+x.amount||0),0);
+ const personalIds=new Set(personalRows.map(x=>x.id));
+ const personalDue=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&personalIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
+ const salaryIds=new Set(salaryRows.map(x=>x.id));
+ const salaryBusinessDue=(db.expenseDues||[]).filter(x=>salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
+ const salaryPersonalDue=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
+ const refunded=refunds.reduce((a,x)=>a+(+x.amount||0),0);
+ return {month,from,to,sales:sales.length,cups,saleTotal,cogs,expenseTotal,salary,personalPaid,businessPaid,ownerCapitalPaid,personalDue,salaryDue:salaryBusinessDue+salaryPersonalDue,refunds:refunded,cashIn,cashOut,gross:saleTotal-cogs,net:saleTotal-cogs-expenseTotal};
+}
+function ensureMonthlyReports(){
+ db.monthlyReports=Array.isArray(db.monthlyReports)?db.monthlyReports:[];
+ const currentMonth=today().slice(0,7),lastMonth=new Date(Date.UTC(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))-1,1));
+ lastMonth.setUTCMonth(lastMonth.getUTCMonth()-1);
+ const endMonth=lastMonth.toISOString().slice(0,7);
+ const dates=[...(db.sales||[]),...(db.expenses||[]),...(db.ledger||[]),...(db.refunds||[])].map(x=>String(x.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)&&x<=endMonth).sort();
+ if(!dates.length)return;
+ const first=dates[0],cursor=new Date(Date.UTC(Number(first.slice(0,4)),Number(first.slice(5,7))-1,1));
+ let changed=false;
+ while(cursor.toISOString().slice(0,7)<=endMonth){
+  const month=cursor.toISOString().slice(0,7),report=buildMonthlyReport(month);
+  const existing=db.monthlyReports.find(x=>x.month===month);
+  if(!existing||JSON.stringify(existing.data)!==JSON.stringify(report)){
+   if(existing){existing.data=report;existing.updatedAt=new Date().toISOString()}
+   else db.monthlyReports.push({id:id(),month,data:report,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+   changed=true;
+  }
+  cursor.setUTCMonth(cursor.getUTCMonth()+1);
+ }
+ if(changed){db.monthlyReports.sort((a,b)=>b.month.localeCompare(a.month));save()}
+}
+function monthlyReportRows(month){
+ const {from,to}=monthBounds(month),inRange=x=>String(x.date||'')>=from&&String(x.date||'')<=to,rows=[];
+ (db.sales||[]).filter(x=>inRange(x)&&isCountableSale(x)).forEach(x=>rows.push({Jenis:'Penjualan',Tanggal:x.date,Keterangan:x.orderCode||x.id,Nominal:+x.total||0,Status:'Selesai'}));
+ (db.expenses||[]).filter(inRange).forEach(x=>rows.push({Jenis:'Pengeluaran',Tanggal:x.date,Keterangan:(x.category||'')+' · '+(x.memo||'')+' · dibayar oleh '+(x.payerName||'-'),Nominal:+x.amount||0,Sumber:x.fundType==='personal_due'?'Uang pribadi — perlu diganti':x.fundType==='capital'?'Pemilik menanggung sebagai modal':'Kas/rekening usaha'}));
+ (db.refunds||[]).filter(inRange).forEach(x=>rows.push({Jenis:'Refund',Tanggal:x.date,Keterangan:x.saleId||x.id,Nominal:+x.amount||0,Status:'Dikembalikan'}));
+ return rows;
+}
+function downloadMonthlyReport(month){
+ const data=buildMonthlyReport(month);
+ const summary=[{Jenis:'Ringkasan',Periode:month,Transaksi:data.sales,CupTerjual:data.cups,Penjualan:data.saleTotal,HPP:data.cogs,Pengeluaran:data.expenseTotal,GajiBarista:data.salary,DibayarUangPribadi:data.personalPaid,UtangPenggantianBelumLunas:data.personalDue,GajiBelumDibayar:data.salaryDue,Refund:data.refunds,LabaKotor:data.gross,LabaRugiSementara:data.net,KasMasuk:data.cashIn,KasKeluar:data.cashOut}];
+ const details=monthlyReportRows(month).map(x=>({Jenis:x.Jenis,Tanggal:x.Tanggal,Keterangan:x.Keterangan,Nominal:x.Nominal,Sumber:x.Sumber||'',Status:x.Status||''}));
+ downloadRowsCSV([...summary,...details],'PAOYIN-Rekap-'+month+'.csv');
+}
+function printMonthlyReport(month){
+ const d=buildMonthlyReport(month),title='Rekap Bulanan PAOYIN · '+month;
+ const rows=[['Penjualan',d.saleTotal],['Jumlah transaksi',d.sales],['Cup terjual',d.cups],['HPP',d.cogs],['Laba kotor',d.gross],['Pengeluaran keseluruhan',d.expenseTotal],['Gaji barista',d.salary],['Dibayar dari uang pribadi',d.personalPaid],['Utang penggantian pribadi belum lunas',d.personalDue],['Gaji belum dibayar',d.salaryDue],['Refund tercatat',d.refunds],['Laba/rugi sementara',d.net],['Kas masuk',d.cashIn],['Kas keluar',d.cashOut]];
+ const w=window.open('','_blank');if(!w)return alert('Jendela cetak diblokir browser. Izinkan pop-up untuk mencetak laporan.');
+ w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:14px Arial,sans-serif;color:#191916;padding:28px}h1{font-size:22px}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}td:last-child{text-align:right}.note{margin-top:24px;color:#555;font-size:12px}@media print{button{display:none}}</style><h1>'+esc(title)+'</h1><p>Periode '+esc(d.from)+' s/d '+esc(d.to)+'</p><table><tbody>'+rows.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+esc(typeof x[1]==='number'&&['Jumlah transaksi','Cup terjual'].includes(x[0])?x[1].toLocaleString('id-ID'):money(x[1]))+'</td></tr>').join('')+'</tbody></table><p class="note">Laporan internal PAOYIN. Penjualan hanya menghitung transaksi yang memenuhi status selesai dan tidak dibatalkan/direfund. Penggantian uang pribadi tidak dihitung sebagai pengeluaran kedua.</p><script>window.onload=()=>window.print()<\/script></html>');
+ w.document.close();
+}
 function laporan(){
+ ensureMonthlyReports();
  const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
  const inRange=x=>x.date>=from&&x.date<=to;
- const sales=db.sales.filter(x=>inRange(x)&&isCountableSale(x)),expenses=db.expenses.filter(inRange),ledger=db.ledger.filter(inRange);
+ const sales=db.sales.filter(x=>inRange(x)&&isCountableSale(x)),expenses=db.expenses.filter(inRange),ledger=db.ledger.filter(inRange),refunds=(db.refunds||[]).filter(inRange);
  const sale=sales.reduce((a,x)=>a+(+x.total||0),0),cogs=sales.reduce((a,x)=>a+(+x.cogs||0),0),exp=expenses.reduce((a,x)=>a+(+x.amount||0),0),gross=sale-cogs,net=gross-exp;
+ const cups=sales.reduce((a,x)=>a+(x.items||[]).reduce((n,i)=>n+(+i.qty||0),0),0);
+ const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji')),salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
+ const personalRows=expenses.filter(x=>x.fundType==='personal_due'),personalPaid=personalRows.reduce((a,x)=>a+(+x.amount||0),0);
+ const personalIds=new Set(personalRows.map(x=>x.id)),salaryIds=new Set(salaryRows.map(x=>x.id));
+ const personalDue=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&personalIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
+ const salaryDue=(db.expenseDues||[]).filter(x=>salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0)+(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
  const due=db.funding.filter(x=>x.type==='Utang penggantian').reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0),supplierDue=db.payables.reduce((a,x)=>a+(+x.remaining||0),0),expenseDue=(db.expenseDues||[]).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
  const loan=db.funding.filter(x=>x.type==='Pinjaman').reduce((a,x)=>a+(+x.amount||0),0);
- const cash=currentCashBalance();
- const inventory=db.ingredients.reduce((a,it)=>a+(+it.qty||0)*averageUnitCost(it.id),0);
- const cashIn=ledger.filter(x=>x.direction==='in').reduce((a,x)=>a+(+x.amount||0),0),cashOut=ledger.filter(x=>x.direction==='out').reduce((a,x)=>a+(+x.amount||0),0);
- const buttons=['sales','expenses','expenseDues','orders','purchases','movements','ledger','funding','payables','settlements','refunds','shifts','cashClosings','products','ingredients','recipes','people','accounts'].map(k=>'<button class="btn" onclick="exportCSV(\''+k+'\')">'+({sales:'Penjualan',expenses:'Pengeluaran',expenseDues:'Tanggungan pengeluaran',orders:'Pesanan kasir',purchases:'Pembelian stok',movements:'Pergerakan stok',ledger:'Kas & rekening',funding:'Sumber dana',payables:'Utang supplier',settlements:'Pembayaran utang',refunds:'Refund',shifts:'Shift',cashClosings:'Tutup kas',products:'Produk',ingredients:'Bahan baku',recipes:'Resep',people:'Orang & supplier',accounts:'Akun'}[k])+'</button>').join('');
- app.innerHTML=note('Pilih rentang tanggal untuk melihat penjualan, HPP, pengeluaran, dan arus kas pada periode tersebut. Posisi kas, stok, dan kewajiban menunjukkan saldo saat ini. Laporan ini untuk pemantauan internal, bukan laporan akuntansi/pajak final.')+
+ const cash=currentCashBalance(),inventory=db.ingredients.reduce((a,it)=>a+(+it.qty||0)*averageUnitCost(it.id),0);
+ const cashIn=ledger.filter(x=>x.direction==='in').reduce((a,x)=>a+(+x.amount||0),0),cashOut=ledger.filter(x=>x.direction==='out').reduce((a,x)=>a+(+x.amount||0),0),refundTotal=refunds.reduce((a,x)=>a+(+x.amount||0),0);
+ const monthOptions=db.monthlyReports.map(x=>'<option value="'+esc(x.month)+'">'+esc(x.month)+'</option>').join('');
+ const archiveRows=db.monthlyReports.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(x=>{const d=x.data||buildMonthlyReport(x.month);return '<tr><td>'+esc(x.month)+'</td><td>'+money(d.saleTotal)+'</td><td>'+money(d.expenseTotal)+'</td><td>'+money(d.salary)+'</td><td>'+money(d.net)+'</td><td class="actions"><button class="btn" onclick="openMonthlyReport(\\''+x.month+'\\')">Lihat</button> <button class="btn" onclick="downloadMonthlyReport(\\''+x.month+'\\')">CSV</button> <button class="btn" onclick="printMonthlyReport(\\''+x.month+'\\')">PDF</button></td></tr>'});
+ const buttons=['sales','expenses','expenseDues','orders','purchases','movements','ledger','funding','payables','settlements','refunds','shifts','cashClosings','products','ingredients','recipes','people','accounts'].map(k=>'<button class="btn" onclick="exportCSV(\\''+k+'\\')">'+({sales:'Penjualan',expenses:'Pengeluaran',expenseDues:'Tanggungan pengeluaran',orders:'Pesanan kasir',purchases:'Pembelian stok',movements:'Pergerakan stok',ledger:'Kas & rekening',funding:'Sumber dana',payables:'Utang supplier',settlements:'Pembayaran utang',refunds:'Refund',shifts:'Shift',cashClosings:'Tutup kas',products:'Produk',ingredients:'Bahan baku',recipes:'Resep',people:'Orang & supplier',accounts:'Akun'}[k])+'</button>').join('');
+ app.innerHTML=note('Rekap bulanan disimpan otomatis saat PAOYIN dibuka setelah bulan berakhir. Pengeluaran uang pribadi dan gaji tetap masuk sebagai biaya; pembayaran penggantian tidak dihitung dua kali. Laporan ini untuk pemantauan internal, bukan laporan akuntansi/pajak final.')+
+ '<div class="panel"><h2>Riwayat rekap bulanan</h2><p class="muted">Bulan yang sudah berakhir akan diarsipkan otomatis ketika aplikasi dibuka dan tersinkron.</p>'+tbl(['Bulan','Penjualan','Pengeluaran','Gaji','Laba/rugi sementara','Aksi'],archiveRows)+'<div class="filter-row"><label>Pilih bulan untuk diunduh<select class="field" id="monthly-report-month">'+monthOptions+'</select></label><button class="btn dark" onclick="downloadSelectedMonthlyReport()">Unduh CSV</button><button class="btn" onclick="printSelectedMonthlyReport()">Cetak / PDF</button></div></div>'+
  '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Bulan ini</button></div></div>'+
- '<h2>Laba rugi sederhana · '+from+' s/d '+to+'</h2><div class="grid">'+[['Penjualan',money(sale)],['HPP bahan terjual',money(cogs)],['Laba kotor',money(gross)],['Pengeluaran operasional',money(exp)],['Laba/rugi sementara',money(net)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<h2>Arus kas pada periode</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Saldo seluruh akun saat ini',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>Laba rugi sederhana · '+from+' s/d '+to+'</h2><div class="grid">'+[['Penjualan',money(sale)],['Transaksi selesai',sales.length],['Cup terjual',cups],['HPP bahan terjual',money(cogs)],['Laba kotor',money(gross)],['Pengeluaran operasional',money(exp)],['Termasuk gaji barista',money(salary)],['Dibayar dari uang pribadi',money(personalPaid)],['Penggantian pribadi belum lunas',money(personalDue)],['Gaji belum dibayar',money(salaryDue)],['Laba/rugi sementara',money(net)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+(typeof x[1]==='number'?x[1].toLocaleString('id-ID'):x[1])+'</div></div>').join('')+'</div>'+
+ '<h2>Arus kas pada periode</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Refund tercatat',money(refundTotal)],['Saldo seluruh akun saat ini',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
  '<h2>Posisi saat ini</h2><div class="grid">'+[['Persediaan (estimasi)',money(inventory)],['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(due)],['Tanggungan pengeluaran',money(expenseDue)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ '<h2>Rincian gaji barista</h2>'+tbl(['Tanggal','Keterangan / penerima','Nominal','Sumber pembayaran','Status'],salaryRows.map(x=>{const personal=db.funding.find(f=>f.expenseId===x.id&&f.type==='Utang penggantian'),business=db.expenseDues.find(f=>f.expenseId===x.id);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.memo||x.payerName||'-')+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.fundType==='personal_due'?'Uang pribadi':x.fundType==='capital'?'Pemilik / modal':'Kas kedai')+'</td><td>'+esc(personal?.status||business?.status||'Lunas')+'</td></tr>'}))+
  '<h2>HPP estimasi per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','Estimasi HPP','Margin kotor'],db.products.map(p=>{const lines=db.recipes.filter(x=>x.productId===p.id),cost=lines.reduce((a,x)=>a+x.qty*averageUnitCost(x.ingredientId),0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
  '<h2>Rincian stok & estimasi nilai</h2>'+tbl(['Bahan','Jumlah','Rata-rata biaya/unit','Nilai stok'],db.ingredients.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+money(averageUnitCost(it.id))+'</td><td>'+money(it.qty*averageUnitCost(it.id))+'</td></tr>'))+
- '<h2>Ekspor data</h2><p class="muted">Unduh data dalam format CSV untuk dibuka di Google Sheets.</p><div class="export-actions">'+buttons+'</div><button class="btn dark" onclick="backup()">Unduh backup lengkap JSON</button>';
+ '<h2>Ekspor data</h2><p class="muted">Unduh data dalam format CSV untuk dibuka di Excel atau Google Sheets.</p><div class="export-actions">'+buttons+'</div><button class="btn dark" onclick="backup()">Unduh backup lengkap JSON</button>';
 }
+function openMonthlyReport(month){const b=monthBounds(month);window.reportFrom=b.from;window.reportTo=b.to;page('laporan')}
+function downloadSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Belum ada rekap bulanan tersimpan.');downloadMonthlyReport(month)}
+function printSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Belum ada rekap bulanan tersimpan.');printMonthlyReport(month)}
 function applyReportFilter(){const a=$('#report-from')?.value||'',b=$('#report-to')?.value||today();if(a&&b<a)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');window.reportFrom=a;window.reportTo=b;page('laporan')}
 function resetReportFilter(){window.reportFrom=today().slice(0,8)+'01';window.reportTo=today();page('laporan')}
 
