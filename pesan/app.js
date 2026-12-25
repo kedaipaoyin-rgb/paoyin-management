@@ -780,13 +780,14 @@ async function loadCustomerOrders(){
  const host=$("#customer-orders");if(!host)return;
  if(!currentUser){host.innerHTML='<p class="account-muted">Silakan masuk melalui tombol profil di header (Alamatku) untuk melihat riwayat pesananmu. Tidak perlu login ulang dari halaman Pesanan Saya.</p>';return}
  host.innerHTML='<p class="account-muted">Memuat pesanan…</p>';
- const {data,error}=await client.from("paoyin_online_orders").select("*").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+ const {data,error}=await client.from("paoyin_online_orders").select("*").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(1000);
  if(error){host.innerHTML='<p class="account-error">Pesanan belum dapat dimuat. Coba lagi sebentar.</p>';console.error(error);return}
  customerOrderCache=new Map(data.map(order=>[order.id,order]));
  if(!data?.length){host.innerHTML='<p class="account-muted">Belum ada pesanan. Yuk pilih menu favoritmu!</p>';return}
  const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id,status").eq("customer_user_id",currentUser.id).in("order_id",data.map(o=>o.id));
  if(reviewError)console.warn("Status ulasan belum dapat dimuat",reviewError);
  const reviewed=new Map((reviews||[]).map(r=>[r.order_id,r.status]));
+ const pendingReviewCount=data.filter(o=>o.status==="Selesai"&&o.payment_status==="Lunas"&&!reviewed.has(o.id)).length;
  const hiddenIds=getHiddenCompletedOrderIds(),hiddenOrders=data.filter(o=>o.status==="Selesai"&&hiddenIds.has(o.id)),visibleOrders=data.filter(o=>!(o.status==="Selesai"&&hiddenIds.has(o.id)));
  const activeOrder=data.find(o=>!["Selesai","Dibatalkan"].includes(o.status)),summaryOrder=activeOrder;
  const activeSummary=summaryOrder?(()=>{
@@ -810,7 +811,8 @@ async function loadCustomerOrders(){
  };
  const history=visibleOrders.length?'<div class="customer-orders-list">'+visibleOrders.map(o=>renderOrder(o,false)).join("")+'</div>':'<p class="account-muted">Tidak ada pesanan yang ditampilkan.</p>';
  const hiddenSection=hiddenOrders.length?'<details class="customer-hidden-orders"><summary>Pesanan selesai disembunyikan ('+hiddenOrders.length+')</summary><div class="customer-hidden-orders-head"><small>Pesanan ini disimpan di sini dan bisa ditampilkan kembali kapan saja. Riwayat transaksi PAOYIN tetap tersimpan.</small></div><div class="customer-orders-list">'+hiddenOrders.map(o=>renderOrder(o,true)).join("")+'</div></details>':"";
- host.innerHTML=activeSummary+history+hiddenSection;
+ const reviewReminder=pendingReviewCount?'<aside class="customer-review-reminder" role="status"><strong>Masih bisa mengulas pesananmu</strong><p>Ada '+pendingReviewCount+' pesanan selesai yang belum kamu ulas. Buka riwayat pesanan dan tekan “Beri Ulasan” kapan saja. Pesanan yang disembunyikan tetap bisa diulas dari bagian Pesanan selesai disembunyikan.</p></aside>':"";
+ host.innerHTML=activeSummary+reviewReminder+history+hiddenSection;
 }
 function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
 $("#review-close")?.addEventListener("click",()=>$("#review-dialog").close());
