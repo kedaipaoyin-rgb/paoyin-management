@@ -812,7 +812,7 @@ function buildMonthlyReport(month){
  const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji'));
  const salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
  const personalRows=expenses.filter(x=>x.fundType==='personal_due');
- const personalPaid=personalRows.reduce((a,x)=>a+(+x.amount||0),0);
+ const personalPaid=expenses.filter(x=>x.fundType==='personal_due'||x.fundType==='capital').reduce((a,x)=>a+(+x.amount||0),0);
  const businessPaid=expenses.filter(x=>x.fundType==='business').reduce((a,x)=>a+(+x.amount||0),0);
  const ownerCapitalPaid=expenses.filter(x=>x.fundType==='capital').reduce((a,x)=>a+(+x.amount||0),0);
  const cups=sales.reduce((a,x)=>a+(x.items||[]).reduce((n,i)=>n+(+i.qty||0),0),0);
@@ -876,7 +876,7 @@ function laporan(){
  const sale=sales.reduce((a,x)=>a+(+x.total||0),0),cogs=sales.reduce((a,x)=>a+(+x.cogs||0),0),exp=expenses.reduce((a,x)=>a+(+x.amount||0),0),gross=sale-cogs,net=gross-exp;
  const cups=sales.reduce((a,x)=>a+(x.items||[]).reduce((n,i)=>n+(+i.qty||0),0),0);
  const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji')),salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
- const personalRows=expenses.filter(x=>x.fundType==='personal_due'),personalPaid=personalRows.reduce((a,x)=>a+(+x.amount||0),0);
+ const personalRows=expenses.filter(x=>x.fundType==='personal_due'),personalPaid=expenses.filter(x=>x.fundType==='personal_due'||x.fundType==='capital').reduce((a,x)=>a+(+x.amount||0),0);
  const personalIds=new Set(personalRows.map(x=>x.id)),salaryIds=new Set(salaryRows.map(x=>x.id));
  const personalDue=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&personalIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
  const salaryDue=(db.expenseDues||[]).filter(x=>salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0)+(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
@@ -2065,6 +2065,7 @@ async function pullFromSheets(){
  }catch(e){alert(e.message)}
 }
 try{save()}catch(e){console.error('Penyimpanan awal gagal:',e)}appReady=true;try{page('home')}catch(renderError){console.error('Dashboard PAOYIN gagal dirender:',renderError);if(app)app.innerHTML='<section class="panel"><h2>Dashboard belum dapat dimuat</h2><p>Terjadi kesalahan saat membaca tampilan dashboard: '+esc(renderError?.message||renderError)+'. Data lokal tidak dihapus. Silakan muat ulang setelah koneksi diperiksa.</p></section>';setSyncStatus('Dashboard gagal dimuat: '+(renderError?.message||renderError))}initPaoyinCloud().finally(()=>{const splash=document.querySelector('#paoyin-management-loading');const elapsed=Date.now()-(window.__paoyinLoadingStarted||Date.now());const remaining=Math.max(0,3000-elapsed);setTimeout(()=>{if(splash)splash.classList.add('is-hidden');clearTimeout(window.__paoyinLoadingFallback)},remaining)});
+if(!window.__paoyinMonthlyArchiveTimer){window.__paoyinMonthlyArchiveTimer=setInterval(()=>{if(cloudReady)ensureMonthlyReports()},60000)}
 // Pastikan semua handler hapus tersedia untuk tombol aksi pada tabel.
 Object.assign(window,{setDashboardOperationalStatus,loadDashboardOperationalSettings,deleteMaster,deletePurchase,deleteStockOut,deleteSale,deleteExpenseById,deleteExpense,deleteFunding,deleteLedgerEntry,deleteSettlement,deleteStockCount,deleteRefund,deleteCashClosing,deleteShift,deleteCancelledOnlineOrder,saveLoyaltyProgram,loyalitas,loadPaoyinMembers,submitPaoyinMember,savePaoyinMember,togglePaoyinMember,removePaoyinMember});
 
