@@ -1674,3 +1674,30 @@ footer{color:#99968d!important}
 /* Perbesar identitas Kedai PAOYIN pada header */
 .topbar .eyebrow{font-size:12px!important;font-weight:800!important;letter-spacing:.35px!important}
 @media(max-width:700px){.topbar .eyebrow{font-size:11px!important;letter-spacing:.3px!important}}
+
+
+/* LIQUID MAGNETIC — interaksi lentur untuk kartu beranda, tanpa mengubah geometri kartu. */
+.home-feature-tile{
+  position:relative!important;
+  isolation:isolate;
+  overflow:hidden;
+  translate:var(--liquid-x,0px) var(--liquid-y,0px);
+  scale:var(--liquid-scale,1);
+  background:radial-gradient(circle at var(--liquid-px,50%) var(--liquid-py,50%),rgba(255,255,255,.30),transparent 48%),var(--paoyin-yellow)!important;
+  transition:translate .34s cubic-bezier(.2,.85,.25,1),scale .34s cubic-bezier(.2,.85,.25,1),box-shadow .28s ease,background-position .2s ease!important;
+  will-change:translate,scale;
+  touch-action:pan-y;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.home-feature-tile.is-liquid-active{
+  transition:translate .055s linear,scale .16s cubic-bezier(.2,.85,.25,1),box-shadow .16s ease!important;
+  box-shadow:0 12px 24px rgba(25,25,22,.15),inset 0 2px 5px rgba(255,255,255,.42),inset 0 -3px 7px rgba(25,25,22,.07)!important;
+}
+.home-feature-tile.is-liquid-active .home-feature-icon{
+  transform:scale(1.045);
+  transition:transform .18s ease;
+}
+@media(prefers-reduced-motion:reduce){
+ .home-feature-tile,.home-feature-icon{transition:none!important;translate:none!important;scale:1!important}
+}
