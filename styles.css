@@ -1648,3 +1648,15 @@ footer{color:#99968d!important}
   }
   .home-feature-tile{justify-self:center!important}
 }
+
+
+/* KARTU BERANDA: rapatkan lagi celah tengah pada layar HP */
+@media(max-width:767px){
+  .home-feature-grid,.home-subfeature-grid{
+    column-gap:2px!important;
+    justify-items:center!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+  }
+  .home-feature-tile{justify-self:center!important}
+}
