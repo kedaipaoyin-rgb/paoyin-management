@@ -1625,3 +1625,14 @@ footer{color:#99968d!important}
   bottom:5vh!important;
   transform:none!important;
 }
+
+
+/* KARTU BERANDA MOBILE: rapatkan jarak kolom 10% dan seimbangkan sisi kiri-kanan */
+@media(max-width:767px){
+  .home-feature-grid,.home-subfeature-grid{
+    column-gap:9px!important;
+    justify-items:center!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+  }
+}
