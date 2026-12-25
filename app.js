@@ -568,7 +568,7 @@ async function loadHppData(){
  (data||[]).forEach(x=>hppMap.set(x.product_id,Number(x.hpp)||0));
 }
 async function pengaturanhpp(){
- await loadHppData();
+ try{await loadHppData()}catch(e){app.innerHTML=note('HPP tidak dapat dimuat: '+esc(e.message));return}
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase())){app.innerHTML=note('Akses hanya untuk Owner dan Manager.');return}
  app.innerHTML=note('Isi HPP manual per porsi di halaman ini. Nilai HPP tersimpan terpisah dan tidak dikirim ke akun Kasir/Barista maupun website pelanggan.')+'<section class="panel"><h2>HPP per menu</h2><p class="muted">HPP tidak ditampilkan di Produk & Menu. Perbarui nilai jika biaya per porsi berubah.</p>'+tbl(['Menu','Harga jual','HPP per porsi','Aksi'],db.products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td><input class="field" type="number" min="0" step="1" id="hpp-value-'+esc(p.id)+'" value="'+(Number(hppMap.get(p.id))||0)+'" style="max-width:150px"></td><td><button class="btn dark" type="button" onclick="saveHpp(\''+esc(p.id)+'\')">Simpan</button></td></tr>'))+'</section>';
 }
@@ -577,7 +577,7 @@ async function saveHpp(productId){
  const product=db.products.find(p=>p.id===productId),input=document.getElementById('hpp-value-'+productId);if(!product||!input)return;
  const value=Number(input.value);if(!Number.isFinite(value)||value<0)return alert('HPP harus berupa angka nol atau lebih.');
  const button=input.closest('tr')?.querySelector('button');if(button){button.disabled=true;button.textContent='Menyimpan…'}
- const {error}=await cloud.from('paoyin_hpp').upsert({product_id:product.id,product_name:product.name,hpp:value,updated_at:new Date().toISOString()},{onConflict:'product_id'});
+ let error;try{({error}=await cloud.from('paoyin_hpp').upsert({product_id:product.id,product_name:product.name,hpp:value,updated_at:new Date().toISOString()},{onConflict:'product_id'}))}catch(e){error=e}
  if(error){if(button){button.disabled=false;button.textContent='Simpan'}return alert('HPP gagal disimpan: '+error.message)}
  hppMap.set(product.id,value);if(button){button.disabled=false;button.textContent='Tersimpan'}
 }
@@ -880,7 +880,7 @@ function printMonthlyReport(month){
  w.document.close();
 }
 async function laporan(){
- await loadHppData();
+ try{await loadHppData()}catch(e){app.innerHTML=note('Data HPP tidak dapat dimuat: '+esc(e.message));return}
  ensureMonthlyReports();
  const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
  const inRange=x=>x.date>=from&&x.date<=to;
