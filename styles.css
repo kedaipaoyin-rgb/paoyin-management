@@ -1660,3 +1660,12 @@ footer{color:#99968d!important}
   }
   .home-feature-tile{justify-self:center!important}
 }
+
+
+/* RAPATKAN CELAH VISUAL TENGAH: geser kartu kiri-kanan simetris tanpa mengubah ukurannya */
+@media(max-width:767px){
+  .home-feature-grid>.home-feature-tile:nth-child(odd),
+  .home-subfeature-grid>.home-feature-tile:nth-child(odd){transform:translateX(5px)!important}
+  .home-feature-grid>.home-feature-tile:nth-child(even),
+  .home-subfeature-grid>.home-feature-tile:nth-child(even){transform:translateX(-5px)!important}
+}
