@@ -725,7 +725,7 @@ function printOnlinePaidOrderReceipt(orderId){
  if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap.');
  cloud.from('paoyin_online_orders').select('*').eq('id',orderId).eq('payment_status','Lunas').single().then(({data:o,error})=>{
   if(error||!o)return alert('Pesanan website tidak ditemukan atau belum lunas.');
-  const temp={id:o.order_code||o.id,date:new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),timestamp:o.created_at,items:(o.items||[]).map(i=>({id:i.product_id,name:i.name,price:Number(i.price)||0,qty:Number(i.quantity)||0,variantLabel:i.variantLabel||''})),total:Number(o.total)||0,source:'Website',paymentStatus:'Lunas',method:o.payment_method||'QRIS'};
+  const temp={id:o.order_code||o.id,date:new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),timestamp:o.created_at,customerName:o.customer_name||'',source:'Website',items:(o.items||[]).map(i=>({id:i.product_id,name:i.name,price:Number(i.price)||0,qty:Number(i.quantity)||0,variantLabel:i.variantLabel||''})),total:Number(o.total)||0,source:'Website',paymentStatus:'Lunas',method:o.payment_method||'QRIS'};
   db.orders=db.orders||[];db.orders.push(temp);
   try{printPosOrder(temp.id)}finally{db.orders=db.orders.filter(x=>x!==temp)}
  });
