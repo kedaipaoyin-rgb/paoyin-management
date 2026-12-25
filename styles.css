@@ -1608,9 +1608,9 @@ footer{color:#99968d!important}
 }
 
 
-/* KARTU KUNING: perkecil dimensi kartu 10%, tetap persegi; isi tidak diubah */
+/* KARTU KUNING: perkecil 5% lagi dari ukuran saat ini; tetap persegi */
 .home-feature-tile{
-  width:90%!important;
+  width:85.5%!important;
   justify-self:center!important;
   aspect-ratio:1/1!important;
 }
