@@ -1636,3 +1636,15 @@ footer{color:#99968d!important}
     margin-right:auto!important;
   }
 }
+
+
+/* KARTU BERANDA: rapatkan jarak tengah, sisi kiri-kanan tetap seimbang */
+@media(max-width:767px){
+  .home-feature-grid,.home-subfeature-grid{
+    column-gap:4px!important;
+    justify-items:center!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+  }
+  .home-feature-tile{justify-self:center!important}
+}
