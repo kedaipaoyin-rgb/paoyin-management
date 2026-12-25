@@ -37,13 +37,14 @@ function editMaster(type,oid){
   const name=ask('Nama menu',item.name);if(name===null)return;
   const category=ask('Kategori',item.category);if(category===null)return;
   const price=ask('Harga jual (Rp)',item.price);if(price===null)return;
+  const hpp=ask('HPP manual per porsi (Rp)',item.hpp??0);if(hpp===null)return;
   const description=ask('Deskripsi singkat',item.description||'');if(description===null)return;
   const variationText=ask('Variasi (satu grup per baris: Ukuran: Regular=0, Large=5000)',menuVariationsText(item.variations));if(variationText===null)return;
   const active=ask('Status: Aktif atau Nonaktif',item.active);if(active===null)return;
   let variations;try{variations=parseMenuVariations(variationText)}catch(e){return alert(e.message)}
-  if(!name||!Number.isFinite(+price)||+price<0||!['Aktif','Nonaktif'].includes(active))return alert('Nama, harga, atau status tidak valid.');
+  if(!name||!Number.isFinite(+price)||+price<0||!Number.isFinite(+hpp)||+hpp<0||!['Aktif','Nonaktif'].includes(active))return alert('Nama, harga, HPP, atau status tidak valid.');
   if(db.products.some(x=>x.id!==oid&&x.name.toLowerCase()===name.toLowerCase()))return alert('Nama menu sudah dipakai.');
-  item.name=name;item.category=category;item.description=description;item.price=+price;item.variations=variations;item.active=active;
+  item.name=name;item.category=category;item.description=description;item.price=+price;item.hpp=+hpp;item.variations=variations;item.active=active;
   db.recipes.filter(x=>x.productId===oid).forEach(x=>x.productName=name);
  }else if(type==='bahan'){
   const name=ask('Nama bahan baku',item.name);if(name===null)return;
@@ -150,7 +151,7 @@ function parseMenuVariations(raw){
 function menuVariationsText(groups){
  return (groups||[]).map(g=>g.name+': '+(g.options||[]).map(o=>o.name+'='+(Number(o.price)||0)).join(', ')).join('\n');
 }
-function produk(){app.innerHTML='';form('Tambah produk',[field('Nama menu','name','text','required'),field('Kategori','category'),field('Deskripsi singkat','description'),field('Harga jual (Rp)','price','number','min="0" required'),'<div class="form-field form-field-wide"><label>Variasi & harga tambahan</label><textarea class="field" name="variations" rows="3" placeholder="Ukuran: Regular=0, Large=5000\\nGula: Normal=0, Extra Sugar=2000\\nEs: Normal=0, Less Ice=0, No Ice=0"></textarea><small class="muted">Satu grup per baris. Format: Nama grup: Pilihan=harga, Pilihan=harga. Harga adalah tambahan dari harga dasar. Gula dan es menjadi variasi. Menu Hot dibuat sebagai produk terpisah dengan nama dan harga sendiri, bukan pilihan suhu.</small></div>',sel('Status','active','<option>Aktif</option><option>Nonaktif</option>'),'<label>Foto menu (JPG/PNG/WebP, maks. 5 MB)</label><input class="field" type="file" name="photo" accept="image/jpeg,image/png,image/webp">'],async d=>{const name=d.get('name').trim();if(db.products.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Nama menu sudah terdaftar. Gunakan nama lain.');if(+d.get('price')<0)throw Error('Harga tidak boleh negatif.');const product={id:id(),name,category:d.get('category').trim(),description:d.get('description').trim(),price:+d.get('price'),variations:parseMenuVariations(d.get('variations')),active:d.get('active'),imageUrl:''};const photo=d.get('photo');if(photo?.size)product.imageUrl=await uploadMenuPhoto(product.id,photo);db.products.push(product)});app.innerHTML+='<h2>Daftar menu</h2>'+tbl(['Foto','Menu','Kategori','Harga','Variasi','Status','Aksi'],db.products.map(x=>'<tr><td>'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:12px">':'—')+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+money(x.price)+'</td><td>'+((x.variations||[]).length)+' grup</td><td>'+x.active+'</td><td><button class="btn" onclick="uploadProductImage(this.dataset.id)" data-id="'+esc(x.id)+'">'+(x.imageUrl?'Ganti foto':'Upload foto')+'</button> '+rowActions('produk',x.id)+'</td></tr>'))}
+function produk(){app.innerHTML='';form('Tambah produk',[field('Nama menu','name','text','required'),field('Kategori','category'),field('Deskripsi singkat','description'),field('Harga jual (Rp)','price','number','min="0" required'),field('HPP manual per porsi (Rp)','hpp','number','min="0" step="1" value="0" required'),'<div class="form-field form-field-wide"><label>Variasi & harga tambahan</label><textarea class="field" name="variations" rows="3" placeholder="Ukuran: Regular=0, Large=5000\\nGula: Normal=0, Extra Sugar=2000\\nEs: Normal=0, Less Ice=0, No Ice=0"></textarea><small class="muted">Satu grup per baris. Format: Nama grup: Pilihan=harga, Pilihan=harga. Harga adalah tambahan dari harga dasar. Gula dan es menjadi variasi. Menu Hot dibuat sebagai produk terpisah dengan nama dan harga sendiri, bukan pilihan suhu.</small></div>',sel('Status','active','<option>Aktif</option><option>Nonaktif</option>'),'<label>Foto menu (JPG/PNG/WebP, maks. 5 MB)</label><input class="field" type="file" name="photo" accept="image/jpeg,image/png,image/webp">'],async d=>{const name=d.get('name').trim();if(db.products.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Nama menu sudah terdaftar. Gunakan nama lain.');if(+d.get('price')<0)throw Error('Harga tidak boleh negatif.');const product={id:id(),name,category:d.get('category').trim(),description:d.get('description').trim(),price:+d.get('price'),hpp:+d.get('hpp')||0,variations:parseMenuVariations(d.get('variations')),active:d.get('active'),imageUrl:''};const photo=d.get('photo');if(photo?.size)product.imageUrl=await uploadMenuPhoto(product.id,photo);db.products.push(product)});app.innerHTML+='<h2>Daftar menu</h2>'+tbl(['Foto','Menu','Kategori','Harga jual','HPP/porsi','Variasi','Status','Aksi'],db.products.map(x=>'<tr><td>'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:12px">':'—')+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+money(x.price)+'</td><td>'+money(x.hpp)+'</td><td>'+((x.variations||[]).length)+' grup</td><td>'+x.active+'</td><td><button class="btn" onclick="uploadProductImage(this.dataset.id)" data-id="'+esc(x.id)+'">'+(x.imageUrl?'Ganti foto':'Upload foto')+'</button> '+rowActions('produk',x.id)+'</td></tr>'))}
 async function uploadMenuPhoto(productId,file){if(!cloudReady||!cloud)throw Error('Koneksi akun PAOYIN belum siap.');if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024)throw Error('Pilih JPG, PNG, atau WebP maksimal 5 MB.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=productId+'.'+ext;const {error}=await cloud.storage.from('paoyin-menu').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});if(error)throw error;return cloud.storage.from('paoyin-menu').getPublicUrl(path).data.publicUrl}
 async function uploadProductImage(productId){const p=db.products.find(x=>x.id===productId);if(!p)return;const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;try{p.imageUrl=await uploadMenuPhoto(productId,file);save();page('produk');alert('Foto menu berhasil diperbarui.')}catch(e){alert('Foto belum berhasil diunggah: '+e.message)}};picker.click()}
 function bahan(){app.innerHTML='';form('Tambah bahan baku',[field('Nama bahan','name','text','required'),sel('Satuan','unit',['kg','gram','liter','ml','pcs','pack','botol','sachet','lembar','dus'].map(x=>'<option value="'+x+'">'+x+'</option>').join('')),field('Batas stok minimum','min','number','min="0" value="0"')],d=>{const name=d.get('name').trim();if(db.ingredients.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Bahan baku sudah terdaftar.');db.ingredients.push({id:id(),name,unit:d.get('unit').trim(),min:+d.get('min'),qty:0})});app.innerHTML+='<h2>Saldo persediaan</h2>'+tbl(['Bahan','Stok','Satuan','Min.','Aksi'],db.ingredients.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+esc(x.unit)+'</td><td>'+x.min+rowActions('bahan',x.id)+'</tr>'))}
@@ -560,35 +561,27 @@ function changePosQty(key,delta){const x=cart.find(z=>(z.lineKey||z.id)===key);i
 function removePosCartItem(key){cart=cart.filter(x=>(x.lineKey||x.id)!==key);renderCart()}
 
 function averageUnitCost(ingredientId){const rows=db.purchases.filter(x=>x.ingredientId===ingredientId&&x.qty>0);const qty=rows.reduce((s,x)=>s+x.qty,0);return qty?rows.reduce((s,x)=>s+x.total,0)/qty:0}
+function manualHppForItem(item){
+ const product=db.products.find(p=>p.id===item.id)||db.products.find(p=>String(p.name||'').toLowerCase()===String(item.name||'').toLowerCase());
+ return Math.max(0,Number(item.hppEach??product?.hpp)||0);
+}
 function calculateSaleConsumption(items){
- const needs=[],missingRecipes=[];
- for(const p of items||[]){
-  const qty=Number(p.qty)||0;if(qty<=0)throw Error('Jumlah menu tidak valid.');
-  const lines=db.recipes.filter(x=>x.productId===p.id);
-  if(!lines.length){if(db.ingredients.length)missingRecipes.push(p.name||p.id);continue;}
-  for(const line of lines){
-   const it=db.ingredients.find(x=>x.id===line.ingredientId);
-   if(!it)throw Error('Bahan resep '+line.ingredientName+' tidak ditemukan. Periksa kembali resep menu '+p.name+'.');
-   if(line.unit&&line.unit!==it.unit)throw Error('Satuan resep '+line.ingredientName+' berbeda dengan satuan stok. Perbaiki resep sebelum melanjutkan.');
-   const amount=(Number(line.qty)||0)*qty;if(!(amount>0))throw Error('Jumlah resep '+line.ingredientName+' tidak valid.');
-   const existing=needs.find(x=>x.ingredientId===it.id);
-   if(existing)existing.qty+=amount;else needs.push({ingredientId:it.id,name:it.name,unit:it.unit,qty:amount});
-  }
+ let cogs=0;
+ for(const item of items||[]){
+  const qty=Number(item.qty)||0;if(qty<=0)throw Error('Jumlah menu tidak valid.');
+  const hpp=manualHppForItem(item);
+  item.hppEach=hpp;
+  cogs+=hpp*qty;
  }
- for(const n of needs){
-  const it=db.ingredients.find(x=>x.id===n.ingredientId);
-  if(!it||Number(it.qty||0)+1e-9<n.qty)throw Error('Stok '+n.name+' tidak cukup. Tersedia '+(Number(it?.qty)||0)+' '+n.unit+', dibutuhkan '+n.qty+' '+n.unit+'.');
- }
- const cogs=needs.reduce((sum,n)=>sum+n.qty*averageUnitCost(n.ingredientId),0);
- return {needs,cogs,missingRecipes};
+ return {needs:[],cogs,missingRecipes:[]};
 }
 function applySaleConsumption(sale,consumption){
  sale.cogs=Number(consumption.cogs)||0;
- for(const n of consumption.needs){
-  const it=db.ingredients.find(x=>x.id===n.ingredientId);
-  it.qty=+(Number(it.qty||0)-n.qty).toFixed(3);
-  db.movements.push({id:id(),date:sale.date,itemName:n.name,ingredientId:n.ingredientId,qty:n.qty,unit:n.unit,type:'Keluar',reason:'Pemakaian produksi dari penjualan',memo:'Penjualan '+sale.id});
- }
+ sale.items=(sale.items||[]).map(item=>({...item,hppEach:manualHppForItem(item)}));
+}
+function saleHppTotal(sale){
+ if(Number(sale?.cogs)>0)return Number(sale.cogs);
+ return (sale?.items||[]).reduce((sum,item)=>sum+manualHppForItem(item)*(Number(item.qty)||0),0);
 }
 function posSaleItems(){return cart.map(x=>({id:x.id,name:x.name,price:x.unitPrice??x.price,basePrice:x.price,qty:x.qty,options:{...(x.options||{})},variantLabel:Object.entries(x.options||{}).map(([k,v])=>k+': '+v).join(', ')}))}
 function saveUnpaidPosOrder(){
@@ -776,7 +769,7 @@ async function checkout(){
   if(db.sales.some(x=>x.id===sale.id))throw Error('Nomor transaksi sudah tercatat. Muat ulang kasir sebelum mencoba lagi.');
   applySaleConsumption(sale,consumption);
   db.sales.push(sale);db.ledger.push({id:id(),date:sale.date,accountId:sale.accountId,direction:'in',amount:sale.total,source:'Penjualan '+sale.source,reference:sale.id});
-  cart=[];save();const stockNote=consumption.missingRecipes.length?' Menu tanpa resep ('+consumption.missingRecipes.join(', ')+') tidak memotong stok otomatis dan HPP-nya belum terhitung.':'';alert((customerEmail?'Penjualan dicatat dan poin customer berhasil ditambahkan.':'Penjualan berhasil dicatat. Poin tidak ditambahkan karena email akun customer tidak diisi.')+stockNote);page('dashboard');
+  cart=[];save();alert((customerEmail?'Penjualan dicatat dan poin customer berhasil ditambahkan.':'Penjualan berhasil dicatat. Poin tidak ditambahkan karena email akun customer tidak diisi.')+' HPP dihitung dari nominal manual tiap menu.');page('dashboard');
  }catch(e){alert(e.message||'Penjualan belum berhasil dicatat.')}
  finally{window.__paoyinCheckoutBusy=false}
 }
@@ -807,7 +800,7 @@ function buildMonthlyReport(month){
  const expenses=(db.expenses||[]).filter(inRange);
  const refunds=(db.refunds||[]).filter(inRange);
  const saleTotal=sales.reduce((a,x)=>a+(+x.total||0),0);
- const cogs=sales.reduce((a,x)=>a+(+x.cogs||0),0);
+ const cogs=sales.reduce((a,x)=>a+saleHppTotal(x),0);
  const expenseTotal=expenses.reduce((a,x)=>a+(+x.amount||0),0);
  const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji'));
  const salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
@@ -873,7 +866,7 @@ function laporan(){
  const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
  const inRange=x=>x.date>=from&&x.date<=to;
  const sales=db.sales.filter(x=>inRange(x)&&isCountableSale(x)),expenses=db.expenses.filter(inRange),ledger=db.ledger.filter(inRange),refunds=(db.refunds||[]).filter(inRange);
- const sale=sales.reduce((a,x)=>a+(+x.total||0),0),cogs=sales.reduce((a,x)=>a+(+x.cogs||0),0),exp=expenses.reduce((a,x)=>a+(+x.amount||0),0),gross=sale-cogs,net=gross-exp;
+ const sale=sales.reduce((a,x)=>a+(+x.total||0),0),cogs=sales.reduce((a,x)=>a+saleHppTotal(x),0),exp=expenses.reduce((a,x)=>a+(+x.amount||0),0),gross=sale-cogs,net=gross-exp;
  const cups=sales.reduce((a,x)=>a+(x.items||[]).reduce((n,i)=>n+(+i.qty||0),0),0);
  const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji')),salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
  const personalRows=expenses.filter(x=>x.fundType==='personal_due'),personalPaid=expenses.filter(x=>x.fundType==='personal_due'||x.fundType==='capital').reduce((a,x)=>a+(+x.amount||0),0);
@@ -894,7 +887,7 @@ function laporan(){
  '<h2>Arus kas pada periode</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Refund tercatat',money(refundTotal)],['Saldo seluruh akun saat ini',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
  '<h2>Posisi saat ini</h2><div class="grid">'+[['Persediaan (estimasi)',money(inventory)],['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(due)],['Tanggungan pengeluaran',money(expenseDue)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
  '<h2>Rincian gaji barista</h2>'+tbl(['Tanggal','Keterangan / penerima','Nominal','Sumber pembayaran','Status'],salaryRows.map(x=>{const personal=db.funding.find(f=>f.expenseId===x.id&&f.type==='Utang penggantian'),business=db.expenseDues.find(f=>f.expenseId===x.id);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.memo||x.payerName||'-')+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.fundType==='personal_due'?'Uang pribadi':x.fundType==='capital'?'Pemilik / modal':'Kas kedai')+'</td><td>'+esc(personal?.status||business?.status||'Lunas')+'</td></tr>'}))+
- '<h2>HPP estimasi per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','Estimasi HPP','Margin kotor'],db.products.map(p=>{const lines=db.recipes.filter(x=>x.productId===p.id),cost=lines.reduce((a,x)=>a+x.qty*averageUnitCost(x.ingredientId),0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
+ '<h2>HPP manual per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','HPP yang kamu isi','Margin kotor'],db.products.map(p=>{const cost=Math.max(0,Number(p.hpp)||0);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
  '<h2>Rincian stok & estimasi nilai</h2>'+tbl(['Bahan','Jumlah','Rata-rata biaya/unit','Nilai stok'],db.ingredients.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+it.qty+' '+esc(it.unit)+'</td><td>'+money(averageUnitCost(it.id))+'</td><td>'+money(it.qty*averageUnitCost(it.id))+'</td></tr>'))+
  '<h2>Ekspor data</h2><p class="muted">Unduh data dalam format CSV untuk dibuka di Excel atau Google Sheets.</p><div class="export-actions">'+buttons+'</div><button class="btn dark" onclick="backup()">Unduh backup lengkap JSON</button>';
 }
