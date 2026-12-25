@@ -681,7 +681,7 @@ async function renderPaidPosOrders(){
  });
  target.innerHTML=tbl(['Tanggal','Sumber','Atas nama','Item','Total','Metode','No. transaksi','Aksi'],localRows);
  if(!cloudReady||!cloud)return;
- const {data,error}=await cloud.from('paoyin_online_orders').select('*').eq('payment_status','Lunas').neq('status','Dibatalkan').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await cloud.from('paoyin_online_orders').select('*').eq('payment_status','Lunas').eq('status','Selesai').order('created_at',{ascending:false}).limit(100);
  if(error){target.insertAdjacentHTML('beforeend',note('Pesanan website lunas belum dapat dimuat: '+esc(error.message)));return}
  const online=(data||[]).filter(o=>!o.recorded_sale_id);
  if(!online.length)return;
