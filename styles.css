@@ -1959,3 +1959,18 @@ footer{color:#99968d!important}
     box-sizing:border-box !important;
   }
 }
+
+/* Delivery address is visible and easy to copy from the barista queue. */
+.barista-delivery-address{
+ margin:10px 0 4px;
+ padding:10px 12px;
+ border:1px solid #eadb83;
+ border-radius:10px;
+ background:#fff9d9;
+ color:#191916;
+ font-size:12px;
+ line-height:1.55;
+ overflow-wrap:anywhere;
+ user-select:text;
+}
+.barista-delivery-address b{display:block;margin-bottom:3px;font-weight:800}
