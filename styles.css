@@ -1728,3 +1728,78 @@ footer{color:#99968d!important}
 .push-notification-count.has-count{background:#d93025;color:#fff}
 .push-notification-toggle.is-enabled{border-color:#d5c24a;background:#fff2a8}
 @media(max-width:600px){.push-notification-toggle{width:32px;height:32px;border-radius:10px}.push-notification-toggle svg{width:17px;height:17px}}
+
+
+/* PAOYIN DESKTOP — rapikan ringkasan keuangan mengambang */
+@media (min-width: 768px) {
+  .home-floating-summary {
+    position: fixed !important;
+    left: calc(258px + 32px) !important;
+    right: 32px !important;
+    bottom: 22px !important;
+    width: min(760px, calc(100vw - 354px)) !important;
+    max-width: 760px !important;
+    min-height: 76px !important;
+    margin: 0 auto !important;
+    padding: 12px 22px !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    gap: 18px !important;
+    border: 1px solid #e9e6dc !important;
+    border-radius: 18px !important;
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 8px 24px rgba(25,25,22,.10) !important;
+    z-index: 90 !important;
+  }
+  .home-floating-item {
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: 38px minmax(0,1fr) !important;
+    grid-template-rows: auto auto !important;
+    grid-template-areas: "icon label" "icon value" !important;
+    align-items: center !important;
+    justify-items: start !important;
+    column-gap: 10px !important;
+    row-gap: 2px !important;
+    padding: 0 8px !important;
+    text-align: left !important;
+  }
+  .home-floating-icon {
+    grid-area: icon !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 12px !important;
+    background: #fff4b0 !important;
+    box-shadow: none !important;
+  }
+  .home-floating-icon svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  .home-floating-label {
+    grid-area: label !important;
+    align-self: end !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    color: #777 !important;
+    white-space: nowrap !important;
+  }
+  .home-floating-item strong {
+    grid-area: value !important;
+    align-self: start !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: clamp(12px, 1vw, 14px) !important;
+    line-height: 1.25 !important;
+    color: #191916 !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+  .main { padding-bottom: 124px !important; }
+}
