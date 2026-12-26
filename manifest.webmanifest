@@ -1,14 +1,14 @@
 {
   "name": "PAOYIN MANAGEMENT",
   "short_name": "PAOYIN",
-  "start_url": "./?app-version=paoyin-push-20261226a",
+  "start_url": "./?app-version=paoyin-push-20261226b",
   "scope": "./",
   "display": "standalone",
   "background_color": "#332d2d",
   "theme_color": "#f4c400",
   "icons": [
     {
-      "src": "assets/paoyin-management-icon.png?v=paoyin-push-20261226a",
+      "src": "assets/paoyin-management-icon.png?v=paoyin-push-20261226b",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
