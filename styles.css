@@ -1835,3 +1835,46 @@ footer{color:#99968d!important}
     z-index: 100 !important;
   }
 }
+
+
+/* Desktop sidebar: CLOSED by default; open only after the menu button is clicked. */
+@media screen and (min-width:701px) {
+  body:not(.desktop-nav-open) > .sidebar {
+    transform:translateX(-105%) !important;
+    visibility:hidden !important;
+    pointer-events:none !important;
+  }
+  body:not(.desktop-nav-open) > .main {
+    margin-left:0 !important;
+    width:100% !important;
+  }
+  body.desktop-nav-open > .sidebar {
+    transform:translateX(0) !important;
+    visibility:visible !important;
+    pointer-events:auto !important;
+  }
+  body.desktop-nav-open > .main {
+    margin-left:258px !important;
+    width:calc(100% - 258px) !important;
+  }
+  body:not(.desktop-nav-open) .home-floating-summary {
+    left:32px !important;
+    right:32px !important;
+    width:min(760px,calc(100vw - 64px)) !important;
+  }
+  body.desktop-nav-open .home-floating-summary {
+    left:calc(258px + 32px) !important;
+    right:32px !important;
+    width:min(760px,calc(100vw - 322px)) !important;
+  }
+  body > .sidebar, body > .main {
+    transition:transform .22s ease, margin-left .22s ease, width .22s ease, visibility .22s ease !important;
+  }
+  #mobile-menu-toggle {
+    display:inline-flex !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    position:relative !important;
+    z-index:100 !important;
+  }
+}
