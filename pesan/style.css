@@ -1988,3 +1988,12 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .customer-receipt-actions svg{display:block;width:19px;height:19px}
 .customer-receipt-actions button:focus-visible{outline:2px solid #FCDE0C;outline-offset:2px}
 @media(max-width:380px){.customer-order-summary{gap:6px;padding:11px}.customer-order-summary-main>b{font-size:11px}.customer-order-summary-side>span{font-size:9px;padding:4px 6px}.customer-order-summary-side>strong{font-size:12px}}
+
+
+/* Konfirmasi penerimaan oleh pembeli */
+.customer-received-panel{margin:12px 0;padding:14px;border:1px solid #eadb8b;border-radius:14px;background:#fff9dc;color:#191916}
+.customer-received-panel>b{display:block;font-size:14px}
+.customer-received-panel>p{margin:6px 0 12px;font-size:12px;line-height:1.6;color:#625b3a}
+.customer-received-button{width:100%;min-height:44px;border:0;border-radius:11px;padding:11px 16px;background:#191916;color:#FCDE0C;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.customer-received-button:disabled{opacity:.6;cursor:wait}
+.customer-received-button:focus-visible{outline:3px solid #FCDE0C;outline-offset:2px}
