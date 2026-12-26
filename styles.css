@@ -1803,3 +1803,23 @@ footer{color:#99968d!important}
   }
   .main { padding-bottom: 124px !important; }
 }
+
+
+/* DESKTOP SIDEBAR: dapat ditutup sepenuhnya agar area kerja melebar. */
+@media(min-width:701px){
+  .mobile-menu-toggle{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    width:38px!important;height:38px!important;flex:0 0 38px!important;
+    border:1px solid #e7e2d5!important;border-radius:11px!important;
+    background:#fff!important;color:#191916!important;cursor:pointer!important;
+  }
+  body.desktop-nav-collapsed .sidebar{
+    transform:translateX(-100%)!important;visibility:hidden!important;pointer-events:none!important;
+  }
+  body.desktop-nav-collapsed .main{margin-left:0!important;width:100%!important}
+  body.desktop-nav-collapsed .home-floating-summary{
+    left:32px!important;right:32px!important;width:min(760px,calc(100vw - 64px))!important;
+  }
+  .sidebar{transition:transform .22s ease,visibility .22s ease!important}
+  .main{transition:margin-left .22s ease,width .22s ease!important}
+}
