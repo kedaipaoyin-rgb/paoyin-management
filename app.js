@@ -1670,12 +1670,97 @@ function orderWasPlacedAfterHours(createdAt){
  return minutes<540||minutes>=960;
 }
 
+
+const PAOYIN_VAPID_PUBLIC_KEY='BJ0ErZV7n0_tvaDBrBmJ5pk2d6fH0CUUqeDPKykWv27zaCPFv_V1ax__3N_eyiVFzml5tHz1JoeanfWT8C8NW78';
+let paoyinPushRegistration=null;
+function paoyinBase64UrlBytes(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+function paoyinPushButton(){
+ if(!['owner','manager'].includes(cloudMember?.role))return;
+ const host=document.querySelector('.top-right');if(!host||document.querySelector('#push-notification-toggle'))return;
+ const b=document.createElement('button');b.id='push-notification-toggle';b.type='button';b.className='push-notification-toggle';
+ b.setAttribute('aria-label','Aktifkan notifikasi pesanan');b.title='Aktifkan notifikasi pesanan';
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="push-notification-count" id="push-notification-count">0</span>';
+ b.addEventListener('click',enablePaoyinPushNotifications);host.insertBefore(b,host.querySelector('#sync-status-pill'));
+}
+async function setupPaoyinPushNotifications(){
+ if(!['owner','manager'].includes(cloudMember?.role)||!cloudUser?.email)return;
+ paoyinPushButton();
+ if(!('serviceWorker' in navigator))return;
+ try{
+  paoyinPushRegistration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+  await paoyinPushRegistration.update().catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',event=>{
+   if(event.data?.type==='PAOYIN_OPEN_ORDERS')page('pesanan');
+   if(event.data?.type==='PAOYIN_REFRESH_BADGE')refreshPaoyinOrderBadge();
+  });
+  await refreshPaoyinOrderBadge();
+  const existing=await paoyinPushRegistration.pushManager.getSubscription();
+  if(existing){const b=document.querySelector('#push-notification-toggle');if(b){b.classList.add('is-enabled');b.title='Notifikasi pesanan aktif';b.setAttribute('aria-label','Notifikasi pesanan aktif')}}
+  if(!window.__paoyinBadgeRefreshTimer)window.__paoyinBadgeRefreshTimer=setInterval(refreshPaoyinOrderBadge,15000);
+ }catch(e){console.warn('Notifikasi PAOYIN belum dapat disiapkan:',e)}
+}
+async function enablePaoyinPushNotifications(){
+ if(!['owner','manager'].includes(cloudMember?.role))return;
+ if(!(window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone)){
+  alert('Tambahkan PAOYIN MANAGEMENT ke Layar Utama iPhone terlebih dahulu, lalu buka dari ikon PAOYIN untuk mengaktifkan notifikasi.');
+  return;
+ }
+ if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){
+  alert('Perangkat atau browser ini belum mendukung push notification.');return;
+ }
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){alert('Izin notifikasi belum diberikan. Aktifkan dari Pengaturan iPhone.');return}
+  paoyinPushRegistration=paoyinPushRegistration||await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+  let subscription=await paoyinPushRegistration.pushManager.getSubscription();
+  if(!subscription)subscription=await paoyinPushRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:paoyinBase64UrlBytes(PAOYIN_VAPID_PUBLIC_KEY)});
+  const raw=subscription.toJSON();
+  const {error}=await cloud.from('paoyin_push_subscriptions').upsert({
+   staff_email:cloudUser.email.toLowerCase(),endpoint:raw.endpoint,p256dh:raw.keys?.p256dh,auth:raw.keys?.auth,
+   user_agent:navigator.userAgent,enabled:true,updated_at:new Date().toISOString()
+  },{onConflict:'endpoint'});
+  if(error)throw error;
+  const b=document.querySelector('#push-notification-toggle');if(b){b.classList.add('is-enabled');b.title='Notifikasi pesanan aktif';b.setAttribute('aria-label','Notifikasi pesanan aktif')}
+  alert('Notifikasi PAOYIN berhasil diaktifkan di perangkat ini. Pastikan izin Lencana juga aktif di Pengaturan iPhone.');
+ }catch(e){console.error('Gagal mengaktifkan notifikasi PAOYIN:',e);alert('Notifikasi belum berhasil diaktifkan: '+(e.message||e))}
+}
+async function refreshPaoyinOrderBadge(){
+ if(!['owner','manager'].includes(cloudMember?.role)||!cloudUser?.email||!cloudReady)return 0;
+ try{
+  const {data:orders,error}=await cloud.from('paoyin_online_orders').select('id').not('status','in','(Selesai,Dibatalkan)').limit(1000);
+  if(error)throw error;
+  const ids=(orders||[]).map(o=>o.id);
+  let readIds=[];
+  if(ids.length){
+   const {data:read,error:readError}=await cloud.from('paoyin_order_reads').select('order_id').eq('staff_email',cloudUser.email.toLowerCase()).in('order_id',ids);
+   if(readError)throw readError;readIds=(read||[]).map(x=>x.order_id);
+  }
+  const count=Math.max(0,ids.length-readIds.length);
+  const badge=document.querySelector('#push-notification-count');if(badge)badge.textContent=count>99?'99+':String(count);
+  if(badge)badge.classList.toggle('has-count',count>0);
+  if('setAppBadge' in navigator){if(count)await navigator.setAppBadge(count);else await navigator.clearAppBadge?.()}
+  return count;
+ }catch(e){console.warn('Gagal memperbarui lencana pesanan:',e);return 0}
+}
+async function markPaoyinOrdersRead(orderIds){
+ if(!['owner','manager'].includes(cloudMember?.role)||!cloudUser?.email||!orderIds?.length)return;
+ const rows=[...new Set(orderIds)].map(order_id=>({order_id,staff_email:cloudUser.email.toLowerCase()}));
+ const {error}=await cloud.from('paoyin_order_reads').upsert(rows,{onConflict:'order_id,staff_email',ignoreDuplicates:true});
+ if(error){console.warn('Gagal menandai pesanan sudah dilihat:',error);return}
+ await refreshPaoyinOrderBadge();
+}
+
 async function pesanan(){
  app.innerHTML=note('Pesanan website masuk ke sini. Tandai pembayaran setelah memeriksa transfer. Pesanan selesai dan lunas dapat dicatat ke penjualan.')+'<div class="section-head"><h2>Pesanan Paople</h2><button class="btn" type="button" onclick="pesanan()">Muat ulang</button></div><div id="online-orders-content">Memuat pesanan…</div>';
  if(!cloudReady){app.innerHTML+=note('Menunggu koneksi PAOYIN MANAGEMENT.');return}
  const target=document.querySelector('#online-orders-content');
  const {data,error}=await cloud.from('paoyin_online_orders').select('*').order('created_at',{ascending:false}).limit(100);
  if(error){target.innerHTML=note('Gagal memuat pesanan: '+esc(error.message));return}
+ await markPaoyinOrdersRead((data||[]).map(o=>o.id));
  let reconciled=false;for(const order of (data||[])){const linked=(db.sales||[]).find(s=>s.onlineOrderId===order.id||s.id===order.recorded_sale_id);if(!linked)continue;if(order.status==='Dibatalkan'&&!linked.cancelled){linked.cancelled=true;linked.cancelledAt=new Date().toISOString();reconciled=true;}if(order.payment_status==='Dikembalikan'&&!linked.refunded){linked.refunded=true;linked.refundedAt=new Date().toISOString();reconciled=true;}if(order.payment_status==='Dikembalikan'){db.refunds=db.refunds||[];let refund=db.refunds.find(r=>r.saleId===linked.id);if(!refund){refund={id:id(),saleId:linked.id,date:today(),amount:Number(linked.total)||0,accountId:linked.accountId,reason:'Paople membatalkan',memo:'Rekonsiliasi refund pesanan website '+(order.order_code||order.id)};db.refunds.push(refund);reconciled=true;}if(!db.ledger.some(t=>t.direction==='out'&&t.reference===refund.id)){db.ledger.push({id:id(),date:refund.date,accountId:refund.accountId,direction:'out',amount:Number(refund.amount)||0,source:'Refund penjualan',reference:refund.id});reconciled=true;}}}
  if(reconciled){save();await syncCloudNow();}
  let autoRecorded=false;for(const paidOrder of (data||[]).filter(x=>x.status==='Selesai'&&x.payment_status==='Lunas'&&!x.recorded_sale_id)){if(await recordOnlinePaidSale(paidOrder.id,{quiet:true}))autoRecorded=true}if(autoRecorded){pesanan();return}
@@ -1942,6 +2027,8 @@ async function bootstrapCloudState(sessionUser){
  applyCloudPayload(row.payload);await loadHppData();cloudVersion=Number(row.version)||1;cloudDirty=false;cloudReady=true;
  page(canOpenPage(current)?current:(rolePages()[0]||'dashboard'));setSyncStatus('Tersinkron · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
  subscribeCloud();startCloudPolling();
+  await setupPaoyinPushNotifications();
+  if(new URL(location.href).searchParams.get('open')==='orders')page('pesanan');
 }
 function subscribeCloud(){
  if(cloudChannel)cloud.removeChannel(cloudChannel);
@@ -2212,6 +2299,7 @@ async function barista(){
  if(!cloudReady||!cloud){render([]);target.insertAdjacentHTML('afterbegin',note('Koneksi online belum siap. Penjualan kasir tetap ditampilkan; muat ulang untuk mengambil pesanan website.'));return}
  const {data,error}=await cloud.from('paoyin_online_orders').select('*').order('created_at',{ascending:true}).limit(100);
  if(error){render([]);target.insertAdjacentHTML('afterbegin',note('Pesanan kasir ditampilkan. Gagal memuat pesanan website: '+esc(error.message)));return}
+ await markPaoyinOrdersRead((data||[]).map(o=>o.id));
  render(data||[]);
 }
 Object.assign(window,{barista,updateCashierBaristaStatus,sendBaristaWhatsApp,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt});
