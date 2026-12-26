@@ -170,6 +170,7 @@ function openVoucherPicker(){
  host.innerHTML=choices.length?choices.join(""):'<p class="account-muted">Belum ada voucher yang tersedia saat ini.</p>';
  const dialog=$("#voucher-picker-dialog");if(dialog&&!dialog.open)dialog.showModal();
 }
+let renderedCartTotal=0;
 function renderCart(){
  const paidCart=cart.filter(x=>!x.isVoucherReward),itemCount=paidCart.reduce((n,x)=>n+x.quantity,0),normalTotal=paidCart.reduce((n,x)=>n+(x.unitPrice??x.price)*x.quantity,0);
  if(selectedVoucherKey!=="buy3"&&!selectedPointVoucherCode&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
@@ -178,6 +179,7 @@ function renderCart(){
  if(selectedVoucherKey==="buy2_fixed"&&(!buy2PromoActive()||buy2.count<2||buy2.discount<=0))selectedVoucherKey=null;
  if(selectedVoucherKey!=="buy3"&&!selectedPointVoucherCode&&cart.some(x=>x.isVoucherReward))cart=cart.filter(x=>!x.isVoucherReward);
  const activePointVoucher=pointVoucherList.find(v=>v.voucher_code===selectedPointVoucherCode),pointReward=activePointVoucher?.reward_snapshot||null,pointCondition=selectedPointVoucherCode?pointRewardConditionStatus(pointReward):{ready:true,message:""},pointDiscount=pointCondition.ready?(pointReward?.reward_type==="fixed_discount"?Math.min(normalTotal,Math.max(0,Number(pointReward.discount_amount)||0)):pointReward?.reward_type==="percent_discount"?Math.min(normalTotal,normalTotal*Math.min(100,Math.max(0,Number(pointReward.discount_percent)||0))/100):0):0;const activeMemberVoucher=memberVoucherList.find(v=>v.voucher_code===selectedMemberVoucherCode),memberDiscount=activeMemberVoucher?Math.min(normalTotal,Math.max(0,Number(activeMemberVoucher.discount_amount)||0)):0;const discount=selectedMemberVoucherCode?memberDiscount:selectedVoucherKey==="buy2_fixed"?buy2.discount:pointDiscount,total=Math.max(0,normalTotal-discount);
+ renderedCartTotal=total;
  const dock=$("#cart-dock");if(dock){dock.hidden=itemCount===0&&!selectedBirthdayVoucherCode;$("#cart-dock-count").textContent=(itemCount+(selectedBirthdayVoucherCode?1:0))+" item"+(itemCount+(selectedBirthdayVoucherCode?1:0)===1?"":"");$("#cart-dock-total").textContent=money(total);}
  const menuCartCount=$("#menu-cart-count");if(menuCartCount)menuCartCount.textContent=String(itemCount);
  $("#cart-total").textContent=money(total);$("#checkout-total").textContent=money(total);$("#checkout-open").disabled=(!cart.length&&!selectedBirthdayVoucherCode)||(!!selectedPointVoucherCode&&!pointCondition.ready);
@@ -435,11 +437,12 @@ $("#checkout-form").addEventListener("submit",e=>{
  if(selectedBirthdayVoucherCode&&birthdayClaim?.status==="available")cartSnapshot.push({id:birthdayClaim.product_id,name:birthdayClaim.product_name+" (HADIAH ULANG TAHUN HAUJEK)",price:0,unitPrice:0,quantity:1,options:{},isBirthdayReward:true});
 
  if(promoKey){const deal=getBuy2Deal();if(deal.discount>0)cartSnapshot.push({id:"PROMO-BUY2",name:"Diskon Voucher Beli 2",price:-deal.discount,unitPrice:-deal.discount,quantity:1,options:{}})}
- pendingCheckout={birthdayVoucherCode:selectedBirthdayVoucherCode,memberVoucherCode,customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,memberVoucherCode,wa};
+ pendingCheckout={birthdayVoucherCode:selectedBirthdayVoucherCode,memberVoucherCode,customer_name:String(data.get("customer_name")||""),customer_phone:String(data.get("customer_phone")||""),fulfillment,delivery_address:String(data.get("delivery_address")||""),customer_notes:String(data.get("customer_notes")||""),items:cart.filter(x=>!x.isVoucherReward).map(x=>({product_id:x.id,quantity:x.quantity,options:x.options||{}})),cartSnapshot,useVoucher,promoKey,pointVoucherCode,memberVoucherCode,total:renderedCartTotal,wa};
  $("#payment-accounts").innerHTML='<div class="qris-payment"><img src="./QRIS%20PAOYIN.png" alt="QRIS resmi PAOYIN KEDAI"><p><b>PAOYIN KEDAI</b><br>Pindai QRIS resmi ini, lalu masukkan nominal sesuai total pesanan.</p></div>';
   $("#payment-instructions").textContent="Pembayaran hanya melalui QRIS. Pindai kode di bawah dan masukkan nominal sesuai total pesanan.";
  const operatingStatus=getPaoyinOperatingStatus();
  $("#payment-hours-note").textContent=operatingStatus.isOpen?"Kedai sedang buka. Pesanan akan diproses sesuai antrean.":operatingStatus.message;
+ $("#payment-total").textContent=money(pendingCheckout.total);
  $("#payment-confirm").disabled=false;$("#payment-confirm").textContent="Konfirmasi Pesanan & WhatsApp →";
  $("#checkout-dialog").close();$("#payment-dialog").showModal();
 });
@@ -449,7 +452,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  if(!pendingCheckout||button.disabled)return;
  const order=pendingCheckout;
  const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
- const estimatedSubtotal=order.cartSnapshot.reduce((sum,x)=>sum+Number(x.unitPrice??x.price??0)*Number(x.quantity||0),0),selectedPoint=pointVoucherList.find(v=>v.voucher_code===order.pointVoucherCode),pointRewardForOrder=selectedPoint?.reward_snapshot||{},selectedMember=memberVoucherList.find(v=>v.voucher_code===order.memberVoucherCode),estimatedPointDiscount=pointRewardForOrder.reward_type==="fixed_discount"?Math.min(estimatedSubtotal,Math.max(0,Number(pointRewardForOrder.discount_amount)||0)):pointRewardForOrder.reward_type==="percent_discount"?Math.min(estimatedSubtotal,estimatedSubtotal*Math.min(100,Math.max(0,Number(pointRewardForOrder.discount_percent)||0))/100):selectedMember?Math.min(estimatedSubtotal,Number(selectedMember.discount_amount)||0):0,estimatedTotal=Math.max(0,estimatedSubtotal-estimatedPointDiscount);
+ const estimatedTotal=Number(order.total??0);
  const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),(order.birthdayVoucherCode&&estimatedTotal<=0?"Saya menggunakan hadiah ulang tahun Haujek. Mohon bantu proses pesanan hadiah saya.":"Saya akan mengirim bukti pembayaran QRIS melalui chat ini. Mohon bantu verifikasi pesanan saya."),(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
  // Open WhatsApp immediately within the tap gesture, before any asynchronous database request.
