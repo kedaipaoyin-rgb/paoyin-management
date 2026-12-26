@@ -98,7 +98,7 @@ async function loadDashboardOperationalSettings(){
   const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),v=Object.fromEntries(dateParts.map(x=>[x.type,x.value])),today=v.year+'-'+v.month+'-'+v.day;
   const weekday=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).format(new Date());
   const t=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),tv=Object.fromEntries(t.map(x=>[x.type,x.value])),mins=Number(tv.hour)*60+Number(tv.minute);
-  const holiday=!!(closureStart&&closureEnd&&today>=closureStart&&today<=closureEnd),isOpen=mode==='manual'?status==='open':!(sundayClosed&&weekday==='Sun')&&!holiday&&mins>=540&&mins<960;
+  const holiday=!!(closureStart&&closureEnd&&today>=closureStart&&today<=closureEnd),autoCloseMinutes=weekday==='Sat'?780:960,isOpen=mode==='manual'?status==='open':!(sundayClosed&&weekday==='Sun')&&!holiday&&mins>=540&&mins<autoCloseMinutes;
   const canManage=['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase());
   const statusHtml='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid #e9e9e9;border-radius:14px;background:#fafafa;margin-bottom:16px"><div><div style="font-size:11px;letter-spacing:.08em;color:#777;font-weight:700">STATUS SAAT INI</div><strong style="display:block;font-size:20px;margin-top:3px">'+(isOpen?'KEDAI BUKA':'KEDAI TUTUP')+'</strong></div><span style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;background:'+(mode==='manual'?'#fff0b3':'#eee')+'">'+(mode==='manual'?'MODE MANUAL':'MODE OTOMATIS')+'</span></div>';
   if(host.id==='dashboard-operational-controls'){host.innerHTML=statusHtml;return}
@@ -108,7 +108,7 @@ async function loadDashboardOperationalSettings(){
   host.innerHTML=statusHtml+(canManage?'<form id="operational-settings-form">'+manual+
    '<section style="'+card+'"><strong>Kontrol status kedai</strong><p class="muted" style="margin:4px 0 12px">Pilih status manual atau kembali ke jadwal otomatis.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="setDashboardOperationalStatus(\'open\')">Buka Kedai Manual</button><button class="btn" type="button" onclick="setDashboardOperationalStatus(\'closed\')">Tutup Kedai Manual</button><button class="btn dark" type="button" onclick="setDashboardOperationalStatus(\'auto\')">Mode Otomatis</button></div></section>'+
    '<section style="'+card+'"><strong>Informasi untuk pelanggan</strong><p class="muted" style="margin:4px 0 12px">Alasan tutup dan perkiraan waktu buka kembali ditampilkan di website.</p><div style="'+grid+'">'+input('Alasan kedai tutup','reason',reason,'text','Contoh: Ada keperluan keluarga')+input('Informasi buka kembali','nextOpen',nextOpen,'text','Contoh: Senin pukul 09.00 WIB')+'</div></section>'+
-   '<details class="operational-advanced" style="'+card+'"><summary><strong>Jadwal libur &amp; Minggu</strong><span>Atur jika ada perubahan</span></summary><div class="operational-advanced-body"><p class="muted" style="margin:8px 0 10px">Mode otomatis tetap memakai jam 09.00–16.00 WIB.</p><div style="'+grid+'">'+input('Mulai tanggal','closureStart',closureStart,'date')+input('Tanggal terakhir','closureEnd',closureEnd,'date')+input('Alasan libur khusus','closureReason',closureReason,'text','Contoh: Libur hari raya')+'</div><label style="display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12px"><input type="checkbox" name="sundayClosed" '+(sundayClosed?'checked':'')+'> Tutup rutin setiap hari Minggu</label></div></details>'+
+   '<details class="operational-advanced" style="'+card+'"><summary><strong>Jadwal libur &amp; Minggu</strong><span>Atur jika ada perubahan</span></summary><div class="operational-advanced-body"><p class="muted" style="margin:8px 0 10px">Mode otomatis: Senin–Jumat 09.00–16.00 WIB, Sabtu 09.00–13.00 WIB, dan Minggu tutup.</p><div style="'+grid+'">'+input('Mulai tanggal','closureStart',closureStart,'date')+input('Tanggal terakhir','closureEnd',closureEnd,'date')+input('Alasan libur khusus','closureReason',closureReason,'text','Contoh: Libur hari raya')+'</div><label style="display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12px"><input type="checkbox" name="sundayClosed" '+(sundayClosed?'checked':'')+'> Tutup rutin setiap hari Minggu</label></div></details>'+
    '<p class="muted" style="margin:0 0 8px">Pelanggan tetap dapat memesan saat kedai tutup. Pesanan diproses setelah kedai buka kembali.</p></form>':'<p class="muted">Pengaturan status hanya dapat diubah Owner atau Manager.</p>');
  }catch(e){host.innerHTML='<p class="muted">Status operasional belum dapat dimuat: '+esc(e.message)+'</p>'}
 }
@@ -1659,10 +1659,10 @@ function pengaturan(){
  if(cloudMember?.role==='owner'){loadPaoyinMembers();}
 }
 function orderWasPlacedAfterHours(createdAt){
- const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(createdAt));
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(createdAt));
  const values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- const minutes=Number(values.hour)*60+Number(values.minute);
- return minutes<540||minutes>=960;
+ const minutes=Number(values.hour)*60+Number(values.minute),closeMinutes=values.weekday==='Sat'?780:960;
+ return minutes<540||minutes>=closeMinutes;
 }
 
 
