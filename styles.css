@@ -1897,3 +1897,22 @@ footer{color:#99968d!important}
     box-sizing:border-box !important;
   }
 }
+
+
+/* Header follows the actual desktop sidebar state, not the old fixed offset. */
+@media screen and (min-width:701px) {
+  body:not(.desktop-nav-open) > .main > .topbar {
+    left:0 !important;
+    right:0 !important;
+    width:100% !important;
+    max-width:none !important;
+    box-sizing:border-box !important;
+  }
+  body.desktop-nav-open > .main > .topbar {
+    left:258px !important;
+    right:0 !important;
+    width:auto !important;
+    max-width:none !important;
+    box-sizing:border-box !important;
+  }
+}
