@@ -1823,3 +1823,15 @@ footer{color:#99968d!important}
   .sidebar{transition:transform .22s ease,visibility .22s ease!important}
   .main{transition:margin-left .22s ease,width .22s ease!important}
 }
+
+
+/* Ensure the desktop menu control overrides the old desktop-hide rule. */
+@media screen and (min-width:701px) {
+  header.topbar > #mobile-menu-toggle.mobile-menu-toggle {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 100 !important;
+  }
+}
