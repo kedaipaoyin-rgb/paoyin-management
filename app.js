@@ -1749,7 +1749,7 @@ async function markPaoyinOrdersRead(orderIds){
  await refreshPaoyinOrderBadge();
 }
 
-function showOnlineAddress(orderId){const address=window.__paoyinOnlineAddresses?.[orderId]||'';if(!address)return alert('Alamat tidak tersedia.');alert('ALAMAT PENGANTARAN\\n\\n'+address)}
+function showOnlineAddress(orderId){const address=window.__paoyinOnlineAddresses?.[orderId]||'';if(!address)return alert('Alamat tidak tersedia.');alert('ALAMAT PENGANTARAN\n\n'+address)}
 async function copyOnlineAddress(orderId,button){const address=window.__paoyinOnlineAddresses?.[orderId]||'';if(!address)return alert('Alamat tidak tersedia.');try{await navigator.clipboard.writeText(address);const old=button?.innerHTML;if(button){button.innerHTML='✓';button.title='Alamat tersalin';setTimeout(()=>{button.innerHTML=old||'⧉';button.title='Salin alamat'},1400)}else alert('Alamat berhasil disalin.')}catch(e){const area=document.createElement('textarea');area.value=address;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();alert(ok?'Alamat berhasil disalin.':'Gagal menyalin alamat. Silakan salin manual.')}}
 
 async function pesanan(){
