@@ -2469,7 +2469,7 @@ async function upahbarista(){
   const linked=(db.orders||[]).find(o=>o.saleId===s.id);
   if(!linked||linked.baristaStatus!=='Sudah diserahkan'||s.cancelled)return null;
   const items=Array.isArray(s.items)?s.items:[];
-  return {key:'kasir:'+linked.id,code:linked.id,source:s.source||'Kasir',items,cups:baristaCupCount(items),completedAt:linked.baristaUpdatedAt||s.timestamp||s.date,customer:linked.customerName||s.customerName||'Pesanan kasir'};
+  return {key:'kasir:'+linked.id,code:linked.saleId||s.id,source:s.source||'Kasir',items,cups:baristaCupCount(items),completedAt:linked.baristaUpdatedAt||s.timestamp||s.date,customer:linked.customerName||s.customerName||'Pesanan kasir'};
  }).filter(Boolean);
  const web=(online||[]).map(o=>{
   const items=(o.items||[]).map(i=>({...i,qty:Number(i.quantity??i.qty)||0}));
@@ -2711,7 +2711,7 @@ async function barista(){
   if((db.orders||[]).length>ordersBefore)save();
   const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
    const linked=(db.orders||[]).find(o=>o.saleId===s.id);
-   return {kind:'kasir',id:linked?.id||s.id,saleId:s.id,code:linked?.id||s.id,source:s.source||'Kasir',created:s.timestamp||s.date,customer:linked?.customerName||'Pesanan kasir',items:s.items||[],fulfillment:linked?.fulfillment||'pickup',status:linked?.baristaStatus||'Menunggu dibuat',total:s.total,method:s.method,linked};
+   return {kind:'kasir',id:linked?.id||s.id,saleId:s.id,code:linked?.saleId||s.id,source:s.source||'Kasir',created:s.timestamp||s.date,customer:linked?.customerName||'Pesanan kasir',items:s.items||[],fulfillment:linked?.fulfillment||'pickup',status:linked?.baristaStatus||'Menunggu dibuat',total:s.total,method:s.method,linked};
   });
   const web=(online||[]).filter(o=>o.payment_status==='Lunas'&&o.status!=='Dibatalkan').map(o=>({kind:'online',id:o.id,code:o.order_code,source:'Online',created:o.created_at,customer:o.customer_name||'Paople',items:(o.items||[]).map(i=>({...i,qty:Number(i.quantity)||0})),fulfillment:o.fulfillment==='delivery'?'delivery':o.fulfillment==='dine_in'?'dine_in':'pickup',delivery_address:o.delivery_address||'',status:o.status||'Baru',total:o.total}));
   const all=[...web,...cashier].sort((a,b)=>new Date(a.created||0)-new Date(b.created||0));
