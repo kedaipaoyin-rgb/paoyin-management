@@ -976,6 +976,28 @@ async function shareMonthlyReport(month){
   }
  }catch(e){if(e.name!=='AbortError')alert('Tidak dapat membuka menu berbagi. Kamu masih bisa membuat PDF melalui Cetak / Simpan sebagai PDF.');}
 }
+function saleMarginRows(from,to){
+ const totals=new Map();
+ const sales=(db.sales||[]).filter(x=>String(x.date||'')>=from&&String(x.date||'')<=to&&isCountableSale(x));
+ for(const sale of sales){
+  for(const item of sale.items||[]){
+   const product=db.products.find(p=>p.id===item.id)||db.products.find(p=>String(p.name||'').toLowerCase()===String(item.name||'').toLowerCase());
+   const key=product?.id||String(item.id||item.name||'unknown');
+   const hppKnown=!!product&&hppMap.has(product.id);
+   const qty=Number(item.qty)||0,price=Number(item.price??item.unitPrice)||0;
+   const row=totals.get(key)||{name:item.name||product?.name||'Menu tidak ditemukan',qty:0,revenue:0,hpp:0,hppKnown:true};
+   row.qty+=qty;row.revenue+=price*qty;
+   if(hppKnown)row.hpp+=(Number(hppMap.get(product.id))||0)*qty;else row.hppKnown=false;
+   totals.set(key,row);
+  }
+ }
+ return [...totals.values()].map(x=>({...x,margin:x.hppKnown?x.revenue-x.hpp:null,percent:x.hppKnown&&x.revenue>0?(x.revenue-x.hpp)/x.revenue*100:null})).sort((a,b)=>b.revenue-a.revenue);
+}
+function saleMarginTable(rows){
+ if(!rows.length)return '<p class="muted">Belum ada produk terjual pada periode ini.</p>';
+ const complete=rows.every(x=>x.hppKnown),sum=key=>rows.reduce((n,x)=>n+(Number(x[key])||0),0),revenue=sum('revenue'),hpp=sum('hpp'),margin=revenue-hpp;
+ return '<div class="table-wrap"><table><thead><tr><th>Produk</th><th>Terjual</th><th>Penjualan</th><th>Margin keuntungan</th><th>Margin %</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+money(x.revenue)+'</td><td>'+(x.hppKnown?money(x.margin):'HPP belum diisi')+'</td><td>'+(x.hppKnown&&x.percent!==null?x.percent.toFixed(1).replace('.',',')+'%':'—')+'</td></tr>').join('')+'</tbody><tfoot><tr><th>TOTAL</th><th>'+rows.reduce((n,x)=>n+x.qty,0)+'</th><th>'+money(revenue)+'</th><th>'+(complete?money(margin):'Belum lengkap')+'</th><th>'+(complete&&revenue>0?(margin/revenue*100).toFixed(1).replace('.',',')+'%':'—')+'</th></tr></tfoot></table></div>'+(complete?'':'<p class="muted">Margin total belum lengkap karena ada produk yang belum memiliki HPP.</p>');
+}
 function simpleFinanceReportData(from,to){
  const all=(db.ledger||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
  const inRange=x=>String(x.date||'')>=from&&String(x.date||'')<=to;
@@ -1035,7 +1057,8 @@ function financeAccountTable(rows){
 function exportSimpleFinanceExcel(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
- const d=simpleFinanceReportData(from,to),rows=[
+ const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to),rows=[
+  ...marginRows.map(x=>({Bagian:'Margin Keuntungan Produk',Produk:x.name,Terjual:x.qty,Penjualan:x.revenue,HPP:x.hpp,MarginKeuntungan:x.margin??'HPP belum diisi',MarginPersen:x.percent===null?'':x.percent})),
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Uang Masuk',Akun:'',Nominal:d.cashIn},
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Pengeluaran Kedai',Akun:'',Nominal:d.businessOut},
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Penggantian Uang Pribadi',Akun:'',Nominal:d.personalOut},
@@ -1050,14 +1073,15 @@ function exportSimpleFinanceExcel(){
 function exportSimpleFinancePDF(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
- const d=simpleFinanceReportData(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+window.financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
+ const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+window.financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
  const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk menyimpan PDF.');
- w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+'<h2>Rincian Penggantian Uang Pribadi</h2>'+financePersonalDetailTable(d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
+ w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+'<h2>Margin Keuntungan per Produk</h2>'+saleMarginTable(marginRows)+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+'<h2>Rincian Penggantian Uang Pribadi</h2>'+financePersonalDetailTable(d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
  w.document.close();
 }
 async function laporan(){
  const from=window.reportFrom||defaultFinanceReportFrom(),to=window.reportTo||today();
- const d=simpleFinanceReportData(from,to);
+ let hppLoadError='';try{await loadHppData()}catch(e){hppLoadError=e?.message||'HPP tidak dapat dimuat'}
+ const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to);
  app.innerHTML=
  '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Semua data</button></div></div>'+
  '<p class="muted">Ringkasan keuangan PAOYIN · '+esc(from)+' sampai '+esc(to)+'</p>'+
@@ -1067,6 +1091,8 @@ async function laporan(){
   ['Penggantian Uang Pribadi',money(d.personalOut)],
   ['Saldo',money(d.balance)]
  ].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+ (hppLoadError?'<p class="muted">Data margin belum dapat dimuat: '+esc(hppLoadError)+'</p>':'')+
+ '<details class="panel"><summary><b>Margin Keuntungan per Produk</b></summary>'+saleMarginTable(marginRows)+'</details>'+
  '<details class="panel" open><summary><b>Rincian Uang Masuk · '+money(d.cashIn)+'</b></summary>'+window.financeDetailTable(d.income)+'</details>'+
  '<details class="panel"><summary><b>Rincian Pengeluaran Kedai · '+money(d.businessOut)+'</b></summary>'+window.financeDetailTable(d.business)+'</details>'+
  '<details class="panel"><summary><b>Rincian Penggantian Uang Pribadi · '+money(d.personalOut)+'</b></summary>'+financePersonalDetailTable(d.personal)+'</details>'+
