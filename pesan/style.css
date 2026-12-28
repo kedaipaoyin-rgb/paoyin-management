@@ -1997,3 +1997,5 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .customer-received-button{width:100%;min-height:44px;border:0;border-radius:11px;padding:11px 16px;background:#191916;color:#FCDE0C;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .customer-received-button:disabled{opacity:.6;cursor:wait}
 .customer-received-button:focus-visible{outline:3px solid #FCDE0C;outline-offset:2px}
+
+.customer-order-item-category{display:inline-block;margin:0 0 3px;padding:2px 6px;border-radius:5px;background:#fff0a6;color:#665400;font-size:9px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;line-height:1.35}
