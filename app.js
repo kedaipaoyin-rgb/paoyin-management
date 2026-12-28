@@ -1058,7 +1058,7 @@ function exportSimpleFinanceExcel(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to),rows=[
-  ...marginRows.map(x=>({Bagian:'Margin Keuntungan Produk',Produk:x.name,Terjual:x.qty,Penjualan:x.revenue,HPP:x.hpp,MarginKeuntungan:x.margin??'HPP belum diisi',MarginPersen:x.percent===null?'':x.percent})),
+  ...marginRows.map(x=>({Bagian:'Margin Keuntungan Produk',Produk:x.name,Terjual:x.qty,Penjualan:x.revenue,MarginKeuntungan:x.margin??'HPP belum diisi',MarginPersen:x.percent===null?'':x.percent})),
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Uang Masuk',Akun:'',Nominal:d.cashIn},
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Pengeluaran Kedai',Akun:'',Nominal:d.businessOut},
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Penggantian Uang Pribadi',Akun:'',Nominal:d.personalOut},
