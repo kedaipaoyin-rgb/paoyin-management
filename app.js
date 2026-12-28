@@ -1,5 +1,5 @@
 const KEY='paoyin_operational_v2', $=s=>document.querySelector(s), id=()=> 'PYN-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(+n||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const empty=()=>({announcements:[],products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],expenseDues:[],orders:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],baristaClosings:[],baristaManualEntries:[],refunds:[],shifts:[],monthlyReports:[],audit:[],settings:{apiUrl:'',apiKey:''},payment:{bankName:'',accountName:'',accountNumber:'',whatsapp:'',instructions:'Transfer sesuai total pesanan, lalu konfirmasi ke WhatsApp PAOYIN.'}});
+const empty=()=>({announcements:[],products:[],ingredients:[],recipes:[],ledger:[],people:[{id:'owner',name:'Pemilik',role:'Owner'}],accounts:[{id:'cash',name:'Kas Kedai',type:'Kas',opening:0},{id:'bank',name:'Rekening/QRIS Kedai',type:'Bank',opening:0}],purchases:[],movements:[],expenses:[],expenseDues:[],orders:[],sales:[],funding:[],payables:[],settlements:[],cashClosings:[],baristaClosings:[],baristaManualEntries:[],baristaManualDeletedIds:[],refunds:[],shifts:[],monthlyReports:[],audit:[],settings:{apiUrl:'',apiKey:''},payment:{bankName:'',accountName:'',accountNumber:'',whatsapp:'',instructions:'Transfer sesuai total pesanan, lalu konfirmasi ke WhatsApp PAOYIN.'}});
 let savedDbRaw=null;try{savedDbRaw=localStorage.getItem(KEY)}catch(storageReadError){console.error('Gagal membaca penyimpanan lokal PAOYIN:',storageReadError)}let db;try{db=JSON.parse(savedDbRaw)||empty()}catch(parseError){db=empty();if(savedDbRaw){try{localStorage.setItem(KEY+'_corrupt_backup',savedDbRaw)}catch(backupError){console.error('Cadangan data lokal gagal dibuat:',backupError)}}}const defaultDb=empty();const invalidCollections=Object.keys(defaultDb).filter(k=>Array.isArray(defaultDb[k])&&!Array.isArray(db[k]));if(invalidCollections.length){try{localStorage.setItem(KEY+'_before_repair',JSON.stringify({savedAt:new Date().toISOString(),invalidCollections,data:db}))}catch{}}for(const k in defaultDb){if(db[k]===undefined||(Array.isArray(defaultDb[k])&&!Array.isArray(db[k])))db[k]=defaultDb[k]}if(!db.settings||typeof db.settings!=='object'||Array.isArray(db.settings))db.settings=defaultDb.settings;if(!db.settings.apiUrl)db.settings.apiUrl='https://script.google.com/macros/s/AKfycbzML4iToey83IthdzmF63tBnm_Y51jntYU79WK0h3dqtKHaXyKuEX4lqC6hjkHG9yotuw/exec';let cart=[],current='dashboard',editingUnpaidOrderId=null;const hppMap=new Map();
 let appReady=false,syncTimer=null,cloudBusy=false,syncAgain=false,syncStatus='Belum tersinkron';
 const CLOUD_URL='https://kamosaplgisyujtjqmgy.supabase.co',CLOUD_KEY='sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv';
@@ -2062,10 +2062,17 @@ async function syncCloudNow(){
  cloudBusy=true;syncAgain=false;
  const savedSeq=cloudChangeSeq;
  try{
-  const payload=cloudPayload(),nextVersion=cloudVersion+1;
-  const {data,error}=await cloud.from('paoyin_state').update({payload,version:nextVersion,updated_at:new Date().toISOString()}).eq('id','paoyin_main').eq('version',cloudVersion).select('version,updated_at').maybeSingle();
+  const latest=await fetchCloudRow();if(!latest)throw Error('Data cloud utama tidak ditemukan.');
+  const payload=cloudPayload();
+  const deleted=new Set([...(latest.payload?.baristaManualDeletedIds||[]),...(payload.baristaManualDeletedIds||[])]);
+  const manualMap=new Map();
+  [...(latest.payload?.baristaManualEntries||[]),...(payload.baristaManualEntries||[])].forEach(entry=>{if(entry?.id&&!deleted.has(entry.id))manualMap.set(entry.id,entry)});
+  payload.baristaManualDeletedIds=[...deleted];payload.baristaManualEntries=[...manualMap.values()];
+  const nextVersion=(Number(latest.version)||cloudVersion)+1;
+  const {data,error}=await cloud.from('paoyin_state').update({payload,version:nextVersion,updated_at:new Date().toISOString()}).eq('id','paoyin_main').eq('version',Number(latest.version)||cloudVersion).select('version,updated_at').maybeSingle();
   if(error)throw error;
   if(!data){setSyncStatus('Konflik perubahan: ada perangkat lain yang lebih dulu menyimpan. Cadangkan data lokal lalu ambil data terbaru.');return}
+  db.baristaManualEntries=payload.baristaManualEntries;db.baristaManualDeletedIds=payload.baristaManualDeletedIds;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}
   cloudVersion=Number(data.version);if(cloudChangeSeq===savedSeq){cloudDirty=false;setSyncStatus('Tersinkron otomatis · '+new Date(data.updated_at).toLocaleTimeString('id-ID'))}else{cloudDirty=true;setSyncStatus('Ada perubahan baru · melanjutkan sinkronisasi…');syncAgain=true}
  }catch(e){setSyncStatus('Gagal sinkron: '+e.message+' · data lokal tetap tersimpan')}
  finally{cloudBusy=false;if(syncAgain){syncAgain=false;scheduleAutoSync()}}
@@ -2314,7 +2321,7 @@ async function addBaristaManualEntry(){
  const notes=prompt('Keterangan (opsional)','Kopi khusus, tidak ada pembayaran')||'';
  db.baristaManualEntries=db.baristaManualEntries||[];
  const entry={id:id(),customer:customer.trim()||'Tidak disebutkan',menu:menu.trim()||'Menu tidak disebutkan',cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()};
- db.baristaManualEntries.push(entry);
+ db.baristaManualEntries.push(entry);db.baristaManualDeletedIds=(db.baristaManualDeletedIds||[]).filter(x=>x!==entry.id);
  await persistBaristaManualEntry(entry.id,'ditambahkan');
 }
 async function editBaristaManualEntry(entryId){
@@ -2325,13 +2332,13 @@ async function editBaristaManualEntry(entryId){
  const cups=Number(String(cupsRaw).replace(/[^0-9]/g,''));if(!Number.isInteger(cups)||cups<1)return alert('Jumlah cup harus bilangan bulat minimal 1.');
  const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(e.completedAt)));if(dateRaw===null)return;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw))return alert('Format tanggal harus YYYY-MM-DD.');
- e.customer=customer.trim()||'Tidak disebutkan';e.menu=menu.trim()||'Menu tidak disebutkan';e.cups=cups;e.completedAt=new Date(dateRaw+'T12:00:00+07:00').toISOString();e.notes=prompt('Keterangan (opsional)',e.notes||'')||'';
+ db.baristaManualDeletedIds=(db.baristaManualDeletedIds||[]).filter(x=>x!==entryId);e.customer=customer.trim()||'Tidak disebutkan';e.menu=menu.trim()||'Menu tidak disebutkan';e.cups=cups;e.completedAt=new Date(dateRaw+'T12:00:00+07:00').toISOString();e.notes=prompt('Keterangan (opsional)',e.notes||'')||'';
  await persistBaristaManualEntry(entryId,'diperbarui');
 }
 async function deleteBaristaManualEntry(entryId){
  const e=(db.baristaManualEntries||[]).find(x=>x.id===entryId);if(!e)return;
  if(!confirm('Hapus input manual '+(e.menu||'')+' atas nama '+(e.customer||'')+'?'))return;
- db.baristaManualEntries=db.baristaManualEntries.filter(x=>x.id!==entryId);
+ db.baristaManualEntries=db.baristaManualEntries.filter(x=>x.id!==entryId);db.baristaManualDeletedIds=db.baristaManualDeletedIds||[];if(!db.baristaManualDeletedIds.includes(entryId))db.baristaManualDeletedIds.push(entryId);
  if(!save())return alert('Gagal menyimpan penghapusan di perangkat.');
  await syncCloudNow();
  if(cloudDirty)return alert('Penghapusan belum tersinkron ke cloud. Data lokal tetap dipertahankan; periksa status sinkronisasi.');
