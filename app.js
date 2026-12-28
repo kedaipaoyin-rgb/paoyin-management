@@ -1954,9 +1954,18 @@ async function pesanan(){
  if(reconciled){save();await syncCloudNow();}
  let autoRecorded=false;for(const paidOrder of (data||[]).filter(x=>x.status==='Selesai'&&x.payment_status==='Lunas'&&!x.recorded_sale_id)){if(await recordOnlinePaidSale(paidOrder.id,{quiet:true}))autoRecorded=true}if(autoRecorded){pesanan();return}
  const statuses=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Selesai','Dibatalkan'];
+ const onlineCategoryOfItem=item=>{
+  const product=(db.products||[]).find(p=>(item.product_id&&p.id===item.product_id)||(!item.product_id&&String(p.name||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()));
+  return String(product?.category??product?.kategori??'').trim()||'Lainnya';
+ };
+ const onlineCategories=['Semua',...Array.from(new Set((db.products||[]).map(p=>String(p.category??p.kategori??'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'id'))];
+ if(!onlineCategories.includes(window.__paoyinOnlineOrderCategory||'Semua'))window.__paoyinOnlineOrderCategory='Semua';
+ const selectedOnlineCategory=window.__paoyinOnlineOrderCategory||'Semua';
+ const visibleOnlineOrders=selectedOnlineCategory==='Semua'?(data||[]):(data||[]).filter(o=>(o.items||[]).some(item=>onlineCategoryOfItem(item)===selectedOnlineCategory));
+ const onlineCategoryFilters='<div style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;align-items:center">'+onlineCategories.map(c=>'<button type="button" class="btn '+(c===selectedOnlineCategory?'dark':'')+'" style="border-radius:999px;padding:7px 12px" onclick="setOnlineOrderCategory(\\''+esc(c)+'\\')">'+esc(c==='Semua'?'Semua menu':c)+'</button>').join('')+'</div>';
  window.__paoyinOnlineAddresses={};
-  target.innerHTML=tbl(['Kode / Waktu','Paople','Jenis pesanan','Alamat','Menu','Total','Pembayaran','Status / Aksi'],(data||[]).map(o=>{
-  const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+'</b> × '+Number(i.quantity||0)+(i.variantLabel||Object.keys(i.options||{}).length?' <small class="muted">'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</small>':'')+'</div>').join('');
+  target.innerHTML=onlineCategoryFilters+tbl(['Kode / Waktu','Paople','Jenis pesanan','Alamat','Menu','Total','Pembayaran','Status / Aksi'],visibleOnlineOrders.map(o=>{
+  const items=(o.items||[]).map(i=>'<div><b>'+esc(i.name)+'</b> <small style="display:inline-block;padding:2px 6px;border-radius:6px;background:#fff4bd;color:#665500;font-size:10px;font-weight:700">'+esc(onlineCategoryOfItem(i))+'</small> × '+Number(i.quantity||0)+(i.variantLabel||Object.keys(i.options||{}).length?' <small class="muted">'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</small>':'')+'</div>').join('');
   const when=new Date(o.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
   const queueBadge=orderWasPlacedAfterHours(o.created_at)?'<div style="display:inline-block;margin-top:5px;padding:4px 8px;border-radius:7px;background:#fff0d2;color:#805500;font-size:11px;font-weight:700">ANTREAN LUAR JAM OPERASIONAL · MULAI 09.00 WIB</div>':'';
   const fulfillment=o.fulfillment==='delivery'?'Pesan antar':o.fulfillment==='dine_in'?'Dine-in / Makan di tempat':'Pickup / Ambil di kedai';
@@ -1972,6 +1981,7 @@ async function pesanan(){
  }).reverse());
  if(!(data||[]).length)target.innerHTML=note('Belum ada pesanan Paople.');
 }
+function setOnlineOrderCategory(category){window.__paoyinOnlineOrderCategory=category||'Semua';pesanan()}
 async function updateOnlineOrderStatus(orderId,status){
  const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Selesai','Dibatalkan'];
  if(!allowed.includes(status))return alert('Status pesanan tidak valid.');
