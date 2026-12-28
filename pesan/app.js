@@ -785,6 +785,8 @@ async function loadCustomerOrders(){
  const host=$("#customer-orders");if(!host)return;
  if(!currentUser){host.innerHTML='<p class="account-muted">Silakan masuk melalui tombol profil di header (Alamatku) untuk melihat riwayat pesananmu. Tidak perlu login ulang dari halaman Pesanan Saya.</p>';return}
  host.innerHTML='<p class="account-muted">Memuat pesanan…</p>';
+ // Kategori produk berasal dari katalog publik. Pastikan katalog selesai dimuat sebelum mencocokkan product_id pada riwayat pesanan.
+ if(!products.length)await loadMenu();
  const {data,error}=await client.from("paoyin_online_orders").select("*").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(1000);
  if(error){host.innerHTML='<p class="account-error">Pesanan belum dapat dimuat. Coba lagi sebentar.</p>';console.error(error);return}
  customerOrderCache=new Map(data.map(order=>[order.id,order]));
