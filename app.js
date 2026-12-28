@@ -165,6 +165,45 @@ async function uploadMenuPhoto(productId,file){
  if(!publicUrl)throw Error('Foto berhasil diunggah, tetapi alamat foto tidak berhasil dibuat.');
  return publicUrl;
 }
+function cropMenuImage(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+   const size=320,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext('2d');
+   let zoom=1,panX=0,panY=0;
+   const base=Math.max(size/img.naturalWidth,size/img.naturalHeight);
+   const draw=()=>{
+    const scale=base*zoom,w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+    const x=(size-w)/2+panX*(w-size)/2;
+    const y=(size-h)/2+panY*(h-size)/2;
+    ctx.clearRect(0,0,size,size);ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
+    ctx.drawImage(img,x,y,w,h);
+   };
+   const overlay=document.createElement('div');
+   overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+   overlay.innerHTML='<section style="background:#fff;color:#191916;border-radius:18px;padding:18px;width:min(100%,430px);max-height:95dvh;overflow:auto;box-shadow:0 20px 60px #0006"><h2 style="margin:0 0 6px;font-size:20px">Sesuaikan foto menu</h2><p style="margin:0 0 14px;color:#666;font-size:13px">Geser posisi dan atur zoom agar foto pas di bingkai persegi.</p><div style="display:flex;justify-content:center"><canvas width="320" height="320" style="width:min(100%,320px);aspect-ratio:1;object-fit:contain;border-radius:12px;background:#eee"></canvas></div><label style="display:block;margin-top:14px;font-size:13px;font-weight:600">Perbesar / perkecil</label><input data-crop="zoom" type="range" min="1" max="3" step=".01" value="1" style="width:100%"><label style="display:block;margin-top:8px;font-size:13px;font-weight:600">Geser kiri / kanan</label><input data-crop="x" type="range" min="-1" max="1" step=".01" value="0" style="width:100%"><label style="display:block;margin-top:8px;font-size:13px;font-weight:600">Geser atas / bawah</label><input data-crop="y" type="range" min="-1" max="1" step=".01" value="0" style="width:100%"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" data-crop="cancel" class="btn">Batal</button><button type="button" data-crop="reset" class="btn">Atur ulang</button><button type="button" data-crop="apply" class="btn primary">Gunakan foto</button></div></section>';
+   document.body.appendChild(overlay);
+   const cv=overlay.querySelector('canvas');
+   const render=()=>{draw();const c=cv.getContext('2d');c.clearRect(0,0,size,size);c.drawImage(canvas,0,0)};
+   const z=overlay.querySelector('[data-crop="zoom"]'),x=overlay.querySelector('[data-crop="x"]'),y=overlay.querySelector('[data-crop="y"]');
+   z.oninput=()=>{zoom=+z.value;render()};x.oninput=()=>{panX=+x.value;render()};y.oninput=()=>{panY=+y.value;render()};
+   overlay.querySelector('[data-crop="reset"]').onclick=()=>{zoom=1;panX=panY=0;z.value=1;x.value=y.value=0;render()};
+   const close=()=>{overlay.remove();URL.revokeObjectURL(url)};
+   overlay.querySelector('[data-crop="cancel"]').onclick=()=>{close();resolve(null)};
+   overlay.querySelector('[data-crop="apply"]').onclick=()=>{
+    const out=document.createElement('canvas');out.width=900;out.height=900;
+    const c=out.getContext('2d'),scale=Math.max(900/img.naturalWidth,900/img.naturalHeight)*zoom;
+    const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+    c.drawImage(img,(900-w)/2+panX*(w-900)/2,(900-h)/2+panY*(h-900)/2,w,h);
+    out.toBlob(blob=>{close();if(blob)resolve(new File([blob],'paoyin-menu.jpg',{type:'image/jpeg',lastModified:Date.now()}));else reject(Error('Gagal memproses hasil crop foto.'))},'image/jpeg',.9);
+   };
+   render();
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Foto tidak dapat dibuka.'))};
+  img.src=url;
+ });
+}
 async function uploadProductImage(productId){
  const p=db.products.find(x=>x.id===productId);if(!p)return alert('Produk tidak ditemukan.');
  const picker=document.createElement('input');
@@ -177,14 +216,15 @@ async function uploadProductImage(productId){
  picker.addEventListener('change',async()=>{
   const file=picker.files?.[0];cleanup();if(!file)return;
   const button=[...document.querySelectorAll('button[data-id]')].find(b=>b.dataset.id===productId&&/foto/i.test(b.textContent));
-  if(button){button.disabled=true;button.textContent='Mengunggah…'}
+  if(button){button.disabled=true;button.textContent='Menyiapkan crop…'}
   try{
-   const nextUrl=await uploadMenuPhoto(productId,file);
-   const previousUrl=p.imageUrl;
-   p.imageUrl=nextUrl;
+   if(file.size>5*1024*1024)throw Error('Ukuran foto maksimal 5 MB.');
+   const cropped=await cropMenuImage(file);if(!cropped){if(button){button.disabled=false;button.textContent=p.imageUrl?'Ganti foto':'Upload foto'}return}
+   if(button)button.textContent='Mengunggah…';
+   const nextUrl=await uploadMenuPhoto(productId,cropped);
+   const previousUrl=p.imageUrl;p.imageUrl=nextUrl;
    if(!save()){p.imageUrl=previousUrl;throw Error('Penyimpanan perangkat gagal. Foto belum diterapkan ke data produk.')}
-   page('produk');
-   setSyncStatus('Foto produk tersimpan · menyinkronkan ke cloud…');
+   page('produk');setSyncStatus('Foto produk tersimpan · menyinkronkan ke cloud…');
    alert('Foto menu berhasil diperbarui.');
   }catch(e){
    if(button){button.disabled=false;button.textContent=p.imageUrl?'Ganti foto':'Upload foto'}
@@ -192,8 +232,7 @@ async function uploadProductImage(productId){
    alert('Foto belum berhasil diperbarui: '+(e?.message||'Kesalahan tidak diketahui'));
   }
  });
- window.addEventListener('focus',onFocus,{once:true});
- picker.click();
+ window.addEventListener('focus',onFocus,{once:true});picker.click();
 }
 function bahan(){app.innerHTML='';form('Tambah bahan baku',[field('Nama bahan','name','text','required'),sel('Satuan','unit',['kg','gram','liter','ml','pcs','pack','botol','sachet','lembar','dus'].map(x=>'<option value="'+x+'">'+x+'</option>').join('')),field('Batas stok minimum','min','number','min="0" value="0"')],d=>{const name=d.get('name').trim();if(db.ingredients.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Bahan baku sudah terdaftar.');db.ingredients.push({id:id(),name,unit:d.get('unit').trim(),min:+d.get('min'),qty:0})});app.innerHTML+='<h2>Saldo persediaan</h2>'+tbl(['Bahan','Stok','Satuan','Min.','Aksi'],db.ingredients.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+esc(x.unit)+'</td><td>'+x.min+rowActions('bahan',x.id)+'</tr>'))}
 function pihak(){app.innerHTML='';form('Tambah orang / supplier',[field('Nama','name','text','required'),sel('Jenis','role',['Owner','Manager','Kasir','Barista','Supplier','Lainnya'].map(x=>'<option>'+x+'</option>').join('')),field('Kontak','contact')],d=>{const name=d.get('name').trim();if(db.people.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Nama orang atau supplier sudah terdaftar.');db.people.push({id:id(),name,role:d.get('role'),contact:d.get('contact').trim()})});app.innerHTML+='<h2>Daftar pihak</h2>'+tbl(['Nama','Jenis','Kontak','Aksi'],db.people.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+esc(x.contact||'-')+rowActions('pihak',x.id)+'</tr>'))}
