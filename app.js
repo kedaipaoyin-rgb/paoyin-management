@@ -916,7 +916,7 @@ function simpleFinanceReportData(from,to){
  const enrich=t=>({...t,accountName:accountName(t.accountId),note:relatedNote(t)});
  const income=period.filter(t=>t.direction==='in').map(enrich);
  const outflow=period.filter(t=>t.direction==='out').map(enrich);
- const personal=outflow.filter(t=>String(t.source||'').toLowerCase().includes('pengeluaran pribadi'));
+ const personal=outflow.filter(t=>String(t.source||'').toLowerCase().includes('penggantian uang pribadi'));
  const business=outflow.filter(t=>!String(t.source||'').toLowerCase().includes('pribadi'));
  const sum=rows=>rows.reduce((a,x)=>a+(+x.amount||0),0);
  const accounts=(db.accounts||[]).map(a=>{
@@ -946,7 +946,7 @@ function exportSimpleFinanceExcel(){
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Saldo akhir',Akun:'',Nominal:d.balance},
   ...d.income.map(t=>({Bagian:'Uang Masuk',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
   ...d.business.map(t=>({Bagian:'Pengeluaran Kedai',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
-  ...d.personal.map(t=>({Bagian:'Pengeluaran Pribadi',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
+  ...d.personal.map(t=>({Bagian:'Penggantian Uang Pribadi',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
   ...d.accounts.map(a=>({Bagian:'Rincian Saldo',Tanggal:'',Keterangan:a.name,Akun:a.name,SaldoAwal:a.opening,UangMasuk:a.income,UangKeluar:a.outflow,Nominal:a.balance}))
  ];
  downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.csv');
@@ -956,7 +956,7 @@ function exportSimpleFinancePDF(){
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  const d=simpleFinanceReportData(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
  const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk menyimpan PDF.');
- w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Pengeluaran Pribadi',d.personalOut],['Saldo Akhir',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+section('Rincian Pengeluaran Pribadi',d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
+ w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo Akhir',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+section('Rincian Penggantian Uang Pribadi',d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
  w.document.close();
 }
 async function laporan(){
@@ -973,7 +973,7 @@ async function laporan(){
  ].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
  '<details class="panel" open><summary><b>Rincian Uang Masuk · '+money(d.cashIn)+'</b></summary>'+financeDetailTable(d.income)+'</details>'+
  '<details class="panel"><summary><b>Rincian Pengeluaran Kedai · '+money(d.businessOut)+'</b></summary>'+financeDetailTable(d.business)+'</details>'+
- '<details class="panel"><summary><b>Rincian Pengeluaran Pribadi · '+money(d.personalOut)+'</b></summary>'+financeDetailTable(d.personal)+'</details>'+
+ '<details class="panel"><summary><b>Rincian Penggantian Uang Pribadi · '+money(d.personalOut)+'</b></summary>'+financeDetailTable(d.personal)+'</details>'+
  '<details class="panel"><summary><b>Asal Saldo · '+money(d.balance)+'</b></summary><p class="muted">Saldo awal + uang masuk − uang keluar, dihitung per akun sampai tanggal '+esc(to)+'.</p>'+financeAccountTable(d.accounts)+'</details>'+
  '<div class="actions" style="margin-top:16px"><button class="btn" onclick="exportSimpleFinanceExcel()">Unduh Excel (CSV)</button><button class="btn dark" onclick="exportSimpleFinancePDF()">Unduh PDF</button></div>';
 }
