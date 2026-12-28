@@ -2760,7 +2760,7 @@ function renderBaristaPaySummary(orders){
  const byKey=new Map(orders.map(o=>[o.key,o]));
  const groups=new Map();
  db.baristaClosings.forEach(record=>{
-  const snapshots=Array.isArray(record.ordersSnapshot)&&record.ordersSnapshot.length?record.ordersSnapshot:(record.orderKeys||[]).map(k=>byKey.get(k)).filter(Boolean);
+  const snapshots=Array.isArray(record.ordersSnapshot)?record.ordersSnapshot:(record.orderKeys||[]).map(k=>byKey.get(k)).filter(Boolean);
   const dates=snapshots.map(o=>o.completedAt).filter(Boolean);
   const periodKey=dates.map(baristaWeekStartKey).filter(Boolean).sort()[0]||(record.startAt?baristaWeekStartKey(record.startAt):record.autoWeekKey||'legacy:'+record.id);
   if(!groups.has(periodKey))groups.set(periodKey,{periodKey,records:[],snapshots:[]});
