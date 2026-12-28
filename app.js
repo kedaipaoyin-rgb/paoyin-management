@@ -939,14 +939,17 @@ function defaultFinanceReportFrom(){
 }
 window.financeDetailTable = function(rows){
  if(!Array.isArray(rows)||!rows.length)return '<p class="muted">Belum ada transaksi pada periode ini.</p>';
- return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th>Nominal</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.note||t.memo||t.description||t.source||'—')+'</b></td><td>'+esc(t.accountName||'—')+'</td><td>'+money(t.amount)+'</td></tr>').join('')+'</tbody></table></div>';
+ const total=rows.reduce((n,t)=>n+(+t.amount||0),0);
+ return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th>Nominal</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.note||t.memo||t.description||t.source||'—')+'</b></td><td>'+esc(t.accountName||'—')+'</td><td>'+money(t.amount)+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="3">TOTAL</th><th>'+money(total)+'</th></tr></tfoot></table></div>';
 };
 function financePersonalDetailTable(rows){
  if(!rows.length)return '<p class="muted">Belum ada catatan penggantian uang pribadi pada periode ini.</p>';
- return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Orang / Keperluan</th><th>Total pengeluaran</th><th>Sudah diganti</th><th>Sisa</th><th>Status</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.personName)+'</b><div class="muted">'+esc(t.note||'—')+'</div></td><td>'+money(t.amount)+'</td><td>'+money(t.paid)+'</td><td>'+money(t.remaining)+'</td><td>'+esc(t.status)+'</td></tr>').join('')+'</tbody></table></div>';
+ const total=rows.reduce((s,t)=>({amount:s.amount+(+t.amount||0),paid:s.paid+(+t.paid||0),remaining:s.remaining+(+t.remaining||0)}),{amount:0,paid:0,remaining:0});
+ return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Orang / Keperluan</th><th>Total pengeluaran</th><th>Sudah diganti</th><th>Sisa</th><th>Status</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.personName)+'</b><div class="muted">'+esc(t.note||'—')+'</div></td><td>'+money(t.amount)+'</td><td>'+money(t.paid)+'</td><td>'+money(t.remaining)+'</td><td>'+esc(t.status)+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="2">TOTAL</th><th>'+money(total.amount)+'</th><th>'+money(total.paid)+'</th><th>'+money(total.remaining)+'</th><th></th></tr></tfoot></table></div>';
 }
 function financeAccountTable(rows){
- return '<div class="table-wrap"><table><thead><tr><th>Akun</th><th>Saldo awal</th><th>Masuk</th><th>Keluar</th><th>Saldo akhir</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+money(a.opening)+'</td><td>'+money(a.income)+'</td><td>'+money(a.outflow)+'</td><td><b>'+money(a.balance)+'</b></td></tr>').join('')+'</tbody></table></div>';
+ const total=rows.reduce((s,a)=>({opening:s.opening+(+a.opening||0),income:s.income+(+a.income||0),outflow:s.outflow+(+a.outflow||0),balance:s.balance+(+a.balance||0)}),{opening:0,income:0,outflow:0,balance:0});
+ return '<div class="table-wrap"><table><thead><tr><th>Akun</th><th>Saldo awal</th><th>Masuk</th><th>Keluar</th><th>Saldo akhir</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+money(a.opening)+'</td><td>'+money(a.income)+'</td><td>'+money(a.outflow)+'</td><td><b>'+money(a.balance)+'</b></td></tr>').join('')+'</tbody><tfoot><tr><th>TOTAL SALDO PAOYIN</th><th>'+money(total.opening)+'</th><th>'+money(total.income)+'</th><th>'+money(total.outflow)+'</th><th><b>'+money(total.balance)+'</b></th></tr></tfoot></table></div>';
 }
 function exportSimpleFinanceExcel(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
