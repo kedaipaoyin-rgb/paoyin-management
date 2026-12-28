@@ -2325,7 +2325,7 @@ function closeBaristaPeriod(){
  if(!confirm('Tutup akumulasi '+pending.reduce((n,o)=>n+o.cups,0)+' cup sekarang? Pesanan setelah penutupan akan masuk akumulasi baru.'))return;
  db.baristaClosings=db.baristaClosings||[];
  db.baristaClosings.push({id:id(),kind:'Manual',closedAt:new Date().toISOString(),orderKeys:pending.map(o=>o.key),cupCount:pending.reduce((n,o)=>n+o.cups,0),totalAmount:null,paymentStatus:'Belum dibayar'});
- save();barista();
+ save();upahbarista();
 }
 function setBaristaClosureAmount(closureId){
  const record=(db.baristaClosings||[]).find(x=>x.id===closureId);if(!record)return;
@@ -2333,13 +2333,13 @@ function setBaristaClosureAmount(closureId){
  if(value===null)return;
  const amount=Number(String(value).replace(/[^0-9]/g,''));
  if(!Number.isFinite(amount)||amount<0)return alert('Nominal tidak valid.');
- record.totalAmount=amount;save();barista();
+ record.totalAmount=amount;save();upahbarista();
 }
 function markBaristaClosurePaid(closureId){
  const record=(db.baristaClosings||[]).find(x=>x.id===closureId);if(!record)return;
  if(record.totalAmount===null||record.totalAmount===undefined)return alert('Isi nominal upah terlebih dahulu.');
  if(!confirm('Tandai pembayaran '+money(record.totalAmount)+' untuk '+record.cupCount+' cup sebagai sudah dibayar?'))return;
- record.paymentStatus='Sudah dibayar';record.paidAt=new Date().toISOString();save();barista();
+ record.paymentStatus='Sudah dibayar';record.paidAt=new Date().toISOString();save();upahbarista();
 }
 function renderBaristaPaySummary(orders){
  db.baristaClosings=db.baristaClosings||[];
