@@ -47,6 +47,7 @@ function renderOperatingStatus(){
 renderOperatingStatus();setInterval(renderOperatingStatus,30000);
 
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function getOrderItemCategory(item){const id=String(item?.product_id??item?.id??"");const product=products.find(p=>String(p.id)===id);return String(item?.category??item?.category_name??product?.category??"Lainnya").trim()||"Lainnya";}
 let products=[],cart=[],category="Semua",preferredFulfillment="pickup",voucherState=null,buy2PromoState=null,selectedVoucherKey=null,pointVoucherList=[],selectedPointVoucherCode="",memberVoucherList=[],selectedMemberVoucherCode="",selectedBirthdayVoucherCode="",birthdayClaim=null,promoPopupDismissed=false;
 
 let paoyinPublicAnnouncements=[];
@@ -451,7 +452,7 @@ $("#payment-confirm").addEventListener("click",async()=>{
  const button=$("#payment-confirm");
  if(!pendingCheckout||button.disabled)return;
  const order=pendingCheckout;
- const orderLines=order.cartSnapshot.map(x=>"- "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
+ const orderLines=order.cartSnapshot.map(x=>"- ["+getOrderItemCategory(x)+"] "+x.name+" × "+x.quantity+(Object.keys(x.options||{}).length?" ("+Object.entries(x.options).map(([k,v])=>k+": "+v).join(", ")+")":"")).join("\n");
  const estimatedTotal=Number(order.total??0);
  const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),(order.birthdayVoucherCode&&estimatedTotal<=0?"Saya menggunakan hadiah ulang tahun Haujek. Mohon bantu proses pesanan hadiah saya.":"Saya akan mengirim bukti pembayaran QRIS melalui chat ini. Mohon bantu verifikasi pesanan saya."),(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
@@ -747,12 +748,12 @@ async function makeCustomerReceiptFile(order){
  const nameFont=rowH<38?16:items.length>10?21:27,subFont=items.length>10?16:20;
  for(const item of items){
   const qty=Number(item.quantity??item.qty??1),price=Number(item.price??item.unitPrice??0);
-  const option=String(item.variantLabel||Object.entries(item.options||{}).map(([k,v])=>k+": "+v).join(" · "));
+  const option=String(item.variantLabel||Object.entries(item.options||{}).map(([k,v])=>k+": "+v).join(" · "));const itemCategory=getOrderItemCategory(item);
   let name=String(item.name||"Menu");ctx.textAlign="left";ctx.fillStyle="#25241F";ctx.font="bold "+nameFont+"px Arial";
   while(ctx.measureText(name).width>right-pad-250&&name.length>7)name=name.slice(0,-2)+"…";
   const baseY=y+Math.min(32,rowH*.48);ctx.fillText(name+"  ×"+qty,pad,baseY);
   ctx.textAlign="right";ctx.font="bold "+nameFont+"px Arial";ctx.fillText(money(price*qty),right,baseY);
-  if(option&&rowH>=60){ctx.textAlign="left";ctx.fillStyle="#888477";ctx.font=subFont+"px Arial";ctx.fillText(option.slice(0,62),pad+3,y+Math.min(58,rowH-7))}
+  if(rowH>=48){ctx.textAlign="left";ctx.fillStyle="#8B887F";ctx.font=subFont+"px Arial";ctx.fillText(itemCategory.slice(0,42),pad+3,y+Math.min(56,rowH-6))}if(option&&rowH>=76){ctx.textAlign="left";ctx.fillStyle="#888477";ctx.font=subFont+"px Arial";ctx.fillText(option.slice(0,62),pad+3,y+Math.min(78,rowH-7))}
   ctx.fillStyle="#E9E5D9";ctx.fillRect(pad,y+rowH-2,W-pad*2,2);y+=rowH;
  }
  if(!items.length){ctx.textAlign="left";ctx.fillStyle="#777";ctx.font="24px Arial";ctx.fillText("Detail pesanan tidak tersedia",pad,y+30)}
@@ -810,7 +811,7 @@ async function loadCustomerOrders(){
   const receiveAction=order.status==="Selesai"&&order.payment_status==="Lunas"&&!order.customer_received_at?'<section class="customer-received-panel"><b>Pesanan sudah kamu terima?</b><p>Pastikan menu dan jumlahnya sesuai. Jika semuanya sudah benar, konfirmasi penerimaan agar kamu bisa memberikan ulasan dan memperoleh poin.</p><button class="customer-received-button" type="button" data-confirm-received="'+escapeHtml(order.id)+'">Pesanan Diterima</button></section>':"";
   const reviewAction=order.status==="Selesai"&&order.payment_status==="Lunas"&&order.customer_received_at?(reviewStatus?'<p class="customer-review-status">'+(reviewStatus==="approved"?"Terima kasih! Ulasanmu sudah ditampilkan.":"Ulasan sudah dikirim dan menunggu pemeriksaan PAOYIN.")+'</p>':'<button class="customer-review-button" type="button" data-review-order="'+escapeHtml(order.id)+'">Beri Ulasan</button>'):"";
   const visibility=order.status==="Selesai"&&order.customer_received_at?(isHidden?'<button class="customer-hide-order-button" type="button" data-restore-completed-order="'+escapeHtml(order.id)+'">Tampilkan kembali</button>':'<button class="customer-hide-order-button" type="button" data-hide-completed-order="'+escapeHtml(order.id)+'">Sembunyikan</button>'):"";
-  const itemList=Array.isArray(order.items)?order.items.map(item=>'<div class="customer-order-item"><div><b>'+escapeHtml(item.name||"Menu PAOYIN")+'</b>'+(item.options&&Object.keys(item.options).length?'<small>'+escapeHtml(Object.entries(item.options).map(([key,value])=>key+": "+value).join(" · "))+'</small>':"")+'</div><span>× '+Number(item.quantity||1)+'</span><strong>'+money(item.line_total??(Number(item.price||0)*Number(item.quantity||1)))+'</strong></div>').join(""):'';
+  const itemList=Array.isArray(order.items)?order.items.map(item=>'<div class="customer-order-item"><div><small class="customer-order-item-category">'+escapeHtml(getOrderItemCategory(item))+'</small><b>'+escapeHtml(item.name||"Menu PAOYIN")+'</b>'+(item.options&&Object.keys(item.options).length?'<small>'+escapeHtml(Object.entries(item.options).map(([key,value])=>key+": "+value).join(" · "))+'</small>':"")+'</div><span>× '+Number(item.quantity||1)+'</span><strong>'+money(item.line_total??(Number(item.price||0)*Number(item.quantity||1)))+'</strong></div>').join(""):'';
   const itemsMarkup=itemList?'<section class="customer-order-items"><b class="customer-order-items-title">Rincian Pesanan</b>'+itemList+'</section>':"";
   return '<details class="customer-order"><summary class="customer-order-summary"><div class="customer-order-summary-main"><b>'+escapeHtml(order.order_code)+'</b><small>'+new Date(order.created_at).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(order.fulfillment==="delivery"?"Pesan antar":order.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</small></div><div class="customer-order-summary-side"><span>'+escapeHtml(order.status==="Selesai"&&!order.customer_received_at?"Menunggu konfirmasi":order.status)+'</span><strong>'+money(order.total)+'</strong></div><i class="customer-order-chevron" aria-hidden="true"></i></summary><div class="customer-order-details"><p class="customer-order-payment">'+escapeHtml(order.payment_status==="Lunas"?"Pembayaran terverifikasi":order.payment_status==="Menunggu verifikasi"?"Menunggu verifikasi pembayaran":"Menunggu pembayaran")+'</p>'+itemsMarkup+ '<small class="customer-order-full-date">'+new Date(order.created_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+'</small>'+cancellation+deletion+refund+receiptActions+receiveAction+reviewAction+visibility+(order.fulfillment==="delivery"&&(order.driver_service||order.driver_name||order.delivery_eta||order.delivery_note)?'<div class="customer-order-delivery"><b>Info pengantaran</b><p>'+[order.driver_service,order.driver_name].filter(Boolean).map(escapeHtml).join(" · ")+'</p>'+(order.delivery_eta?'<p>Estimasi tiba: '+escapeHtml(order.delivery_eta)+'</p>':"")+(order.delivery_note?'<p>'+escapeHtml(order.delivery_note)+'</p>':"")+(order.driver_phone?'<a href="tel:'+escapeHtml(order.driver_phone)+'">Hubungi pengantar</a>':"")+'</div>':"")+'</div></details>';
  };
