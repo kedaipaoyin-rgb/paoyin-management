@@ -2713,7 +2713,7 @@ async function barista(){
    const linked=(db.orders||[]).find(o=>o.saleId===s.id);
    return {kind:'kasir',id:linked?.id||s.id,saleId:s.id,code:linked?.saleId||s.id,source:s.source||'Kasir',created:s.timestamp||s.date,customer:linked?.customerName||'Pesanan kasir',items:s.items||[],fulfillment:linked?.fulfillment||'pickup',status:linked?.baristaStatus||'Menunggu dibuat',total:s.total,method:s.method,linked};
   });
-  const web=(online||[]).filter(o=>o.payment_status==='Lunas'&&o.status!=='Dibatalkan').map(o=>({kind:'online',id:o.id,code:o.order_code,source:'Online',created:o.created_at,customer:o.customer_name||'Paople',items:(o.items||[]).map(i=>({...i,qty:Number(i.quantity)||0})),fulfillment:o.fulfillment==='delivery'?'delivery':o.fulfillment==='dine_in'?'dine_in':'pickup',delivery_address:o.delivery_address||'',status:o.status||'Baru',total:o.total}));
+  const web=(online||[]).filter(o=>o.payment_status==='Lunas'&&o.status!=='Dibatalkan').map(o=>({kind:'online',id:o.id,code:o.order_code,source:'Online',created:o.created_at,customer:o.customer_name||'Paople',items:(o.items||[]).map(i=>({...i,qty:Number(i.quantity)||0,category:i.category||db.products.find(p=>p.id===(i.product_id||i.id))?.category||db.products.find(p=>p.id===(i.product_id||i.id))?.kategori||'Lainnya'})),fulfillment:o.fulfillment==='delivery'?'delivery':o.fulfillment==='dine_in'?'dine_in':'pickup',delivery_address:o.delivery_address||'',status:o.status||'Baru',total:o.total}));
   const all=[...web,...cashier].sort((a,b)=>new Date(a.created||0)-new Date(b.created||0));
   window.__paoyinBaristaOrders={};all.forEach(o=>{window.__paoyinBaristaOrders[o.kind+':'+o.id]=o;});
   const active=all.filter(o=>o.kind==='online'?!['Selesai','Dibatalkan'].includes(o.status):o.status!=='Sudah diserahkan');
@@ -2724,7 +2724,7 @@ async function barista(){
   ];
 
   const card=o=>{
-   const items=(o.items||[]).map(i=>'<div class="barista-item"><div class="barista-item-name">'+esc(i.name)+'</div><strong>× '+Number(i.qty??i.quantity??0)+'</strong>'+(i.variantLabel||Object.keys(i.options||{}).length?'<small>'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</small>':'')+'</div>').join('');
+   const items=(o.items||[]).map(i=>'<div class="barista-item"><div class="barista-item-name">'+esc(i.name)+'</div><strong>× '+Number(i.qty??i.quantity??0)+'</strong>'+(i.category?'<small class="barista-item-category" style="display:block;font-weight:600;color:#6b6500">Kategori: '+esc(i.category)+'</small>':'')+(i.variantLabel||Object.keys(i.options||{}).length?'<small>'+esc(i.variantLabel||Object.entries(i.options||{}).map(([k,v])=>k+': '+v).join(', '))+'</small>':'')+'</div>').join('');
    const when=o.created?new Date(o.created).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
    const status=o.status||'Menunggu dibuat';
    const statusClass=/Menunggu|Baru|Dikonfirmasi/.test(status)?'waiting':/Sedang dibuat|Disiapkan/.test(status)?'working':/Siap/.test(status)?'ready':'done';
