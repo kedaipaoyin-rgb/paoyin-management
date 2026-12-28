@@ -2277,10 +2277,40 @@ async function upahbarista(){
   const items=(o.items||[]).map(i=>({...i,qty:Number(i.quantity??i.qty)||0}));
   return {key:'online:'+o.id,code:o.order_code||o.id,source:'Online',items,cups:baristaCupCount(items),completedAt:o.updated_at||o.created_at,customer:o.customer_name||'Nama tidak tersedia'};
  });
- const orders=[...cashier,...web].sort((a,b)=>new Date(a.completedAt||0)-new Date(b.completedAt||0));
+ const manual=(db.baristaManualEntries||[]).map(e=>({key:'manual:'+e.id,code:'',source:'Input Manual',items:[{name:e.menu,qty:Number(e.cups)||0,price:0}],cups:Number(e.cups)||0,completedAt:e.completedAt,customer:e.customer||'Tidak disebutkan',manualId:e.id,notes:e.notes||''}));
+ const orders=[...cashier,...web,...manual].sort((a,b)=>new Date(a.completedAt||0)-new Date(b.completedAt||0));
  window.__paoyinBaristaPayOrders=orders;
  baristaAutoCloseDue(orders);
  app.innerHTML=renderBaristaPaySummary(orders);
+}
+
+function addBaristaManualEntry(){
+ const customer=prompt('Atas nama siapa?','Pemilik');if(customer===null)return;
+ const menu=prompt('Menu kopi yang dibuat?','Es Kopi Susu');if(menu===null)return;
+ const cupsRaw=prompt('Jumlah cup?','1');if(cupsRaw===null)return;
+ const cups=Number(String(cupsRaw).replace(/[^0-9]/g,''));if(!Number.isInteger(cups)||cups<1)return alert('Jumlah cup harus bilangan bulat minimal 1.');
+ const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date()));if(dateRaw===null)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw)||Number.isNaN(new Date(dateRaw+'T12:00:00+07:00').getTime()))return alert('Format tanggal harus YYYY-MM-DD.');
+ const notes=prompt('Keterangan (opsional)','Kopi khusus, tidak ada pembayaran')||'';
+ db.baristaManualEntries=db.baristaManualEntries||[];
+ db.baristaManualEntries.push({id:id(),customer:customer.trim()||'Tidak disebutkan',menu:menu.trim()||'Menu tidak disebutkan',cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()});
+ save();upahbarista();
+}
+function editBaristaManualEntry(entryId){
+ const e=(db.baristaManualEntries||[]).find(x=>x.id===entryId);if(!e)return;
+ const customer=prompt('Atas nama',e.customer||'');if(customer===null)return;
+ const menu=prompt('Menu kopi',e.menu||'');if(menu===null)return;
+ const cupsRaw=prompt('Jumlah cup',String(e.cups||1));if(cupsRaw===null)return;
+ const cups=Number(String(cupsRaw).replace(/[^0-9]/g,''));if(!Number.isInteger(cups)||cups<1)return alert('Jumlah cup harus bilangan bulat minimal 1.');
+ const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(e.completedAt)));if(dateRaw===null)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw))return alert('Format tanggal harus YYYY-MM-DD.');
+ e.customer=customer.trim()||'Tidak disebutkan';e.menu=menu.trim()||'Menu tidak disebutkan';e.cups=cups;e.completedAt=new Date(dateRaw+'T12:00:00+07:00').toISOString();e.notes=prompt('Keterangan (opsional)',e.notes||'')||'';
+ save();upahbarista();
+}
+function deleteBaristaManualEntry(entryId){
+ const e=(db.baristaManualEntries||[]).find(x=>x.id===entryId);if(!e)return;
+ if(!confirm('Hapus input manual '+(e.menu||'')+' atas nama '+(e.customer||'')+'?'))return;
+ db.baristaManualEntries=db.baristaManualEntries.filter(x=>x.id!==entryId);save();upahbarista();
 }
 
 function cashierVoucherLabel(order){
@@ -2358,7 +2388,7 @@ function baristaOrderDetailHtml(order){
   return '<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span>'+esc(i.name||'Menu')+(variant?' <small class="muted">('+esc(variant)+')</small>':'')+(free?' <small style="color:#8a6b00;font-weight:700">GRATIS/VOUCHER</small>':'')+'</span><b>× '+qty+'</b></div>';
  }).join('');
  const voucher=(order.items||[]).some(i=>Number(i.price??i.unitPrice??i.unit_price??0)===0||/gratis/i.test(String(i.name||''))||!!i.promo);
- return '<div style="margin-top:7px;padding:9px 11px;background:#fafafa;border:1px solid #eee;border-radius:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>Atas nama: '+esc(order.customer||'Nama tidak tersedia')+'</b><div class="muted" style="font-size:11px">'+esc(order.source||'')+' · '+baristaFormatDate(order.completedAt)+(order.code?' · Kode: '+esc(order.code):'')+'</div></div></div>'+(items||'<span class="muted">Rincian menu tidak tersedia</span>')+'<div style="display:flex;justify-content:space-between;border-top:1px solid #e5e5e5;margin-top:5px;padding-top:6px"><b>Total cup</b><b>'+Number(order.cups||0)+' cup · '+money(Number(order.cups||0)*1500)+'</b></div>'+(voucher?'<div style="font-size:11px;color:#8a6b00;font-weight:700;margin-top:4px">Pesanan menggunakan menu promo/voucher; cup tetap dihitung untuk upah.</div>':'')+'</div>';
+ return '<div style="margin-top:7px;padding:9px 11px;background:#fafafa;border:1px solid #eee;border-radius:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>Atas nama: '+esc(order.customer||'Nama tidak tersedia')+'</b><div class="muted" style="font-size:11px">'+esc(order.source||'')+' · '+baristaFormatDate(order.completedAt)+(order.code?' · Kode: '+esc(order.code):'')+'</div></div></div>'+(items||'<span class="muted">Rincian menu tidak tersedia</span>')+'<div style="display:flex;justify-content:space-between;border-top:1px solid #e5e5e5;margin-top:5px;padding-top:6px"><b>Total cup</b><b>'+Number(order.cups||0)+' cup · '+money(Number(order.cups||0)*1500)+'</b></div>'+(order.manualId?'<div style="font-size:11px;color:#555;margin-top:5px">Input manual · '+esc(order.notes||'Tidak masuk pembayaran')+'</div><div class="actions" style="margin-top:7px"><button class="btn" type="button" onclick="editBaristaManualEntry(\\''+order.manualId+'\\')">Edit</button><button class="btn danger" type="button" onclick="deleteBaristaManualEntry(\\''+order.manualId+'\\')">Hapus</button></div>':'')+(voucher?'<div style="font-size:11px;color:#8a6b00;font-weight:700;margin-top:4px">Pesanan menggunakan menu promo/voucher; cup tetap dihitung untuk upah.</div>':'')+'</div>';
 }
 function renderBaristaPaySummary(orders){
  db.baristaClosings=db.baristaClosings||[];
@@ -2366,7 +2396,7 @@ function renderBaristaPaySummary(orders){
  const cups=pending.reduce((n,o)=>n+o.cups,0),wage=cups*1500;
  const byKey=new Map(orders.map(o=>[o.key,o]));
  const history=db.baristaClosings.slice().sort((a,b)=>new Date(b.closedAt||0)-new Date(a.closedAt||0));
- return '<section class="panel" style="margin-top:18px"><div class="section-head"><div><h2>Rekap Upah Barista</h2><p class="muted">Hanya pesanan yang sudah diserahkan/selesai dan lunas yang dihitung. Tarif tetap Rp1.500 per cup. Minggu berjalan ditutup pada Sabtu; pesanan setelah penutupan masuk periode berikutnya.</p></div></div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0"><div><div class="muted">Akumulasi belum ditutup</div><strong style="font-size:30px">'+cups+' cup</strong><div><b>'+money(wage)+'</b> upah sementara</div></div><button class="btn dark" type="button" onclick="closeBaristaPeriod()" '+(pending.length?'':'disabled')+'>Tutup akumulasi sekarang</button></div><h3>Rincian pesanan belum ditutup</h3>'+(pending.map(baristaOrderDetailHtml).join('')||'<p class="muted">Tidak ada pesanan yang menunggu penutupan.</p>')+'<h3 style="margin-top:22px">Riwayat penutupan</h3>'+((history.map(r=>{
+ return '<section class="panel" style="margin-top:18px"><div class="section-head"><div><h2>Rekap Upah Barista</h2><p class="muted">Hanya pesanan yang sudah diserahkan/selesai dan lunas yang dihitung. Tarif tetap Rp1.500 per cup. Minggu berjalan ditutup pada Sabtu; pesanan setelah penutupan masuk periode berikutnya.</p></div></div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0"><div><div class="muted">Akumulasi belum ditutup</div><strong style="font-size:30px">'+cups+' cup</strong><div><b>'+money(wage)+'</b> upah sementara</div></div><button class="btn" type="button" onclick="addBaristaManualEntry()">+ Tambah Cup Manual</button><button class="btn dark" type="button" onclick="closeBaristaPeriod()" '+(pending.length?'':'disabled')+'>Tutup akumulasi sekarang</button></div><h3>Rincian pesanan belum ditutup</h3>'+(pending.map(baristaOrderDetailHtml).join('')||'<p class="muted">Tidak ada pesanan yang menunggu penutupan.</p>')+'<h3 style="margin-top:22px">Riwayat penutupan</h3>'+((history.map(r=>{
   const snap=Array.isArray(r.ordersSnapshot)&&r.ordersSnapshot.length?r.ordersSnapshot:(r.orderKeys||[]).map(k=>byKey.get(k)).filter(Boolean);
   const amount=Number(r.cupCount||0)*1500;
   return '<div style="border-top:1px solid #eee;padding:12px 0"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><b>'+esc(r.kind||'Penutupan')+' · '+Number(r.cupCount||0)+' cup</b><div class="muted">'+baristaFormatDate(r.closedAt)+' · '+money(amount)+' · '+esc(r.paymentStatus||'Belum dibayar')+'</div></div><div class="actions">'+(r.paymentStatus!=='Sudah dibayar'?'<button class="btn dark" type="button" onclick="markBaristaClosurePaid(\''+r.id+'\')">Tandai dibayar</button>':'<span class="muted">Lunas '+baristaFormatDate(r.paidAt)+'</span>')+'</div></div>'+(snap.map(o=>baristaOrderDetailHtml(o)).join('')||'<p class="muted" style="font-size:12px">Rincian historis pesanan lama belum tersimpan.</p>')+'</div>';
@@ -2424,7 +2454,7 @@ async function barista(){
  await markPaoyinOrdersRead((data||[]).map(o=>o.id));
  render([...(data||[]),...(completedOnline||[])]);
 }
-Object.assign(window,{barista,updateCashierBaristaStatus,sendBaristaWhatsApp,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt,closeBaristaPeriod,setBaristaClosureAmount,markBaristaClosurePaid,upahbarista});
+Object.assign(window,{barista,updateCashierBaristaStatus,sendBaristaWhatsApp,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt,closeBaristaPeriod,setBaristaClosureAmount,markBaristaClosurePaid,upahbarista,addBaristaManualEntry,editBaristaManualEntry,deleteBaristaManualEntry});
 
 // Segarkan antrean otomatis agar perubahan dari perangkat lain terlihat.
 if(!window.__paoyinBaristaAutoRefresh){
