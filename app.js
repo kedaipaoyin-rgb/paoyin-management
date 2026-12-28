@@ -2286,8 +2286,9 @@ function baristaAutoCloseDue(orders){
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  const todayKey=p.year+'-'+p.month+'-'+p.day;
  const todayDate=new Date(todayKey+'T00:00:00+07:00');
- if(new Date(todayKey+'T00:00:00Z').getUTCDay()!==0)return;
- const saturdayEnd=new Date(todayDate.getTime()-1);
+ const weekday=new Date(todayKey+'T00:00:00Z').getUTCDay();
+ if(weekday===6)return;
+ const saturdayEnd=new Date(todayDate.getTime()-(weekday+1)*86400000-1);
  const saturdayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(saturdayEnd);
  const closed=(db.baristaClosings||[]).some(x=>x.autoWeekKey===saturdayKey);
  if(closed)return;
