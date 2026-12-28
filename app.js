@@ -942,7 +942,7 @@ function financeDetailTable(rows){
  return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th>Nominal</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.note||t.memo||t.description||t.source||'—')+'</b></td><td>'+esc(t.accountName||'—')+'</td><td>'+money(t.amount)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 function financePersonalDetailTable(rows){
- if(!rows.length)return '<p class="muted">Belum ada catatan pengeluaran uang pribadi pada periode ini.</p>';
+ if(!rows.length)return '<p class="muted">Belum ada catatan penggantian uang pribadi pada periode ini.</p>';
  return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Orang / Keperluan</th><th>Total pengeluaran</th><th>Sudah diganti</th><th>Sisa</th><th>Status</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.personName)+'</b><div class="muted">'+esc(t.note||'—')+'</div></td><td>'+money(t.amount)+'</td><td>'+money(t.paid)+'</td><td>'+money(t.remaining)+'</td><td>'+esc(t.status)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 function financeAccountTable(rows){
