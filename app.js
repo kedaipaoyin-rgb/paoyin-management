@@ -2284,7 +2284,27 @@ async function upahbarista(){
  app.innerHTML=renderBaristaPaySummary(orders);
 }
 
-function addBaristaManualEntry(){
+async function persistBaristaManualEntry(entryId,actionLabel){
+ if(!save())return alert('Data gagal disimpan di perangkat. Entri belum dianggap tersimpan.');
+ if(!cloudReady||!cloudUser)return alert('Entri tersimpan sementara di perangkat, tetapi akun cloud belum siap. Jangan tutup halaman; periksa koneksi lalu coba lagi.');
+ await syncCloudNow();
+ if(cloudDirty)return alert('Entri '+actionLabel+' masih tersimpan di perangkat, tetapi belum berhasil dikirim ke cloud. Status sinkronisasi perlu dibereskan sebelum berpindah perangkat.');
+ try{
+  const row=await fetchCloudRow();
+  const found=(row?.payload?.baristaManualEntries||[]).some(x=>x.id===entryId);
+  if(!found)throw Error('Entri belum ditemukan pada data cloud setelah penyimpanan.');
+  cloudVersion=Number(row.version)||cloudVersion;
+  cloudDirty=false;
+  setSyncStatus('Tersimpan dan terverifikasi di cloud · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
+  alert('Input manual berhasil '+actionLabel+' dan sudah terverifikasi tersimpan di cloud.');
+  upahbarista();
+ }catch(e){
+  cloudDirty=true;
+  setSyncStatus('Verifikasi cloud gagal: '+e.message);
+  alert('Perubahan masih ada di perangkat, tetapi belum dapat diverifikasi di cloud. Jangan hapus data browser atau keluar akun dulu. '+e.message);
+ }
+}
+async function addBaristaManualEntry(){
  const customer=prompt('Atas nama siapa?','Pemilik');if(customer===null)return;
  const menu=prompt('Menu kopi yang dibuat?','Es Kopi Susu');if(menu===null)return;
  const cupsRaw=prompt('Jumlah cup?','1');if(cupsRaw===null)return;
@@ -2293,10 +2313,11 @@ function addBaristaManualEntry(){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)||Number.isNaN(new Date(dateRaw+'T12:00:00+07:00').getTime()))return alert('Format tanggal harus YYYY-MM-DD.');
  const notes=prompt('Keterangan (opsional)','Kopi khusus, tidak ada pembayaran')||'';
  db.baristaManualEntries=db.baristaManualEntries||[];
- db.baristaManualEntries.push({id:id(),customer:customer.trim()||'Tidak disebutkan',menu:menu.trim()||'Menu tidak disebutkan',cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()});
- save();upahbarista();
+ const entry={id:id(),customer:customer.trim()||'Tidak disebutkan',menu:menu.trim()||'Menu tidak disebutkan',cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()};
+ db.baristaManualEntries.push(entry);
+ await persistBaristaManualEntry(entry.id,'ditambahkan');
 }
-function editBaristaManualEntry(entryId){
+async function editBaristaManualEntry(entryId){
  const e=(db.baristaManualEntries||[]).find(x=>x.id===entryId);if(!e)return;
  const customer=prompt('Atas nama',e.customer||'');if(customer===null)return;
  const menu=prompt('Menu kopi',e.menu||'');if(menu===null)return;
@@ -2305,12 +2326,18 @@ function editBaristaManualEntry(entryId){
  const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(e.completedAt)));if(dateRaw===null)return;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw))return alert('Format tanggal harus YYYY-MM-DD.');
  e.customer=customer.trim()||'Tidak disebutkan';e.menu=menu.trim()||'Menu tidak disebutkan';e.cups=cups;e.completedAt=new Date(dateRaw+'T12:00:00+07:00').toISOString();e.notes=prompt('Keterangan (opsional)',e.notes||'')||'';
- save();upahbarista();
+ await persistBaristaManualEntry(entryId,'diperbarui');
 }
-function deleteBaristaManualEntry(entryId){
+async function deleteBaristaManualEntry(entryId){
  const e=(db.baristaManualEntries||[]).find(x=>x.id===entryId);if(!e)return;
  if(!confirm('Hapus input manual '+(e.menu||'')+' atas nama '+(e.customer||'')+'?'))return;
- db.baristaManualEntries=db.baristaManualEntries.filter(x=>x.id!==entryId);save();upahbarista();
+ db.baristaManualEntries=db.baristaManualEntries.filter(x=>x.id!==entryId);
+ if(!save())return alert('Gagal menyimpan penghapusan di perangkat.');
+ await syncCloudNow();
+ if(cloudDirty)return alert('Penghapusan belum tersinkron ke cloud. Data lokal tetap dipertahankan; periksa status sinkronisasi.');
+ const row=await fetchCloudRow();
+ if((row?.payload?.baristaManualEntries||[]).some(x=>x.id===entryId))return alert('Cloud masih memiliki entri ini. Penghapusan belum terverifikasi.');
+ cloudVersion=Number(row.version)||cloudVersion;cloudDirty=false;setSyncStatus('Penghapusan terverifikasi di cloud.');upahbarista();
 }
 
 function cashierVoucherLabel(order){
