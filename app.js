@@ -2392,13 +2392,13 @@ async function barista(){
  if(!cloudReady||!cloud){render([]);target.insertAdjacentHTML('afterbegin',note('Koneksi online belum siap. Penjualan kasir tetap ditampilkan; muat ulang untuk mengambil pesanan website.'));return}
  const [{data,error},{data:completedOnline,error:completedError}]=await Promise.all([
   cloud.from('paoyin_online_orders').select('*').not('status','in','(Selesai,Dibatalkan)').order('created_at',{ascending:true}).limit(100),
-  cloud.from('paoyin_online_orders').select('id,items,created_at,updated_at').eq('status','Selesai').eq('payment_status','Lunas').order('updated_at',{ascending:true}).limit(1000)
+  cloud.from('paoyin_online_orders').select('*').eq('status','Selesai').eq('payment_status','Lunas').order('updated_at',{ascending:true}).limit(1000)
  ]);
  if(error){render([]);target.insertAdjacentHTML('afterbegin',note('Pesanan kasir ditampilkan. Gagal memuat antrean website: '+esc(error.message)));return}
  if(completedError)console.warn('Rekap cup pesanan online selesai belum lengkap:',completedError);
  window.__paoyinCompletedOnlineOrders=completedOnline||[];
  await markPaoyinOrdersRead((data||[]).map(o=>o.id));
- render(data||[]);
+ render([...(data||[]),...(completedOnline||[])]);
 }
 Object.assign(window,{barista,updateCashierBaristaStatus,sendBaristaWhatsApp,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt,closeBaristaPeriod,setBaristaClosureAmount,markBaristaClosurePaid,upahbarista});
 
