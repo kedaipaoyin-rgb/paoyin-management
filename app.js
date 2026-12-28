@@ -2290,7 +2290,7 @@ function addBaristaManualEntry(){
  const cupsRaw=prompt('Jumlah cup?','1');if(cupsRaw===null)return;
  const cups=Number(String(cupsRaw).replace(/[^0-9]/g,''));if(!Number.isInteger(cups)||cups<1)return alert('Jumlah cup harus bilangan bulat minimal 1.');
  const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date()));if(dateRaw===null)return;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw)||Number.isNaN(new Date(dateRaw+'T12:00:00+07:00').getTime()))return alert('Format tanggal harus YYYY-MM-DD.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)||Number.isNaN(new Date(dateRaw+'T12:00:00+07:00').getTime()))return alert('Format tanggal harus YYYY-MM-DD.');
  const notes=prompt('Keterangan (opsional)','Kopi khusus, tidak ada pembayaran')||'';
  db.baristaManualEntries=db.baristaManualEntries||[];
  db.baristaManualEntries.push({id:id(),customer:customer.trim()||'Tidak disebutkan',menu:menu.trim()||'Menu tidak disebutkan',cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()});
@@ -2303,7 +2303,7 @@ function editBaristaManualEntry(entryId){
  const cupsRaw=prompt('Jumlah cup',String(e.cups||1));if(cupsRaw===null)return;
  const cups=Number(String(cupsRaw).replace(/[^0-9]/g,''));if(!Number.isInteger(cups)||cups<1)return alert('Jumlah cup harus bilangan bulat minimal 1.');
  const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(e.completedAt)));if(dateRaw===null)return;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw))return alert('Format tanggal harus YYYY-MM-DD.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw))return alert('Format tanggal harus YYYY-MM-DD.');
  e.customer=customer.trim()||'Tidak disebutkan';e.menu=menu.trim()||'Menu tidak disebutkan';e.cups=cups;e.completedAt=new Date(dateRaw+'T12:00:00+07:00').toISOString();e.notes=prompt('Keterangan (opsional)',e.notes||'')||'';
  save();upahbarista();
 }
