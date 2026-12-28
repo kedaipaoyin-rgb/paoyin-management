@@ -2292,37 +2292,44 @@ async function upahbarista(){
 }
 
 async function persistBaristaManualEntry(entryId,actionLabel){
- if(!save())return alert('Data gagal disimpan di perangkat. Entri belum dianggap tersimpan.');
- if(!cloudReady||!cloudUser)return alert('Entri tersimpan sementara di perangkat, tetapi akun cloud belum siap. Jangan tutup halaman; periksa koneksi lalu coba lagi.');
+ if(!save()){alert('Data gagal disimpan di perangkat. Entri belum dianggap tersimpan.');return false}
+ if(!cloudReady||!cloudUser){alert('Akun cloud belum siap. Entri masih tersimpan di perangkat, tetapi belum aman untuk ditinggalkan.');return false}
  await syncCloudNow();
- if(cloudDirty)return alert('Entri '+actionLabel+' masih tersimpan di perangkat, tetapi belum berhasil dikirim ke cloud. Status sinkronisasi perlu dibereskan sebelum berpindah perangkat.');
+ if(cloudDirty){alert('Entri '+actionLabel+' belum berhasil dikirim ke cloud. Data lokal tetap dipertahankan. Periksa status sinkronisasi sebelum meninggalkan halaman.');return false}
  try{
   const row=await fetchCloudRow();
   const found=(row?.payload?.baristaManualEntries||[]).some(x=>x.id===entryId);
   if(!found)throw Error('Entri belum ditemukan pada data cloud setelah penyimpanan.');
-  cloudVersion=Number(row.version)||cloudVersion;
-  cloudDirty=false;
+  cloudVersion=Number(row.version)||cloudVersion;cloudDirty=false;
   setSyncStatus('Tersimpan dan terverifikasi di cloud · '+new Date(row.updated_at).toLocaleTimeString('id-ID'));
-  alert('Input manual berhasil '+actionLabel+' dan sudah terverifikasi tersimpan di cloud.');
-  upahbarista();
+  alert('Berhasil disimpan. Data sudah terverifikasi tersimpan di cloud.');
+  upahbarista();return true;
  }catch(e){
-  cloudDirty=true;
-  setSyncStatus('Verifikasi cloud gagal: '+e.message);
-  alert('Perubahan masih ada di perangkat, tetapi belum dapat diverifikasi di cloud. Jangan hapus data browser atau keluar akun dulu. '+e.message);
+  cloudDirty=true;setSyncStatus('Verifikasi cloud gagal: '+e.message);
+  alert('Data masih ada di perangkat, tetapi belum dapat diverifikasi di cloud. Jangan tutup halaman atau logout dulu. '+e.message);return false;
  }
 }
 async function addBaristaManualEntry(){
- const customer=prompt('Atas nama siapa?','Pemilik');if(customer===null)return;
- const menu=prompt('Menu kopi yang dibuat?','Es Kopi Susu');if(menu===null)return;
- const cupsRaw=prompt('Jumlah cup?','1');if(cupsRaw===null)return;
- const cups=Number(String(cupsRaw).replace(/[^0-9]/g,''));if(!Number.isInteger(cups)||cups<1)return alert('Jumlah cup harus bilangan bulat minimal 1.');
- const dateRaw=prompt('Tanggal dibuat (YYYY-MM-DD)',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date()));if(dateRaw===null)return;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)||Number.isNaN(new Date(dateRaw+'T12:00:00+07:00').getTime()))return alert('Format tanggal harus YYYY-MM-DD.');
- const notes=prompt('Keterangan (opsional)','Kopi khusus, tidak ada pembayaran')||'';
- db.baristaManualEntries=db.baristaManualEntries||[];
- const entry={id:id(),customer:customer.trim()||'Tidak disebutkan',menu:menu.trim()||'Menu tidak disebutkan',cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()};
- db.baristaManualEntries.push(entry);db.baristaManualDeletedIds=(db.baristaManualDeletedIds||[]).filter(x=>x!==entry.id);
- await persistBaristaManualEntry(entry.id,'ditambahkan');
+ const prior=document.getElementById('barista-manual-entry-dialog');if(prior)prior.remove();
+ const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
+ const dialog=document.createElement('dialog');dialog.id='barista-manual-entry-dialog';
+ dialog.style.cssText='border:0;border-radius:16px;padding:0;width:min(92vw,480px);box-shadow:0 12px 50px #0004';
+ dialog.innerHTML='<form id="barista-manual-entry-form" style="padding:20px;display:grid;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">Tambah Cup Manual</h2><button type="button" class="btn" id="barista-manual-cancel">Tutup</button></div><label>Atas nama<input name="customer" class="field" required maxlength="100" placeholder="Nama pelanggan / keterangan"></label><label>Menu yang dibuat<input name="menu" class="field" required maxlength="120" value="Es Kopi Susu"></label><label>Jumlah cup<input name="cups" class="field" type="number" min="1" step="1" value="1" required></label><label>Tanggal dibuat<input name="date" class="field" type="date" value="'+todayKey+'" required></label><label>Keterangan (opsional)<input name="notes" class="field" maxlength="250" placeholder="Contoh: kopi khusus, tidak ada pembayaran"></label><p class="muted" style="margin:0;font-size:12px">Data baru dianggap aman setelah muncul konfirmasi berhasil disimpan dan terverifikasi di cloud.</p><button class="btn dark" id="barista-manual-save" type="submit">Simpan</button></form>';
+ document.body.appendChild(dialog);
+ const close=()=>{dialog.close();dialog.remove()};
+ dialog.querySelector('#barista-manual-cancel').addEventListener('click',close);
+ dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
+ dialog.querySelector('form').addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.currentTarget,button=dialog.querySelector('#barista-manual-save');
+  const data=new FormData(form),customer=String(data.get('customer')||'').trim(),menu=String(data.get('menu')||'').trim(),cups=Number(data.get('cups')),dateRaw=String(data.get('date')||''),notes=String(data.get('notes')||'').trim();
+  if(!customer||!menu||!Number.isInteger(cups)||cups<1||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw)){alert('Periksa kembali nama, menu, jumlah cup, dan tanggal.');return}
+  const entry={id:id(),customer,menu,cups,completedAt:new Date(dateRaw+'T12:00:00+07:00').toISOString(),notes,createdAt:new Date().toISOString()};
+  db.baristaManualEntries=db.baristaManualEntries||[];db.baristaManualEntries.push(entry);db.baristaManualDeletedIds=(db.baristaManualDeletedIds||[]).filter(x=>x!==entry.id);
+  button.disabled=true;button.textContent='Menyimpan dan memverifikasi…';
+  const ok=await persistBaristaManualEntry(entry.id,'ditambahkan');
+  if(ok)close();else{button.disabled=false;button.textContent='Coba simpan lagi'}
+ });
+ dialog.showModal();
 }
 async function editBaristaManualEntry(entryId){
  const e=(db.baristaManualEntries||[]).find(x=>x.id===entryId);if(!e)return;
