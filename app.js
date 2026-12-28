@@ -966,7 +966,7 @@ function exportSimpleFinanceExcel(){
 function exportSimpleFinancePDF(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
- const d=simpleFinanceReportData(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
+ const d=simpleFinanceReportData(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+window.financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
  const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk menyimpan PDF.');
  w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+'<h2>Rincian Penggantian Uang Pribadi</h2>'+financePersonalDetailTable(d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
  w.document.close();
@@ -983,8 +983,8 @@ async function laporan(){
   ['Penggantian Uang Pribadi',money(d.personalOut)],
   ['Saldo',money(d.balance)]
  ].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<details class="panel" open><summary><b>Rincian Uang Masuk · '+money(d.cashIn)+'</b></summary>'+financeDetailTable(d.income)+'</details>'+
- '<details class="panel"><summary><b>Rincian Pengeluaran Kedai · '+money(d.businessOut)+'</b></summary>'+financeDetailTable(d.business)+'</details>'+
+ '<details class="panel" open><summary><b>Rincian Uang Masuk · '+money(d.cashIn)+'</b></summary>'+window.financeDetailTable(d.income)+'</details>'+
+ '<details class="panel"><summary><b>Rincian Pengeluaran Kedai · '+money(d.businessOut)+'</b></summary>'+window.financeDetailTable(d.business)+'</details>'+
  '<details class="panel"><summary><b>Rincian Penggantian Uang Pribadi · '+money(d.personalOut)+'</b></summary>'+financePersonalDetailTable(d.personal)+'</details>'+
  '<details class="panel"><summary><b>Asal Saldo · '+money(d.balance)+'</b></summary><p class="muted">Saldo awal + uang masuk − uang keluar, dihitung per akun sampai tanggal '+esc(to)+'.</p>'+financeAccountTable(d.accounts)+'</details>'+
  '<div class="actions" style="margin-top:16px"><button class="btn" onclick="exportSimpleFinanceExcel()">Unduh Excel (CSV)</button><button class="btn dark" onclick="exportSimpleFinancePDF()">Unduh PDF</button></div>';
