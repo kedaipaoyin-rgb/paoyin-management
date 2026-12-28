@@ -2469,7 +2469,8 @@ function openBaristaWeekDetail(periodKey){
  if(!group||!dialog)return;
  const totalCups=group.records.reduce((n,r)=>n+Number(r.cupCount||0),0);
  const totalAmount=totalCups*1500;
- const allPaid=group.records.every(r=>r.paymentStatus==='Sudah dibayar');
+ group.records.forEach(refreshBaristaClosurePaymentState);
+  const allPaid=group.records.every(r=>r.paymentStatus==='Sudah dibayar');
  const start=group.periodKey;
  const end=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(new Date(start+'T00:00:00+07:00').getTime()+5*86400000));
  const unique=new Map();
