@@ -960,7 +960,7 @@ function exportSimpleFinanceExcel(){
  downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.csv');
 }
 function exportSimpleFinancePDF(){
- const from=$('#report-from')?.value||window.reportFrom||today().slice(0,8)+'01',to=$('#report-to')?.value||window.reportTo||today();
+ const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  const d=simpleFinanceReportData(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
  const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk menyimpan PDF.');
@@ -971,7 +971,7 @@ async function laporan(){
  const from=window.reportFrom||defaultFinanceReportFrom(),to=window.reportTo||today();
  const d=simpleFinanceReportData(from,to);
  app.innerHTML=
- '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Bulan ini</button></div></div>'+
+ '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Semua data</button></div></div>'+
  '<p class="muted">Ringkasan keuangan PAOYIN · '+esc(from)+' sampai '+esc(to)+'</p>'+
  '<div class="grid">'+[
   ['Uang Masuk',money(d.cashIn)],
@@ -992,7 +992,7 @@ function downloadSelectedMonthlyReport(){const month=$('#monthly-report-month')?
 function printSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Belum ada rekap bulanan tersimpan.');printMonthlyReport(month)}
 function shareSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Pilih bulan laporan terlebih dahulu.');shareMonthlyReport(month)}
 function applyReportFilter(){const a=$('#report-from')?.value||'',b=$('#report-to')?.value||today();if(a&&b<a)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');window.reportFrom=a;window.reportTo=b;page('laporan')}
-function resetReportFilter(){window.reportFrom=today().slice(0,8)+'01';window.reportTo=today();page('laporan')}
+function resetReportFilter(){window.reportFrom=defaultFinanceReportFrom();window.reportTo=today();page('laporan')}
 
 function riwayat(){
  const from=window.salesFrom||today().slice(0,8)+'01',to=window.salesTo||today();
