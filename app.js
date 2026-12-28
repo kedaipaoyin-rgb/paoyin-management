@@ -916,7 +916,7 @@ function simpleFinanceReportData(from,to){
  const enrich=t=>({...t,accountName:accountName(t.accountId),note:relatedNote(t)});
  const income=period.filter(t=>t.direction==='in').map(enrich);
  const outflow=period.filter(t=>t.direction==='out').map(enrich);
- const personal=outflow.filter(t=>String(t.source||'').toLowerCase().includes('pribadi'));
+ const personal=outflow.filter(t=>String(t.source||'').toLowerCase().includes('pengeluaran pribadi'));
  const business=outflow.filter(t=>!String(t.source||'').toLowerCase().includes('pribadi'));
  const sum=rows=>rows.reduce((a,x)=>a+(+x.amount||0),0);
  const accounts=(db.accounts||[]).map(a=>{
