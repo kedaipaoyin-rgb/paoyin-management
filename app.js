@@ -2340,7 +2340,7 @@ function baristaAutoCloseDue(orders){
  const todayDate=new Date(todayKey+'T00:00:00+07:00');
  const weekday=new Date(todayKey+'T00:00:00Z').getUTCDay();
  if(weekday===6)return;
- const saturdayEnd=new Date(todayDate.getTime()-(weekday+1)*86400000-1);
+ const saturdayEnd=new Date(todayDate.getTime()-weekday*86400000-1);
  const saturdayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(saturdayEnd);
  const closed=(db.baristaClosings||[]).some(x=>x.autoWeekKey===saturdayKey);
  if(closed)return;
@@ -2349,21 +2349,13 @@ function baristaAutoCloseDue(orders){
  if(!eligible.length)return;
  const cups=eligible.reduce((n,o)=>n+o.cups,0);
  db.baristaClosings=db.baristaClosings||[];
- const saturdayStart=new Date(saturdayEnd.getTime()-7*86400000+1);
+ const saturdayStart=new Date(saturdayEnd.getTime()-5*86400000+1);
  db.baristaClosings.push({id:id(),autoWeekKey:saturdayKey,kind:'Otomatis mingguan',startAt:saturdayStart.toISOString(),endAt:saturdayEnd.toISOString(),closedAt:new Date().toISOString(),orderKeys:eligible.map(o=>o.key),ordersSnapshot:eligible.map(o=>({key:o.key,code:o.code,customer:o.customer,source:o.source,items:o.items,cups:o.cups,completedAt:o.completedAt})),cupCount:cups,totalAmount:cups*1500,paymentStatus:'Belum dibayar'});
  save();
 }
 
 function closeBaristaPeriod(){
- const orders=window.__paoyinBaristaPayOrders||[];
- const keys=baristaClosureKeys();
- const pending=orders.filter(o=>!keys.has(o.key));
- if(!pending.length)return alert('Belum ada cup selesai yang perlu ditutup.');
- const cups=pending.reduce((n,o)=>n+o.cups,0);
- if(!confirm('Tutup akumulasi '+cups+' cup sekarang? Total upah: '+money(cups*1500)+'. Pesanan setelah penutupan akan masuk akumulasi baru.'))return;
- db.baristaClosings=db.baristaClosings||[];
- db.baristaClosings.push({id:id(),kind:'Manual',closedAt:new Date().toISOString(),orderKeys:pending.map(o=>o.key),ordersSnapshot:pending.map(o=>({key:o.key,code:o.code,customer:o.customer,source:o.source,items:o.items,cups:o.cups,completedAt:o.completedAt})),cupCount:cups,totalAmount:cups*1500,paymentStatus:'Belum dibayar'});
- save();upahbarista();
+ alert('Rekap upah ditutup otomatis setiap Minggu untuk periode Senin–Sabtu. Dengan begitu, satu minggu tidak terpecah menjadi beberapa penutupan.');
 }
 
 function setBaristaClosureAmount(closureId){
@@ -2401,17 +2393,52 @@ function baristaOrderDetailHtml(order){
  const voucher=(order.items||[]).some(i=>Number(i.price??i.unitPrice??i.unit_price??0)===0||/gratis/i.test(String(i.name||''))||!!i.promo);
  return '<div style="margin-top:7px;padding:9px 11px;background:#fafafa;border:1px solid #eee;border-radius:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>Atas nama: '+esc(order.customer||'Nama tidak tersedia')+'</b><div class="muted" style="font-size:11px">'+esc(order.source||'')+' · '+baristaFormatDate(order.completedAt)+(order.code?' · Kode: '+esc(order.code):'')+'</div></div></div>'+(items||'<span class="muted">Rincian menu tidak tersedia</span>')+'<div style="display:flex;justify-content:space-between;border-top:1px solid #e5e5e5;margin-top:5px;padding-top:6px"><b>Total cup</b><b>'+Number(order.cups||0)+' cup · '+money(Number(order.cups||0)*1500)+'</b></div>'+(order.manualId?'<div style="font-size:11px;color:#555;margin-top:5px">Input manual · '+esc(order.notes||'Tidak masuk pembayaran')+'</div><div class="actions" style="margin-top:7px"><button class="btn" type="button" onclick="editBaristaManualEntry(\''+order.manualId+'\')">Edit</button><button class="btn danger" type="button" onclick="deleteBaristaManualEntry(\''+order.manualId+'\')">Hapus</button></div>':'')+(voucher?'<div style="font-size:11px;color:#8a6b00;font-weight:700;margin-top:4px">Pesanan menggunakan menu promo/voucher; cup tetap dihitung untuk upah.</div>':'')+'</div>';
 }
+function baristaWeekStartKey(value){
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return '';
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const key=p.year+'-'+p.month+'-'+p.day;
+ const weekday=new Date(key+'T00:00:00Z').getUTCDay();
+ const mondayOffset=(weekday+6)%7;
+ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(new Date(key+'T00:00:00+07:00').getTime()-mondayOffset*86400000));
+}
 function renderBaristaPaySummary(orders){
  db.baristaClosings=db.baristaClosings||[];
  const closedKeys=baristaClosureKeys(),pending=orders.filter(o=>!closedKeys.has(o.key));
  const cups=pending.reduce((n,o)=>n+o.cups,0),wage=cups*1500;
  const byKey=new Map(orders.map(o=>[o.key,o]));
- const history=db.baristaClosings.slice().sort((a,b)=>new Date(b.closedAt||0)-new Date(a.closedAt||0));
- return '<section class="panel" style="margin-top:18px"><div class="section-head"><div><h2>Rekap Upah Barista</h2><p class="muted">Hanya pesanan yang sudah diserahkan/selesai dan lunas yang dihitung. Tarif tetap Rp1.500 per cup. Minggu berjalan ditutup pada Sabtu; pesanan setelah penutupan masuk periode berikutnya.</p></div></div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0"><div><div class="muted">Akumulasi belum ditutup</div><strong style="font-size:30px">'+cups+' cup</strong><div><b>'+money(wage)+'</b> upah sementara</div></div><button class="btn" type="button" onclick="addBaristaManualEntry()">+ Tambah Cup Manual</button><button class="btn dark" type="button" onclick="closeBaristaPeriod()" '+(pending.length?'':'disabled')+'>Tutup akumulasi sekarang</button></div><h3>Rincian pesanan belum ditutup</h3>'+(pending.map(baristaOrderDetailHtml).join('')||'<p class="muted">Tidak ada pesanan yang menunggu penutupan.</p>')+'<h3 style="margin-top:22px">Riwayat penutupan</h3>'+((history.map(r=>{
-  const snap=Array.isArray(r.ordersSnapshot)&&r.ordersSnapshot.length?r.ordersSnapshot:(r.orderKeys||[]).map(k=>byKey.get(k)).filter(Boolean);
-  const amount=Number(r.cupCount||0)*1500;
-  return '<div style="border-top:1px solid #eee;padding:12px 0"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><b>'+esc(r.kind||'Penutupan')+' · '+Number(r.cupCount||0)+' cup</b><div class="muted">'+baristaClosurePeriodLabel(r)+' · '+money(amount)+' · '+esc(r.paymentStatus||'Belum dibayar')+'</div></div><div class="actions">'+(r.paymentStatus!=='Sudah dibayar'?'<button class="btn dark" type="button" onclick="markBaristaClosurePaid(\''+r.id+'\')">Tandai dibayar</button>':'<span class="muted">Lunas '+baristaFormatDate(r.paidAt)+'</span>')+'</div></div>'+(snap.map(o=>baristaOrderDetailHtml(o)).join('')||'<p class="muted" style="font-size:12px">Rincian historis pesanan lama belum tersimpan.</p>')+'</div>';
- }).join(''))||'<p class="muted">Belum ada penutupan upah.</p>')+'</section>';
+ const history=db.baristaClosings.slice();
+ const groups=new Map();
+ history.forEach(record=>{
+  const snapshots=Array.isArray(record.ordersSnapshot)&&record.ordersSnapshot.length?record.ordersSnapshot:(record.orderKeys||[]).map(k=>byKey.get(k)).filter(Boolean);
+  const dates=snapshots.map(o=>o.completedAt).filter(Boolean);
+  const periodKey=dates.map(baristaWeekStartKey).filter(Boolean).sort()[0]||(record.startAt?baristaWeekStartKey(record.startAt):record.autoWeekKey||'legacy:'+record.id);
+  if(!groups.has(periodKey))groups.set(periodKey,{periodKey,records:[],snapshots:[]});
+  const group=groups.get(periodKey);
+  group.records.push(record);
+  group.snapshots.push(...snapshots);
+ });
+ const groupedHistory=[...groups.values()].sort((a,b)=>String(b.periodKey).localeCompare(String(a.periodKey)));
+ const historyHtml=groupedHistory.map(group=>{
+  const totalCups=group.records.reduce((n,r)=>n+Number(r.cupCount||0),0);
+  const totalAmount=totalCups*1500;
+  const allPaid=group.records.every(r=>r.paymentStatus==='Sudah dibayar');
+  const start=group.periodKey;
+  let end='';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(start)){
+   end=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date(new Date(start+'T00:00:00+07:00').getTime()+5*86400000));
+  }
+  const label=/^\d{4}-\d{2}-\d{2}$/.test(start)?'Periode kerja '+baristaFormatDate(start+'T00:00:00+07:00')+' – '+baristaFormatDate(end+'T23:59:59+07:00'):'Periode lama';
+  const paymentRows=group.records.map(record=>record.paymentStatus==='Sudah dibayar'
+   ?'<div class="muted" style="font-size:12px">Pembayaran tercatat: '+money(Number(record.cupCount||0)*1500)+' · Lunas '+baristaFormatDate(record.paidAt)+'</div>'
+   :'<div class="actions" style="margin-top:6px"><button class="btn dark" type="button" onclick="markBaristaClosurePaid(\''+record.id+'\')">Tandai dibayar · '+money(Number(record.cupCount||0)*1500)+'</button></div>'
+  ).join('');
+  const unique=new Map();
+  group.snapshots.forEach(order=>{if(order?.key)unique.set(order.key,order)});
+  return '<div style="border-top:1px solid #eee;padding:12px 0"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><b>'+esc(label)+' · '+totalCups+' cup</b><div class="muted">'+money(totalAmount)+' · '+(allPaid?'Sudah dibayar':'Pembayaran belum lengkap')+(group.records.length>1?' · '+group.records.length+' catatan penutupan lama':'')+'</div>'+paymentRows+'</div></div>'+(Array.from(unique.values()).map(baristaOrderDetailHtml).join('')||'<p class="muted" style="font-size:12px">Rincian historis pesanan lama belum tersimpan.</p>')+'</div>';
+ }).join('');
+ return '<section class="panel" style="margin-top:18px"><div class="section-head"><div><h2>Rekap Upah Barista</h2><p class="muted">Periode kerja dihitung Senin–Sabtu. Semua pesanan yang sudah diserahkan/selesai dan memenuhi syarat digabung dalam satu rekap mingguan. Rekap ditutup otomatis setiap Minggu. Tarif Rp1.500 per cup.</p></div></div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0"><div><div class="muted">Akumulasi periode berjalan</div><strong style="font-size:30px">'+cups+' cup</strong><div><b>'+money(wage)+'</b> upah sementara</div></div><button class="btn" type="button" onclick="addBaristaManualEntry()">+ Tambah Cup Manual</button><span class="muted">Penutupan mingguan otomatis setiap Minggu</span></div><h3>Rincian periode berjalan</h3>'+(pending.map(baristaOrderDetailHtml).join('')||'<p class="muted">Tidak ada pesanan yang menunggu penutupan.</p>')+'<h3 style="margin-top:22px">Riwayat rekap mingguan</h3>'+(historyHtml||'<p class="muted">Belum ada penutupan upah.</p>')+'</section>';
 }
 
 async function barista(){
