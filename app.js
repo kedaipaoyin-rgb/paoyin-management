@@ -2250,7 +2250,7 @@ confirmPosOrderPayment=async function(orderId){
 };
 function updateCashierBaristaStatus(orderId,next){
  const order=(db.orders||[]).find(o=>o.id===orderId);
- if(!order||order.paymentStatus!=='Lunas')return alert('Pesanan belum lunas atau tidak ditemukan.');
+ if(!order)return alert('Pesanan kasir tidak ditemukan.');
  const allowed=['Menunggu dibuat','Sedang dibuat','Siap diserahkan','Sudah diserahkan'];
  if(!allowed.includes(next))return;
  const current=order.baristaStatus||'Menunggu dibuat';
@@ -2265,11 +2265,11 @@ function updateCashierBaristaStatus(orderId,next){
 async function upahbarista(){
  app.innerHTML='<div class="panel"><h2>Rekap Upah Barista</h2><p class="muted">Memuat pesanan selesai…</p></div>';
  if(!cloudReady||!cloud){app.innerHTML=note('Koneksi data belum siap. Coba muat ulang halaman ini.');return}
- const {data:online,error}=await cloud.from('paoyin_online_orders').select('id,order_code,customer_name,items,created_at,updated_at,status,payment_status').eq('status','Selesai').eq('payment_status','Lunas').order('updated_at',{ascending:true}).limit(1000);
+ const {data:online,error}=await cloud.from('paoyin_online_orders').select('id,order_code,customer_name,items,created_at,updated_at,status,payment_status').eq('status','Selesai').order('updated_at',{ascending:true}).limit(1000);
  if(error){app.innerHTML=note('Pesanan selesai dari website gagal dimuat: '+esc(error.message));return}
  const cashier=(db.sales||[]).filter(s=>!s.onlineOrderId).map(s=>{
   const linked=(db.orders||[]).find(o=>o.saleId===s.id);
-  if(!linked||linked.baristaStatus!=='Sudah diserahkan'||s.refunded||s.cancelled)return null;
+  if(!linked||linked.baristaStatus!=='Sudah diserahkan'||s.cancelled)return null;
   const items=Array.isArray(s.items)?s.items:[];
   return {key:'kasir:'+linked.id,code:linked.id,source:s.source||'Kasir',items,cups:baristaCupCount(items),completedAt:linked.baristaUpdatedAt||s.timestamp||s.date,customer:linked.customerName||s.customerName||'Pesanan kasir'};
  }).filter(Boolean);
