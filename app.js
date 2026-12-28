@@ -916,7 +916,11 @@ function simpleFinanceReportData(from,to){
  const enrich=t=>({...t,accountName:accountName(t.accountId),note:relatedNote(t)});
  const income=period.filter(t=>t.direction==='in').map(enrich);
  const outflow=period.filter(t=>t.direction==='out').map(enrich);
- const personal=outflow.filter(t=>String(t.source||'').toLowerCase().includes('penggantian uang pribadi'));
+ const personal=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&inRange(x)).map(x=>{
+  const expense=(db.expenses||[]).find(e=>e.id===x.expenseId);
+  const paid=Math.max(0,+x.paidAmount||0),amount=Math.max(0,+x.amount||0);
+  return {date:x.date,source:'Penggantian uang pribadi',note:[x.personName,expense?.category,expense?.memo||x.memo].filter(Boolean).join(' · '),personName:x.personName||'—',amount,paid,remaining:Math.max(0,amount-paid),status:x.status|| (paid>=amount?'Lunas':paid?'Dibayar sebagian':'Belum diganti'),accountName:'Belum memengaruhi kas kedai'};
+ }).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
  const business=outflow.filter(t=>!String(t.source||'').toLowerCase().includes('pribadi'));
  const sum=rows=>rows.reduce((a,x)=>a+(+x.amount||0),0);
  const accounts=(db.accounts||[]).map(a=>{
@@ -929,15 +933,19 @@ function simpleFinanceReportData(from,to){
  const balance=accounts.reduce((a,x)=>a+x.balance,0);
  return {from,to,income,business,personal,accounts,cashIn:sum(income),businessOut:sum(business),personalOut:sum(personal),balance};
 }
-function financeDetailTable(rows,direction){
- if(!rows.length)return '<p class="muted">Belum ada transaksi pada periode ini.</p>';
- return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Asal / Keterangan</th><th>Akun</th><th>Nominal</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.source||'Transaksi')+'</b><div class="muted">'+esc(t.note||'—')+'</div></td><td>'+esc(t.accountName)+'</td><td>'+money(t.amount)+'</td></tr>').join('')+'</tbody></table></div>';
+function defaultFinanceReportFrom(){
+ const dates=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&x.date).map(x=>String(x.date)).sort();
+ return dates[0]||today().slice(0,8)+'01';
+}
+function financePersonalDetailTable(rows){
+ if(!rows.length)return '<p class="muted">Belum ada catatan pengeluaran uang pribadi pada periode ini.</p>';
+ return '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Orang / Keperluan</th><th>Total pengeluaran</th><th>Sudah diganti</th><th>Sisa</th><th>Status</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+esc(t.date||'—')+'</td><td><b>'+esc(t.personName)+'</b><div class="muted">'+esc(t.note||'—')+'</div></td><td>'+money(t.amount)+'</td><td>'+money(t.paid)+'</td><td>'+money(t.remaining)+'</td><td>'+esc(t.status)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 function financeAccountTable(rows){
  return '<div class="table-wrap"><table><thead><tr><th>Akun</th><th>Saldo awal</th><th>Masuk</th><th>Keluar</th><th>Saldo akhir</th></tr></thead><tbody>'+rows.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+money(a.opening)+'</td><td>'+money(a.income)+'</td><td>'+money(a.outflow)+'</td><td><b>'+money(a.balance)+'</b></td></tr>').join('')+'</tbody></table></div>';
 }
 function exportSimpleFinanceExcel(){
- const from=$('#report-from')?.value||window.reportFrom||today().slice(0,8)+'01',to=$('#report-to')?.value||window.reportTo||today();
+ const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  const d=simpleFinanceReportData(from,to),rows=[
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Uang Masuk',Akun:'',Nominal:d.cashIn},
@@ -946,7 +954,7 @@ function exportSimpleFinanceExcel(){
   {Bagian:'Ringkasan',Tanggal:'',Keterangan:'Saldo',Akun:'',Nominal:d.balance},
   ...d.income.map(t=>({Bagian:'Uang Masuk',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
   ...d.business.map(t=>({Bagian:'Pengeluaran Kedai',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
-  ...d.personal.map(t=>({Bagian:'Penggantian Uang Pribadi',Tanggal:t.date,Keterangan:(t.source||'')+' · '+(t.note||''),Akun:t.accountName,Nominal:t.amount})),
+  ...d.personal.map(t=>({Bagian:'Penggantian Uang Pribadi',Tanggal:t.date,Keterangan:t.note,TotalPengeluaran:t.amount,SudahDiganti:t.paid,Sisa:t.remaining,Status:t.status})),
   ...d.accounts.map(a=>({Bagian:'Rincian Saldo',Tanggal:'',Keterangan:a.name,Akun:a.name,SaldoAwal:a.opening,UangMasuk:a.income,UangKeluar:a.outflow,Nominal:a.balance}))
  ];
  downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.csv');
@@ -956,11 +964,11 @@ function exportSimpleFinancePDF(){
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  const d=simpleFinanceReportData(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
  const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk menyimpan PDF.');
- w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+section('Rincian Penggantian Uang Pribadi',d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
+ w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+'<h2>Rincian Penggantian Uang Pribadi</h2>'+financePersonalDetailTable(d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
  w.document.close();
 }
 async function laporan(){
- const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
+ const from=window.reportFrom||defaultFinanceReportFrom(),to=window.reportTo||today();
  const d=simpleFinanceReportData(from,to);
  app.innerHTML=
  '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Bulan ini</button></div></div>'+
@@ -973,12 +981,12 @@ async function laporan(){
  ].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
  '<details class="panel" open><summary><b>Rincian Uang Masuk · '+money(d.cashIn)+'</b></summary>'+financeDetailTable(d.income)+'</details>'+
  '<details class="panel"><summary><b>Rincian Pengeluaran Kedai · '+money(d.businessOut)+'</b></summary>'+financeDetailTable(d.business)+'</details>'+
- '<details class="panel"><summary><b>Rincian Penggantian Uang Pribadi · '+money(d.personalOut)+'</b></summary>'+financeDetailTable(d.personal)+'</details>'+
+ '<details class="panel"><summary><b>Rincian Penggantian Uang Pribadi · '+money(d.personalOut)+'</b></summary>'+financePersonalDetailTable(d.personal)+'</details>'+
  '<details class="panel"><summary><b>Asal Saldo · '+money(d.balance)+'</b></summary><p class="muted">Saldo awal + uang masuk − uang keluar, dihitung per akun sampai tanggal '+esc(to)+'.</p>'+financeAccountTable(d.accounts)+'</details>'+
  '<div class="actions" style="margin-top:16px"><button class="btn" onclick="exportSimpleFinanceExcel()">Unduh Excel (CSV)</button><button class="btn dark" onclick="exportSimpleFinancePDF()">Unduh PDF</button></div>';
 }
 function applyReportFilter(){const a=$('#report-from')?.value||'',b=$('#report-to')?.value||today();if(a&&b<a)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');window.reportFrom=a;window.reportTo=b;page('laporan')}
-function resetReportFilter(){window.reportFrom=today().slice(0,8)+'01';window.reportTo=today();page('laporan')}
+function resetReportFilter(){window.reportFrom=defaultFinanceReportFrom();window.reportTo=today();page('laporan')}
 function openMonthlyReport(month){const b=monthBounds(month);window.reportFrom=b.from;window.reportTo=b.to;page('laporan')}
 function downloadSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Belum ada rekap bulanan tersimpan.');downloadMonthlyReport(month)}
 function printSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Belum ada rekap bulanan tersimpan.');printMonthlyReport(month)}
