@@ -108,9 +108,28 @@ async function loadDashboardOperationalSettings(){
   host.innerHTML=statusHtml+(canManage?'<form id="operational-settings-form">'+manual+
    '<section style="'+card+'"><strong>Kontrol status kedai</strong><p class="muted" style="margin:4px 0 12px">Pilih status manual atau kembali ke jadwal otomatis.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="setDashboardOperationalStatus(\'open\')">Buka Kedai Manual</button><button class="btn" type="button" onclick="setDashboardOperationalStatus(\'closed\')">Tutup Kedai Manual</button><button class="btn dark" type="button" onclick="setDashboardOperationalStatus(\'auto\')">Mode Otomatis</button></div></section>'+
    '<section style="'+card+'"><strong>Informasi untuk pelanggan</strong><p class="muted" style="margin:4px 0 12px">Alasan tutup dan perkiraan waktu buka kembali ditampilkan di website.</p><div style="'+grid+'">'+input('Alasan kedai tutup','reason',reason,'text','Contoh: Ada keperluan keluarga')+input('Informasi buka kembali','nextOpen',nextOpen,'text','Contoh: Senin pukul 09.00 WIB')+'</div></section>'+
-   '<details class="operational-advanced" style="'+card+'"><summary><strong>Jadwal libur &amp; Minggu</strong><span>Atur jika ada perubahan</span></summary><div class="operational-advanced-body"><p class="muted" style="margin:8px 0 10px">Mode otomatis: Senin–Jumat 09.00–16.00 WIB, Sabtu 09.00–13.00 WIB, dan Minggu tutup.</p><div style="'+grid+'">'+input('Mulai tanggal','closureStart',closureStart,'date')+input('Tanggal terakhir','closureEnd',closureEnd,'date')+input('Alasan libur khusus','closureReason',closureReason,'text','Contoh: Libur hari raya')+'</div><label style="display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12px"><input type="checkbox" name="sundayClosed" '+(sundayClosed?'checked':'')+'> Tutup rutin setiap hari Minggu</label></div></details>'+
+   '<details class="operational-advanced" style="'+card+'"><summary><strong>Jadwal libur &amp; Minggu</strong><span>Atur jika ada perubahan</span></summary><div class="operational-advanced-body"><p class="muted" style="margin:8px 0 10px">Mode otomatis: Senin–Jumat 09.00–16.00 WIB, Sabtu 09.00–13.00 WIB, dan Minggu tutup.</p><div style="'+grid+'">'+input('Mulai tanggal','closureStart',closureStart,'date')+input('Tanggal terakhir','closureEnd',closureEnd,'date')+input('Alasan libur khusus','closureReason',closureReason,'text','Contoh: Libur hari raya')+'</div><label style="display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12px"><input type="checkbox" name="sundayClosed" '+(sundayClosed?'checked':'')+'> Tutup rutin setiap hari Minggu</label><button class="btn dark" type="button" style="margin-top:12px" onclick="saveOperationalSchedule()">Simpan Jadwal</button></div></details>'+
    '<p class="muted" style="margin:0 0 8px">Pelanggan tetap dapat memesan saat kedai tutup. Pesanan diproses setelah kedai buka kembali.</p></form>':'<p class="muted">Pengaturan status hanya dapat diubah Owner atau Manager.</p>');
  }catch(e){host.innerHTML='<p class="muted">Status operasional belum dapat dimuat: '+esc(e.message)+'</p>'}
+}
+async function saveOperationalSchedule(){
+ if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Hanya Owner dan Manager yang dapat mengubah jadwal kedai.');
+ if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap.');
+ const f=document.querySelector('#operational-settings-form');if(!f)return;
+ const closureStart=String(f.elements.closureStart?.value||'').trim(),closureEnd=String(f.elements.closureEnd?.value||'').trim(),closureReason=String(f.elements.closureReason?.value||'').trim(),sundayClosed=!!f.elements.sundayClosed?.checked;
+ const reason=String(f.elements.reason?.value||'').trim(),nextOpen=String(f.elements.nextOpen?.value||'').trim();
+ if((closureStart&&!closureEnd)||(!closureStart&&closureEnd)||(closureStart&&closureEnd&&closureEnd<closureStart))return alert('Tanggal mulai dan tanggal terakhir libur harus diisi dengan benar.');
+ try{
+  const {data,error:readError}=await cloud.from('paoyin_site_content').select('content').eq('id','main').maybeSingle();if(readError)throw readError;
+  const content={...(data?.content||{})};
+  Object.assign(content,{operatingClosureStart:closureStart,operatingClosureEnd:closureEnd,operatingClosureReason:closureReason,operatingSundayClosed:sundayClosed,operatingReason:reason,operatingNextOpen:nextOpen});
+  const {error}=await cloud.from('paoyin_site_content').upsert({id:'main',content,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;
+  const {data:verify,error:verifyError}=await cloud.from('paoyin_site_content').select('content').eq('id','main').maybeSingle();if(verifyError)throw verifyError;
+  const saved=verify?.content||{};
+  if(String(saved.operatingClosureStart||'')!==closureStart||String(saved.operatingClosureEnd||'')!==closureEnd||String(saved.operatingClosureReason||'')!==closureReason||(saved.operatingSundayClosed!==false)!==sundayClosed)throw new Error('Data jadwal belum terkonfirmasi tersimpan di database.');
+  await loadDashboardOperationalSettings();
+  alert('Jadwal buka/tutup kedai berhasil disimpan.');
+ }catch(e){alert('Gagal menyimpan jadwal kedai: '+e.message)}
 }
 async function setDashboardOperationalStatus(nextStatus){
  if(!['owner','manager'].includes(String(cloudMember?.role||'').toLowerCase()))return alert('Hanya Owner dan Manager yang dapat mengubah status kedai.');
