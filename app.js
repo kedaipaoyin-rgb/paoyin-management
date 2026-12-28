@@ -2374,25 +2374,45 @@ function baristaFormatDate(value){
  if(!value)return '-';
  return new Date(value).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric'});
 }
+function ensureBaristaClosureFinance(record){
+ if(!record||record.financeExpenseId)return;
+ db.expenses=db.expenses||[];db.expenseDues=db.expenseDues||[];
+ const start=record.startAt?new Date(record.startAt):new Date((record.autoWeekKey||today())+'T00:00:00+07:00');
+ const end=record.endAt?new Date(record.endAt):new Date(start.getTime()+5*86400000);
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(end);
+ const amount=Number(record.cupCount||0)*1500;
+ const expenseId=id(),dueId=id(),accountId=db.accounts.find(a=>a.id==='cash')?.id||db.accounts[0]?.id||'';
+ const period=baristaFormatDate(start)+' – '+baristaFormatDate(end);
+ db.expenses.push({id:expenseId,date,category:'Gaji',memo:'Upah Barista · '+period+' · '+Number(record.cupCount||0)+' cup',amount,payerName:'Barista PAOYIN',fundType:'business',accountId,method:'Tunai',baristaClosureId:record.id});
+ db.expenseDues.push({id:dueId,expenseId,date,category:'Gaji',personName:'Barista PAOYIN',memo:'Upah Barista · '+period+' · '+Number(record.cupCount||0)+' cup',amount,paidAmount:0,status:'Belum dibayar',baristaClosureId:record.id});
+ record.financeExpenseId=expenseId;record.financeDueId=dueId;record.totalAmount=amount;record.paymentStatus='Belum dibayar';
+}
+function refreshBaristaClosurePaymentState(record){
+ const due=(db.expenseDues||[]).find(x=>x.id===record?.financeDueId||x.baristaClosureId===record?.id);
+ if(!due)return;
+ const paid=Number(due.paidAmount||0),total=Number(due.amount||record.totalAmount||0);
+ record.paymentStatus=paid>=total?'Sudah dibayar':paid>0?'Dibayar sebagian':'Belum dibayar';
+ if(paid>0){
+  const last=(db.settlements||[]).filter(x=>x.kind==='expense'&&x.obligationId===due.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  record.paidAt=last?.date||record.paidAt||'';
+ }
+}
 function baristaAutoCloseDue(orders){
  const now=new Date(),parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- const todayKey=p.year+'-'+p.month+'-'+p.day;
- const todayDate=new Date(todayKey+'T00:00:00+07:00');
+ const todayKey=p.year+'-'+p.month+'-'+p.day,todayDate=new Date(todayKey+'T00:00:00+07:00');
  const weekday=new Date(todayKey+'T00:00:00Z').getUTCDay();
  if(weekday===6)return;
  const saturdayEnd=new Date(todayDate.getTime()-weekday*86400000-1);
  const saturdayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(saturdayEnd);
- const closed=(db.baristaClosings||[]).some(x=>x.autoWeekKey===saturdayKey);
- if(closed)return;
- const keys=baristaClosureKeys();
- const eligible=orders.filter(o=>!keys.has(o.key)&&new Date(o.completedAt||0)<=saturdayEnd);
+ if((db.baristaClosings||[]).some(x=>x.autoWeekKey===saturdayKey))return;
+ const keys=baristaClosureKeys(),eligible=orders.filter(o=>!keys.has(o.key)&&new Date(o.completedAt||0)<=saturdayEnd);
  if(!eligible.length)return;
  const cups=eligible.reduce((n,o)=>n+o.cups,0);
  db.baristaClosings=db.baristaClosings||[];
  const saturdayStart=new Date(saturdayEnd.getTime()-5*86400000+1);
- db.baristaClosings.push({id:id(),autoWeekKey:saturdayKey,kind:'Otomatis mingguan',startAt:saturdayStart.toISOString(),endAt:saturdayEnd.toISOString(),closedAt:new Date().toISOString(),orderKeys:eligible.map(o=>o.key),ordersSnapshot:eligible.map(o=>({key:o.key,code:o.code,customer:o.customer,source:o.source,items:o.items,cups:o.cups,completedAt:o.completedAt})),cupCount:cups,totalAmount:cups*1500,paymentStatus:'Belum dibayar'});
- save();
+ const record={id:id(),autoWeekKey:saturdayKey,kind:'Otomatis mingguan',startAt:saturdayStart.toISOString(),endAt:saturdayEnd.toISOString(),closedAt:new Date().toISOString(),orderKeys:eligible.map(o=>o.key),ordersSnapshot:eligible.map(o=>({key:o.key,code:o.code,customer:o.customer,source:o.source,items:o.items,cups:o.cups,completedAt:o.completedAt})),cupCount:cups,totalAmount:cups*1500,paymentStatus:'Belum dibayar'};
+ db.baristaClosings.push(record);ensureBaristaClosureFinance(record);save();
 }
 
 function closeBaristaPeriod(){
@@ -2409,11 +2429,10 @@ function setBaristaClosureAmount(closureId){
 }
 function markBaristaClosurePaid(closureId){
  const record=(db.baristaClosings||[]).find(x=>x.id===closureId);if(!record)return;
- const amount=Number(record.cupCount||0)*1500;
- if(!confirm('Tandai pembayaran '+money(amount)+' untuk '+record.cupCount+' cup sebagai sudah dibayar?'))return;
- record.totalAmount=amount;record.paymentStatus='Sudah dibayar';record.paidAt=new Date().toISOString();save();upahbarista();
+ ensureBaristaClosureFinance(record);save();
+ alert('Upah Barista sudah tercatat di Keuangan sebagai tanggungan Gaji. Untuk membayar dan mengurangi saldo kas/rekening, buka menu Keuangan → Utang & Sumber Dana → Bayar tanggungan pengeluaran / gaji.');
+ page('dana');
 }
-
 function baristaClosurePeriodLabel(record){
  if(record?.endAt){
   const end=new Date(record.endAt);
@@ -2457,7 +2476,7 @@ function openBaristaWeekDetail(periodKey){
  group.snapshots.forEach(order=>{if(order?.key)unique.set(order.key,order)});
  const payments=group.records.map(record=>record.paymentStatus==='Sudah dibayar'
   ?'<div class="muted" style="font-size:12px;margin:6px 0">Catatan pembayaran '+money(Number(record.cupCount||0)*1500)+' · Lunas '+baristaFormatDate(record.paidAt)+'</div>'
-  :'<div style="margin:8px 0"><button class="btn dark" type="button" onclick="markBaristaClosurePaid(\''+record.id+'\');openBaristaWeekDetail(\''+periodKey+'\')">Tandai dibayar · '+money(Number(record.cupCount||0)*1500)+'</button></div>'
+  :'<div style="margin:8px 0"><button class="btn dark" type="button" onclick="markBaristaClosurePaid(\''+record.id+'\');openBaristaWeekDetail(\''+periodKey+'\')">Atur pembayaran di Keuangan · '+money(Number(record.cupCount||0)*1500)+'</button></div>'
  ).join('');
  dialog.innerHTML='<div style="padding:18px;max-width:760px;width:min(92vw,760px);max-height:80vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2 style="margin:0">Detail Rekap Barista</h2><div class="muted">'+baristaFormatDate(start+'T00:00:00+07:00')+' – '+baristaFormatDate(end+'T23:59:59+07:00')+'</div></div><button class="btn" type="button" onclick="document.getElementById(\'barista-week-detail-dialog\').close()">Tutup</button></div><div style="margin:14px 0;padding:12px;background:#fff9cf;border-radius:12px"><b>'+totalCups+' cup · '+money(totalAmount)+'</b><div class="muted">'+(allPaid?'Sudah dibayar':'Pembayaran belum lengkap')+'</div></div><h3>Status pembayaran</h3>'+payments+'<h3>Daftar pesanan</h3>'+(Array.from(unique.values()).map(baristaOrderDetailHtml).join('')||'<p class="muted">Rincian historis pesanan lama belum tersimpan.</p>')+'</div>';
  dialog.showModal();
