@@ -2286,7 +2286,7 @@ function baristaAutoCloseDue(orders){
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  const todayKey=p.year+'-'+p.month+'-'+p.day;
  const todayDate=new Date(todayKey+'T00:00:00+07:00');
- if(todayDate.getDay()!==0)return;
+ if(new Date(todayKey+'T00:00:00Z').getUTCDay()!==0)return;
  const saturdayEnd=new Date(todayDate.getTime()-1);
  const saturdayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(saturdayEnd);
  const closed=(db.baristaClosings||[]).some(x=>x.autoWeekKey===saturdayKey);
@@ -2382,7 +2382,7 @@ async function barista(){
  await markPaoyinOrdersRead((data||[]).map(o=>o.id));
  render(data||[]);
 }
-Object.assign(window,{barista,updateCashierBaristaStatus,sendBaristaWhatsApp,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt});
+Object.assign(window,{barista,updateCashierBaristaStatus,sendBaristaWhatsApp,checkout,confirmPosOrderPayment,printOnlinePaidOrderReceipt,closeBaristaPeriod,setBaristaClosureAmount,markBaristaClosurePaid});
 
 // Segarkan antrean otomatis agar perubahan dari perangkat lain terlihat.
 if(!window.__paoyinBaristaAutoRefresh){
