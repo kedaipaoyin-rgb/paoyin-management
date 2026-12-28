@@ -360,7 +360,7 @@ function pengeluaran(){
  form('Catat pengeluaran uang',[
   field('Tanggal','date','date','value="'+today()+'" required'),
   field('Nominal total pengeluaran (Rp)','amount','number','min="1" required placeholder="Contoh: 2000000"'),
-  sel('Kategori','category',['Operasional','Bahan Baku','Listrik','Air','Internet','Gaji','Sewa','Peralatan','Transportasi','Marketing','Perbaikan','Lain-lain'].map(x=>'<option>'+x+'</option>').join('')),
+  sel('Kategori','category',['Operasional','Bahan Baku','Listrik','Air','Internet','Gaji','Sewa','Peralatan','Transportasi','Marketing','Perbaikan','Pengeluaran Pribadi','Lain-lain'].map(x=>'<option>'+x+'</option>').join('')),
   field('Keterangan / nama karyawan','memo','text','placeholder="Contoh: Gaji Andi bulan Desember"'),
   field('Dibayar sekarang (Rp)','paidNow','number','min="0" value="0" placeholder="Isi 0 jika belum dibayar"'),
   '<div id="expense-ingredient-fields"><div class="notice">Detail bahan baku (isi jika kategori Bahan Baku). Jumlah dan satuan akan menambah stok otomatis.</div>'+field('Nama bahan baku','ingredientName','text','placeholder="Contoh: Bubuk Cokelat"')+field('Jumlah dibeli','ingredientQty','number','min="0.001" step="0.001" placeholder="Contoh: 500"')+sel('Satuan','ingredientUnit',units.map(x=>'<option value="'+x+'">'+x+'</option>').join(''))+'</div>',
@@ -896,35 +896,23 @@ async function shareMonthlyReport(month){
  }catch(e){if(e.name!=='AbortError')alert('Tidak dapat membuka menu berbagi. Kamu masih bisa membuat PDF melalui Cetak / Simpan sebagai PDF.');}
 }
 async function laporan(){
- try{await loadHppData()}catch(e){app.innerHTML=note('Data HPP tidak dapat dimuat: '+esc(e.message));return}
- ensureMonthlyReports();
  const from=window.reportFrom||today().slice(0,8)+'01',to=window.reportTo||today();
- const inRange=x=>x.date>=from&&x.date<=to;
- const sales=db.sales.filter(x=>inRange(x)&&isCountableSale(x)),expenses=db.expenses.filter(inRange),ledger=db.ledger.filter(inRange),refunds=(db.refunds||[]).filter(inRange);
- const sale=sales.reduce((a,x)=>a+(+x.total||0),0),cogs=sales.reduce((a,x)=>a+saleHppTotal(x),0),exp=expenses.reduce((a,x)=>a+(+x.amount||0),0),gross=sale-cogs,net=gross-exp;
- const cups=sales.reduce((a,x)=>a+(x.items||[]).reduce((n,i)=>n+(+i.qty||0),0),0);
- const salaryRows=expenses.filter(x=>String(x.category||'').toLowerCase().includes('gaji')),salary=salaryRows.reduce((a,x)=>a+(+x.amount||0),0);
- const personalRows=expenses.filter(x=>x.fundType==='personal_due'),personalPaid=expenses.filter(x=>x.fundType==='personal_due'||x.fundType==='capital').reduce((a,x)=>a+(+x.amount||0),0);
- const personalIds=new Set(personalRows.map(x=>x.id)),salaryIds=new Set(salaryRows.map(x=>x.id));
- const personalDue=(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&personalIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
- const salaryDue=(db.expenseDues||[]).filter(x=>salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0)+(db.funding||[]).filter(x=>x.type==='Utang penggantian'&&salaryIds.has(x.expenseId)).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
- const due=db.funding.filter(x=>x.type==='Utang penggantian').reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0),supplierDue=db.payables.reduce((a,x)=>a+(+x.remaining||0),0),expenseDue=(db.expenseDues||[]).reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
- const loan=db.funding.filter(x=>x.type==='Pinjaman').reduce((a,x)=>a+(+x.amount||0),0);
- const cash=currentCashBalance();
- const cashIn=ledger.filter(x=>x.direction==='in').reduce((a,x)=>a+(+x.amount||0),0),cashOut=ledger.filter(x=>x.direction==='out').reduce((a,x)=>a+(+x.amount||0),0),refundTotal=refunds.reduce((a,x)=>a+(+x.amount||0),0);
- const monthOptions=db.monthlyReports.map(x=>'<option value="'+esc(x.month)+'">'+esc(x.month)+'</option>').join('');
- const archiveRows=db.monthlyReports.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(x=>{const d=x.data||buildMonthlyReport(x.month);return '<tr><td>'+esc(x.month)+'</td><td>'+money(d.saleTotal)+'</td><td>'+money(d.expenseTotal)+'</td><td>'+money(d.salary)+'</td><td>'+money(d.net)+'</td><td class="actions"><button class="btn" onclick="openMonthlyReport(\''+x.month+'\')">Lihat</button> <button class="btn" onclick="downloadMonthlyReport(\''+x.month+'\')">CSV</button> <button class="btn" onclick="printMonthlyReport(\''+x.month+'\')">PDF</button> <button class="btn dark" onclick="shareMonthlyReport(\''+x.month+'\')">Bagikan</button></td></tr>'});
-
- app.innerHTML=note('Rekap bulanan disimpan otomatis saat PAOYIN dibuka setelah bulan berakhir. Pengeluaran uang pribadi dan gaji tetap masuk sebagai biaya; pembayaran penggantian tidak dihitung dua kali. Laporan ini untuk pemantauan internal, bukan laporan akuntansi/pajak final.')+
- '<div class="panel"><h2>Riwayat rekap bulanan</h2><p class="muted">Bulan yang sudah berakhir akan diarsipkan otomatis ketika aplikasi dibuka dan tersinkron.</p>'+tbl(['Bulan','Penjualan','Pengeluaran','Gaji','Laba/rugi sementara','Aksi'],archiveRows)+'<div class="filter-row"><label>Pilih bulan untuk diunduh<select class="field" id="monthly-report-month">'+monthOptions+'</select></label><button class="btn dark" onclick="downloadSelectedMonthlyReport()">Unduh CSV</button><button class="btn" onclick="printSelectedMonthlyReport()">Cetak / PDF</button><button class="btn dark" onclick="shareSelectedMonthlyReport()">Bagikan PDF ke WhatsApp</button></div></div>'+
+ const inRange=x=>String(x.date||'')>=from&&String(x.date||'')<=to;
+ const ledger=(db.ledger||[]).filter(inRange);
+ const cashIn=ledger.filter(x=>x.direction==='in').reduce((a,x)=>a+(+x.amount||0),0);
+ const cashOut=ledger.filter(x=>x.direction==='out').reduce((a,x)=>a+(+x.amount||0),0);
+ const personalOut=ledger.filter(x=>x.direction==='out'&&String(x.source||'').toLowerCase().includes('pengeluaran pribadi')).reduce((a,x)=>a+(+x.amount||0),0);
+ const businessOut=cashOut-personalOut;
+ const balance=(db.accounts||[]).reduce((sum,a)=>sum+(+a.opening||0),0)+(db.ledger||[]).filter(x=>String(x.date||'')<=to).reduce((sum,x)=>sum+(x.direction==='in'?(+x.amount||0):-(+x.amount||0)),0);
+ app.innerHTML=
  '<div class="panel"><h2>Periode laporan</h2><div class="filter-row"><label>Dari tanggal<input class="field" id="report-from" type="date" value="'+from+'"></label><label>Sampai tanggal<input class="field" id="report-to" type="date" value="'+to+'"></label><button class="btn dark" onclick="applyReportFilter()">Terapkan</button><button class="btn" onclick="resetReportFilter()">Bulan ini</button></div></div>'+
- '<h2>Laba rugi sederhana · '+from+' s/d '+to+'</h2><div class="grid">'+[['Penjualan',money(sale)],['Transaksi selesai',sales.length],['Cup terjual',cups],['HPP bahan terjual',money(cogs)],['Laba kotor',money(gross)],['Pengeluaran operasional',money(exp)],['Termasuk gaji barista',money(salary)],['Dibayar dari uang pribadi',money(personalPaid)],['Penggantian pribadi belum lunas',money(personalDue)],['Gaji belum dibayar',money(salaryDue)],['Laba/rugi sementara',money(net)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+(typeof x[1]==='number'?x[1].toLocaleString('id-ID'):x[1])+'</div></div>').join('')+'</div>'+
- '<h2>Arus kas pada periode</h2><div class="grid">'+[['Kas masuk',money(cashIn)],['Kas keluar',money(cashOut)],['Refund tercatat',money(refundTotal)],['Saldo seluruh akun saat ini',money(cash)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<h2>Posisi saat ini</h2><div class="grid">'+[['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(due)],['Tanggungan pengeluaran',money(expenseDue)],['Pinjaman tercatat',money(loan)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
- '<h2>Rincian gaji barista</h2>'+tbl(['Tanggal','Keterangan / penerima','Nominal','Sumber pembayaran','Status'],salaryRows.map(x=>{const personal=db.funding.find(f=>f.expenseId===x.id&&f.type==='Utang penggantian'),business=db.expenseDues.find(f=>f.expenseId===x.id);return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.memo||x.payerName||'-')+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.fundType==='personal_due'?'Uang pribadi':x.fundType==='capital'?'Pemilik / modal':'Kas kedai')+'</td><td>'+esc(personal?.status||business?.status||'Lunas')+'</td></tr>'}))+
- '<h2>HPP manual per menu (per porsi)</h2>'+tbl(['Menu','Harga jual','HPP yang kamu isi','Margin kotor'],db.products.map(p=>{const cost=manualHppForItem(p);return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(cost)+'</td><td>'+money(p.price-cost)+'</td></tr>'}))+
-
- '<h2>Ekspor data</h2><p class="muted">Semua data PAOYIN digabung dalam satu file CSV untuk dibuka di Excel atau Google Sheets.</p><button class="btn dark" onclick="exportAllData()">Unduh Semua Data</button> <button class="btn" onclick="backup()">Unduh Backup Lengkap JSON</button>';
+ '<p class="muted">Ringkasan uang PAOYIN · '+esc(from)+' sampai '+esc(to)+'</p>'+
+ '<div class="grid">'+[
+  ['Uang Masuk',money(cashIn)],
+  ['Pengeluaran Kedai',money(businessOut)],
+  ['Pengeluaran Pribadi',money(personalOut)],
+  ['Saldo',money(balance)]
+ ].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>';
 }
 function openMonthlyReport(month){const b=monthBounds(month);window.reportFrom=b.from;window.reportTo=b.to;page('laporan')}
 function downloadSelectedMonthlyReport(){const month=$('#monthly-report-month')?.value;if(!month)return alert('Belum ada rekap bulanan tersimpan.');downloadMonthlyReport(month)}
