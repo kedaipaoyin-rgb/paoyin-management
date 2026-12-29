@@ -16,7 +16,7 @@ self.addEventListener("push",event=>{
 self.addEventListener("notificationclick",event=>{
  event.notification.close();
  event.waitUntil((async()=>{
-  const target=new URL(event.notification.data?.url||CUSTOMER_SCOPE,self.location.origin).href;
+  const target=new URL(event.notification.data?.url||"./",self.registration.scope).href;
   const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
   for(const client of windows){
    if("focus" in client){
