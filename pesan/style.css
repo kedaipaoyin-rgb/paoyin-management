@@ -2176,3 +2176,17 @@ dialog,
 #voucher-picker-dialog::backdrop{
   background:rgba(25,25,22,.58);
 }
+
+
+/* PAOYIN — gentle first-visit push notification invitation */
+.customer-push-prompt{width:min(430px,calc(100% - 32px));max-width:430px;padding:30px 24px 22px;text-align:center;border:1px solid rgba(25,25,22,.08);box-shadow:0 24px 80px rgba(25,25,22,.22);background:#fff;color:#191916}
+.customer-push-prompt::backdrop{background:rgba(25,25,22,.58);backdrop-filter:blur(3px)}
+.customer-push-prompt-icon{width:54px;height:54px;margin:0 auto 17px;display:grid;place-items:center;border-radius:50%;background:#FCDE0C;color:#191916}
+.customer-push-prompt-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.customer-push-prompt .eyebrow{display:block;margin-bottom:10px}
+.customer-push-prompt h2{margin:0 auto 11px;max-width:330px;font-size:clamp(21px,5vw,25px);line-height:1.2;letter-spacing:-.5px}
+.customer-push-prompt p{margin:0 auto 22px;max-width:330px;color:#69675f;font-size:13px;line-height:1.65}
+.customer-push-prompt #customer-push-prompt-enable{width:100%;min-height:49px}
+.customer-push-prompt-later{display:block;width:100%;margin-top:11px;padding:10px;border:0;background:transparent;color:#77736a;font-size:13px;font-weight:700;cursor:pointer}
+.customer-push-prompt button:disabled{opacity:.65;cursor:wait}
+@media(max-width:480px){.customer-push-prompt{padding:27px 21px 19px}}
