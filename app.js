@@ -982,34 +982,67 @@ function monthlyReportRows(month){
  (db.refunds||[]).filter(inRange).forEach(x=>rows.push({Jenis:'Refund',Tanggal:x.date,Keterangan:x.saleId||x.id,Nominal:+x.amount||0,Status:'Dikembalikan'}));
  return rows;
 }
+function monthlyReportPdfFile(month){
+ const d=buildMonthlyReport(month),details=monthlyReportRows(month);
+ const lines=['PAOYIN - REKAP BULANAN','Periode: '+month,'','RINGKASAN',
+  'Penjualan: '+money(d.saleTotal),'Jumlah transaksi: '+d.sales,'Cup terjual: '+d.cups,
+  'HPP bahan terjual: '+money(d.cogs),'Laba kotor: '+money(d.gross),
+  'Pengeluaran keseluruhan: '+money(d.expenseTotal),'Gaji barista: '+money(d.salary),
+  'Dibayar dari uang pribadi: '+money(d.personalPaid),
+  'Utang penggantian pribadi belum lunas: '+money(d.personalDue),
+  'Gaji belum dibayar: '+money(d.salaryDue),'Refund tercatat: '+money(d.refunds),
+  'Laba/rugi sementara: '+money(d.net),'Kas masuk: '+money(d.cashIn),'Kas keluar: '+money(d.cashOut),
+  '','RINCIAN TRANSAKSI'];
+ details.forEach((x,i)=>{
+  lines.push((i+1)+'. '+(x.Jenis||'-')+' | '+(x.Tanggal||'-')+' | '+money(x.Nominal||0));
+  if(x.Keterangan)lines.push('   Keterangan: '+x.Keterangan);
+  if(x.Sumber)lines.push('   Sumber: '+x.Sumber);
+  if(x.Status)lines.push('   Status: '+x.Status);
+ });
+ const clean=v=>String(v??'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[–—−]/g,'-').replace(/[•·]/g,'-').replace(/×/g,'x').replace(/[^\\x20-\\x7E]/g,'?');
+ const wrap=(v,max=88)=>{const words=clean(v).split(/\\s+/),out=[];let line='';for(const word of words){if(!word)continue;if(line&&line.length+word.length+1>max){out.push(line);line=word;}else line+=(line?' ':'')+word;}out.push(line);return out;};
+ const expanded=lines.flatMap(x=>wrap(x));
+ const chunks=[];for(let i=0;i<expanded.length;i+=48)chunks.push(expanded.slice(i,i+48));if(!chunks.length)chunks.push(['PAOYIN - REKAP BULANAN']);
+ const objects=[],add=o=>(objects.push(o),objects.length);
+ const catalogId=add(''),pagesId=add(''),fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),pageIds=[];
+ chunks.forEach((chunk,index)=>{
+  const content=['BT','/F1 10 Tf','50 790 Td','14 TL',...chunk.flatMap((line,i)=>[i? 'T*':'', '('+line.replace(/\\\\/g,'\\\\\\\\').replace(/\\(/g,'\\\\(').replace(/\\)/g,'\\\\)')+') Tj']).filter(Boolean),'ET'].join('\\n');
+  const streamId=add('<< /Length '+content.length+' >>\\nstream\\n'+content+'\\nendstream');
+  const pageId=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fontId+' 0 R >> >> /Contents '+streamId+' 0 R >>');
+  pageIds.push(pageId);
+ });
+ objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
+ objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(x=>x+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
+ let pdf='%PDF-1.4\\n',offsets=[0];
+ objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\\n'+obj+'\\nendobj\\n';});
+ const xref=pdf.length;pdf+='xref\\n0 '+(objects.length+1)+'\\n0000000000 65535 f \\n';
+ for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
+ pdf+='trailer\\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';
+ return new File([new Blob([pdf],{type:'application/pdf'})],'Rekap-PAOYIN-'+month+'.pdf',{type:'application/pdf'});
+}
 function downloadMonthlyReport(month){
- const data=buildMonthlyReport(month);
- const summary=[{Jenis:'Ringkasan',Periode:month,Transaksi:data.sales,CupTerjual:data.cups,Penjualan:data.saleTotal,HPP:data.cogs,Pengeluaran:data.expenseTotal,GajiBarista:data.salary,DibayarUangPribadi:data.personalPaid,UtangPenggantianBelumLunas:data.personalDue,GajiBelumDibayar:data.salaryDue,Refund:data.refunds,LabaKotor:data.gross,LabaRugiSementara:data.net,KasMasuk:data.cashIn,KasKeluar:data.cashOut}];
- const details=monthlyReportRows(month).map(x=>({Jenis:x.Jenis,Tanggal:x.Tanggal,Keterangan:x.Keterangan,Nominal:x.Nominal,Sumber:x.Sumber||'',Status:x.Status||''}));
- downloadRowsCSV([...summary,...details],'PAOYIN-Rekap-'+month+'.csv');
+ if(!month)return alert('Pilih bulan laporan terlebih dahulu.');
+ try{const file=monthlyReportPdfFile(month),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+ catch(e){alert('Gagal membuat PDF: '+(e.message||'kesalahan tidak diketahui'));}
 }
 function monthlyReportHtml(month){
  const d=buildMonthlyReport(month),title='Rekap Bulanan PAOYIN · '+month;
  const rows=[['Penjualan',money(d.saleTotal)],['Jumlah transaksi',String(d.sales)],['Cup terjual',String(d.cups)],['HPP bahan terjual',money(d.cogs)],['Laba kotor',money(d.gross)],['Pengeluaran keseluruhan',money(d.expenseTotal)],['Gaji barista',money(d.salary)],['Dibayar dari uang pribadi',money(d.personalPaid)],['Utang penggantian pribadi belum lunas',money(d.personalDue)],['Gaji belum dibayar',money(d.salaryDue)],['Refund tercatat',money(d.refunds)],['Laba/rugi sementara',money(d.net)],['Kas masuk',money(d.cashIn)],['Kas keluar',money(d.cashOut)]];
  const details=monthlyReportRows(month);
- return '<!doctype html><html lang="id"><meta charset="utf-8"><title>'+esc(title)+'</title><style>*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#191916;padding:30px;max-width:900px;margin:auto}.brand{display:flex;align-items:center;gap:14px;border-bottom:5px solid #FCDE0C;padding-bottom:16px}.mark{width:54px;height:54px;border-radius:14px;background:#FCDE0C;display:grid;place-items:center;font-weight:900;font-size:22px}.brand h1{margin:0;font-size:23px}.brand p{margin:4px 0 0;color:#666;font-size:11px;letter-spacing:2px}.period{margin:20px 0;color:#555}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.summary div{padding:9px 0;border-bottom:1px solid #e5e5e5;display:flex;justify-content:space-between;gap:12px}.summary strong{text-align:right}.section{margin-top:26px}h2{font-size:16px;border-left:5px solid #FCDE0C;padding-left:10px}table{border-collapse:collapse;width:100%;margin-top:12px;font-size:12px}th{background:#191916;color:white;text-align:left}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top}.amount{text-align:right;white-space:nowrap}.note{margin-top:26px;color:#666;font-size:11px;line-height:1.5}.actions{display:flex;gap:8px;margin:22px 0}.actions button{border:0;border-radius:9px;padding:11px 16px;background:#191916;color:#fff;font-weight:700}.actions .secondary{background:#FCDE0C;color:#191916}@media print{body{padding:0}.actions{display:none}.summary div{break-inside:avoid}}@media(max-width:600px){body{padding:16px}.summary{grid-template-columns:1fr}}</style><body><header class="brand"><div class="mark">P</div><div><h1>PAOYIN</h1><p>LAPORAN INTERNAL KEDAI</p></div></header><p class="period">Periode '+esc(d.from)+' sampai '+esc(d.to)+' · Dicetak '+new Date().toLocaleDateString('id-ID')+'</p><section><h2>Ringkasan keuangan</h2><div class="summary">'+rows.map(x=>'<div><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>').join('')+'</div></section><section class="section"><h2>Rincian transaksi</h2><table><thead><tr><th>Jenis</th><th>Tanggal</th><th>Keterangan</th><th class="amount">Nominal</th><th>Status / sumber</th></tr></thead><tbody>'+details.map(x=>'<tr><td>'+esc(x.Jenis)+'</td><td>'+esc(x.Tanggal||'—')+'</td><td>'+esc(x.Keterangan||'—')+'</td><td class="amount">'+esc(money(x.Nominal))+'</td><td>'+esc(x.Status||x.Sumber||'—')+'</td></tr>').join('')+'</tbody></table></section><p class="note">Laporan internal PAOYIN. Penjualan hanya menghitung transaksi selesai yang tidak dibatalkan atau direfund. Penggantian uang pribadi tidak dihitung sebagai pengeluaran kedua. HPP merupakan data rahasia internal PAOYIN.</p><div class="actions"><button class="secondary" onclick="window.print()">Simpan sebagai PDF</button><button onclick="window.close()">Tutup</button></div></body></html>';
+ return '<!doctype html><html lang="id"><meta charset="utf-8"><title>'+esc(title)+'</title><style>*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#191916;padding:30px;max-width:900px;margin:auto}.brand{display:flex;align-items:center;gap:14px;border-bottom:5px solid #FCDE0C;padding-bottom:16px}.mark{width:54px;height:54px;border-radius:14px;background:#FCDE0C;display:grid;place-items:center;font-weight:900;font-size:22px}.brand h1{margin:0;font-size:23px}.brand p{margin:4px 0 0;color:#666;font-size:11px;letter-spacing:2px}.period{margin:20px 0;color:#555}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.summary div{padding:9px 0;border-bottom:1px solid #ddd}.summary b{display:block;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:11px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#FCDE0C}@media print{body{padding:0}}</style><h1>PAOYIN</h1><p class="period">Rekap Bulanan · '+esc(month)+'</p><div class="summary">'+rows.map(x=>'<div>'+esc(x[0])+'<b>'+esc(x[1])+'</b></div>').join('')+'</div><h2>Rincian Transaksi</h2><table><thead><tr><th>Jenis</th><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th>Sumber / Status</th></tr></thead><tbody>'+details.map(x=>'<tr><td>'+esc(x.Jenis||'-')+'</td><td>'+esc(x.Tanggal||'-')+'</td><td>'+esc(x.Keterangan||'-')+'</td><td>'+esc(money(x.Nominal||0))+'</td><td>'+esc([x.Sumber,x.Status].filter(Boolean).join(' · ')||'-')+'</td></tr>').join('')+'</tbody></table></html>';
 }
-function printMonthlyReport(month){
- const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk membuat PDF.');
- w.document.open();w.document.write(monthlyReportHtml(month));w.document.close();
-}
+function printMonthlyReport(month){downloadMonthlyReport(month)}
 async function shareMonthlyReport(month){
  if(!month)return alert('Pilih bulan laporan terlebih dahulu.');
- const html=monthlyReportHtml(month),blob=new Blob([html],{type:'text/html;charset=utf-8'}),file=new File([blob],'Rekap-PAOYIN-'+month+'.html',{type:'text/html'});
  try{
+  const file=monthlyReportPdfFile(month);
   if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-   await navigator.share({files:[file],title:'Laporan PAOYIN '+month,text:'Laporan internal PAOYIN periode '+month+'. Buka file dan pilih Simpan sebagai PDF sebelum mengirim PDF melalui WhatsApp.'});
+   await navigator.share({files:[file],title:'Laporan PAOYIN '+month,text:'Rekap bulanan PAOYIN periode '+month+'.'});
   }else{
-   const w=window.open('','_blank');if(!w)return alert('Izinkan pop-up untuk membuka laporan dan menyimpannya sebagai PDF.');
-   w.document.open();w.document.write(html);w.document.close();
-   alert('Perangkat ini belum mendukung berbagi file langsung. Pilih Simpan sebagai PDF, lalu lampirkan PDF ke WhatsApp.');
+   downloadMonthlyReport(month);
+   alert('PDF sudah disiapkan. Perangkat ini tidak mendukung berbagi file langsung; lampirkan PDF yang terunduh ke WhatsApp.');
   }
- }catch(e){if(e.name!=='AbortError')alert('Tidak dapat membuka menu berbagi. Kamu masih bisa membuat PDF melalui Cetak / Simpan sebagai PDF.');}
+ }catch(e){if(e.name!=='AbortError')alert('Tidak dapat membagikan PDF: '+(e.message||'kesalahan tidak diketahui'));}
 }
 function saleMarginRows(from,to){
  const totals=new Map();
