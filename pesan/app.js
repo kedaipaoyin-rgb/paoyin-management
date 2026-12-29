@@ -821,12 +821,14 @@ async function loadCustomerOrders(){
  const hiddenSection=hiddenOrders.length?'<details class="customer-hidden-orders"><summary>Pesanan selesai disembunyikan ('+hiddenOrders.length+')</summary><div class="customer-hidden-orders-head"><small>Pesanan ini disimpan di sini dan bisa ditampilkan kembali kapan saja. Riwayat transaksi PAOYIN tetap tersimpan.</small></div><div class="customer-orders-list">'+hiddenOrders.map(o=>renderOrder(o,true)).join("")+'</div></details>':"";
  const reviewReminder=pendingReviewCount?'<aside class="customer-review-reminder" role="status"><strong>Masih bisa mengulas pesananmu</strong><p>Ada '+pendingReviewCount+' pesanan selesai yang belum kamu ulas. Buka riwayat pesanan dan tekan “Beri Ulasan” kapan saja. Pesanan yang disembunyikan tetap bisa diulas dari bagian Pesanan selesai disembunyikan.</p></aside>':"";
  host.innerHTML=activeSummary+reviewReminder+history+hiddenSection;
+ const autoReviewOrder=data.find(o=>o.status==="Selesai"&&o.payment_status==="Lunas"&&!!o.customer_received_at&&!reviewed.has(o.id)&&!localStorage.getItem("paoyin_review_prompted_"+currentUser.id+"_"+o.id));
+ if(autoReviewOrder){localStorage.setItem("paoyin_review_prompted_"+currentUser.id+"_"+autoReviewOrder.id,"1");setTimeout(()=>{const dialog=$("#review-dialog");if(dialog&&!dialog.open)openReviewDialog(autoReviewOrder.id)},350)}
 }
 async function confirmCustomerOrderReceived(orderId){
  if(!currentUser)return;
  if(!window.confirm("Konfirmasi bahwa pesanan sudah kamu terima dan isinya sesuai?"))return;
  const button=document.querySelector('[data-confirm-received="'+CSS.escape(orderId)+'"]');if(button){button.disabled=true;button.textContent="Menyimpan…"}
- try{const {data,error}=await client.rpc("paoyin_confirm_order_received",{p_order_id:orderId});if(error)throw error;if(data!==true)throw new Error("Pesanan belum dapat dikonfirmasi. Periksa status pesanan lalu muat ulang.");await loadCustomerOrders();alert("Terima kasih! Pesananmu sudah dikonfirmasi diterima. Sekarang kamu bisa memberikan ulasan.");}
+ try{const {data,error}=await client.rpc("paoyin_confirm_order_received",{p_order_id:orderId});if(error)throw error;if(data!==true)throw new Error("Pesanan belum dapat dikonfirmasi. Periksa status pesanan lalu muat ulang.");await loadCustomerOrders();}
  catch(error){if(button){button.disabled=false;button.textContent="Pesanan Diterima"}alert("Konfirmasi belum berhasil: "+(error.message||"Silakan coba lagi."))}
 }
 function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
