@@ -1132,7 +1132,9 @@ function exportSimpleFinanceExcel(){
   ...d.personal.map(t=>({Bagian:'Penggantian Uang Pribadi',Tanggal:t.date,Keterangan:t.note,TotalPengeluaran:t.amount,SudahDiganti:t.paid,Sisa:t.remaining,Status:t.status})),
   ...d.accounts.map(a=>({Bagian:'Rincian Saldo',Tanggal:'',Keterangan:a.name,Akun:a.name,SaldoAwal:a.opening,UangMasuk:a.income,UangKeluar:a.outflow,Nominal:a.balance}))
  ];
- downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+function exportSimpleFinancePDF(){
+ downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.csv');
+}
+function exportSimpleFinancePDF(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  try{
@@ -1152,9 +1154,6 @@ function exportSimpleFinanceExcel(){
   d.accounts.forEach((x,i)=>lines.push((i+1)+'. '+x.name+' | Saldo awal '+money(x.opening)+' | Masuk '+money(x.income)+' | Keluar '+money(x.outflow)+' | Saldo '+money(x.balance)));
   downloadPaoyinPdf(createPaoyinPdfFile(lines,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.pdf'));
  }catch(e){alert('Gagal membuat PDF: '+(e.message||'kesalahan tidak diketahui'));}
-}
-;
- w.document.close();
 }
 async function laporan(){
  const from=window.reportFrom||defaultFinanceReportFrom(),to=window.reportTo||today();
