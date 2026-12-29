@@ -982,47 +982,43 @@ function monthlyReportRows(month){
  (db.refunds||[]).filter(inRange).forEach(x=>rows.push({Jenis:'Refund',Tanggal:x.date,Keterangan:x.saleId||x.id,Nominal:+x.amount||0,Status:'Dikembalikan'}));
  return rows;
 }
+function createPaoyinPdfFile(lines,filename){
+ const clean=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[–—−]/g,'-').replace(/[•·]/g,'-').replace(/×/g,'x').replace(/[^\x20-\x7E]/g,'?');
+ const wrap=(value,max=88)=>{const words=clean(value).split(/\s+/),out=[];let line='';for(const word of words){if(!word)continue;if(line&&line.length+word.length+1>max){out.push(line);line=word;}else line+=(line?' ':'')+word;}if(line||!out.length)out.push(line);return out;};
+ const expanded=lines.flatMap(wrap),chunks=[];for(let i=0;i<expanded.length;i+=48)chunks.push(expanded.slice(i,i+48));if(!chunks.length)chunks.push(['PAOYIN']);
+ const objects=[],add=o=>(objects.push(o),objects.length),catalogId=add(''),pagesId=add(''),fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),pageIds=[];
+ chunks.forEach(chunk=>{
+  const content=['BT','/F1 10 Tf','50 790 Td','14 TL',...chunk.flatMap((line,i)=>[i?'T*':'','('+line.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')+') Tj']).filter(Boolean),'ET'].join('\n');
+  const streamId=add('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');
+  pageIds.push(add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fontId+' 0 R >> >> /Contents '+streamId+' 0 R >>'));
+ });
+ objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
+ objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(x=>x+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
+ let pdf='%PDF-1.4\n',offsets=[0];
+ objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+ const xref=pdf.length;pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+ for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+ pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ return new File([pdf],filename,{type:'application/pdf'});
+}
+function downloadPaoyinPdf(file){
+ const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 function monthlyReportPdfFile(month){
  const d=buildMonthlyReport(month),details=monthlyReportRows(month);
  const lines=['PAOYIN - REKAP BULANAN','Periode: '+month,'','RINGKASAN',
   'Penjualan: '+money(d.saleTotal),'Jumlah transaksi: '+d.sales,'Cup terjual: '+d.cups,
   'HPP bahan terjual: '+money(d.cogs),'Laba kotor: '+money(d.gross),
   'Pengeluaran keseluruhan: '+money(d.expenseTotal),'Gaji barista: '+money(d.salary),
-  'Dibayar dari uang pribadi: '+money(d.personalPaid),
-  'Utang penggantian pribadi belum lunas: '+money(d.personalDue),
+  'Dibayar dari uang pribadi: '+money(d.personalPaid),'Utang penggantian pribadi belum lunas: '+money(d.personalDue),
   'Gaji belum dibayar: '+money(d.salaryDue),'Refund tercatat: '+money(d.refunds),
-  'Laba/rugi sementara: '+money(d.net),'Kas masuk: '+money(d.cashIn),'Kas keluar: '+money(d.cashOut),
-  '','RINCIAN TRANSAKSI'];
- details.forEach((x,i)=>{
-  lines.push((i+1)+'. '+(x.Jenis||'-')+' | '+(x.Tanggal||'-')+' | '+money(x.Nominal||0));
-  if(x.Keterangan)lines.push('   Keterangan: '+x.Keterangan);
-  if(x.Sumber)lines.push('   Sumber: '+x.Sumber);
-  if(x.Status)lines.push('   Status: '+x.Status);
- });
- const clean=v=>String(v??'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[–—−]/g,'-').replace(/[•·]/g,'-').replace(/×/g,'x').replace(/[^\\x20-\\x7E]/g,'?');
- const wrap=(v,max=88)=>{const words=clean(v).split(/\\s+/),out=[];let line='';for(const word of words){if(!word)continue;if(line&&line.length+word.length+1>max){out.push(line);line=word;}else line+=(line?' ':'')+word;}out.push(line);return out;};
- const expanded=lines.flatMap(x=>wrap(x));
- const chunks=[];for(let i=0;i<expanded.length;i+=48)chunks.push(expanded.slice(i,i+48));if(!chunks.length)chunks.push(['PAOYIN - REKAP BULANAN']);
- const objects=[],add=o=>(objects.push(o),objects.length);
- const catalogId=add(''),pagesId=add(''),fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),pageIds=[];
- chunks.forEach((chunk,index)=>{
-  const content=['BT','/F1 10 Tf','50 790 Td','14 TL',...chunk.flatMap((line,i)=>[i? 'T*':'', '('+line.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')+') Tj']).filter(Boolean),'ET'].join('\\n');
-  const streamId=add('<< /Length '+content.length+' >>\\nstream\\n'+content+'\\nendstream');
-  const pageId=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fontId+' 0 R >> >> /Contents '+streamId+' 0 R >>');
-  pageIds.push(pageId);
- });
- objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
- objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(x=>x+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
- let pdf='%PDF-1.4\\n',offsets=[0];
- objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\\n'+obj+'\\nendobj\\n';});
- const xref=pdf.length;pdf+='xref\\n0 '+(objects.length+1)+'\\n0000000000 65535 f \\n';
- for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
- pdf+='trailer\\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';
- return new File([new Blob([pdf],{type:'application/pdf'})],'Rekap-PAOYIN-'+month+'.pdf',{type:'application/pdf'});
+  'Laba/rugi sementara: '+money(d.net),'Kas masuk: '+money(d.cashIn),'Kas keluar: '+money(d.cashOut),'','RINCIAN TRANSAKSI'];
+ details.forEach((x,i)=>{lines.push((i+1)+'. '+(x.Jenis||'-')+' | '+(x.Tanggal||'-')+' | '+money(x.Nominal||0));if(x.Keterangan)lines.push('   Keterangan: '+x.Keterangan);if(x.Sumber)lines.push('   Sumber: '+x.Sumber);if(x.Status)lines.push('   Status: '+x.Status);});
+ return createPaoyinPdfFile(lines,'Rekap-PAOYIN-'+month+'.pdf');
 }
 function downloadMonthlyReport(month){
  if(!month)return alert('Pilih bulan laporan terlebih dahulu.');
- try{const file=monthlyReportPdfFile(month),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+ try{downloadPaoyinPdf(monthlyReportPdfFile(month));}
  catch(e){alert('Gagal membuat PDF: '+(e.message||'kesalahan tidak diketahui'));}
 }
 function monthlyReportHtml(month){
@@ -1136,14 +1132,28 @@ function exportSimpleFinanceExcel(){
   ...d.personal.map(t=>({Bagian:'Penggantian Uang Pribadi',Tanggal:t.date,Keterangan:t.note,TotalPengeluaran:t.amount,SudahDiganti:t.paid,Sisa:t.remaining,Status:t.status})),
   ...d.accounts.map(a=>({Bagian:'Rincian Saldo',Tanggal:'',Keterangan:a.name,Akun:a.name,SaldoAwal:a.opening,UangMasuk:a.income,UangKeluar:a.outflow,Nominal:a.balance}))
  ];
- downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.csv');
-}
-function exportSimpleFinancePDF(){
+ downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+function exportSimpleFinancePDF(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
- const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to),section=(title,rows)=>'<h2>'+title+'</h2>'+window.financeDetailTable(rows),accounts=financeAccountTable(d.accounts);
- const w=window.open('','_blank');if(!w)return alert('Jendela laporan diblokir browser. Izinkan pop-up untuk menyimpan PDF.');
- w.document.open();w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan Keuangan PAOYIN</title><style>body{font-family:Arial,sans-serif;color:#191916;padding:28px}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}th{background:#f4f4f4}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{padding:12px;border:1px solid #ddd}.summary b{display:block;font-size:18px;margin-top:5px}@media print{button{display:none}body{padding:0}}</style><h1>PAOYIN</h1><p class="muted">Laporan Keuangan · '+from+' sampai '+to+'</p><div class="summary">'+[['Uang Masuk',d.cashIn],['Pengeluaran Kedai',d.businessOut],['Penggantian Uang Pribadi',d.personalOut],['Saldo',d.balance]].map(x=>'<div>'+x[0]+'<b>'+esc(money(x[1]))+'</b></div>').join('')+'</div>'+'<h2>Margin Keuntungan per Produk</h2>'+saleMarginTable(marginRows)+section('Rincian Uang Masuk',d.income)+section('Rincian Pengeluaran Kedai',d.business)+'<h2>Rincian Penggantian Uang Pribadi</h2>'+financePersonalDetailTable(d.personal)+'<h2>Asal Saldo per Akun</h2>'+accounts+'<p class="muted">Saldo akhir dihitung dari saldo awal setiap akun ditambah seluruh uang masuk dan dikurangi seluruh uang keluar sampai tanggal '+to+'.</p><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></html>');
+ try{
+  const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to),lines=[
+   'PAOYIN - LAPORAN KEUANGAN','Periode: '+from+' sampai '+to,'',
+   'RINGKASAN','Uang masuk: '+money(d.cashIn),'Pengeluaran kedai: '+money(d.businessOut),
+   'Penggantian uang pribadi: '+money(d.personalOut),'Saldo: '+money(d.balance),'',
+   'MARGIN KEUNTUNGAN PER PRODUK'];
+  marginRows.forEach(x=>lines.push(x.name+' | Terjual: '+x.qty+' | Penjualan: '+money(x.revenue)+' | Margin: '+(x.hppKnown?money(x.margin):'HPP belum diisi')));
+  const addRows=(title,rows)=>{lines.push('','',title);if(!rows.length){lines.push('Tidak ada data.');return;}rows.forEach((x,i)=>lines.push((i+1)+'. '+(x.date||'-')+' | '+(x.note||x.memo||x.category||'-')+' | '+money(x.amount||0)+' | '+(x.accountName||'')));};
+  addRows('RINCIAN UANG MASUK',d.income);
+  addRows('RINCIAN PENGELUARAN KEDAI',d.business);
+  lines.push('','','RINCIAN PENGGANTIAN UANG PRIBADI');
+  if(!d.personal.length)lines.push('Tidak ada data.');
+  d.personal.forEach((x,i)=>lines.push((i+1)+'. '+(x.date||'-')+' | '+(x.note||'-')+' | Total '+money(x.amount)+' | Dibayar '+money(x.paid)+' | Sisa '+money(x.remaining)+' | '+x.status));
+  lines.push('','','ASAL SALDO PER AKUN');
+  d.accounts.forEach((x,i)=>lines.push((i+1)+'. '+x.name+' | Saldo awal '+money(x.opening)+' | Masuk '+money(x.income)+' | Keluar '+money(x.outflow)+' | Saldo '+money(x.balance)));
+  downloadPaoyinPdf(createPaoyinPdfFile(lines,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.pdf'));
+ }catch(e){alert('Gagal membuat PDF: '+(e.message||'kesalahan tidak diketahui'));}
+}
+;
  w.document.close();
 }
 async function laporan(){
