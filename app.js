@@ -2372,7 +2372,7 @@ async function initPaoyinCloud(){
  try{
   setSyncStatus('Menyiapkan koneksi akun…');
   await cloudStepWithTimeout(loadSupabaseSdk(),'Pemuatan library koneksi',23000);
-  cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
+  cloud=window.supabase.createClient(CLOUD_URL,CLOUD_KEY,{auth:{storageKey:'paoyin-management-auth-v1'}});
   setSyncStatus('Memeriksa sesi login…');
   const {data:{session},error}=await cloudStepWithTimeout(cloud.auth.getSession(),'Pemeriksaan sesi login',12000);if(error)throw error;
   if(!session){setSyncStatus('Belum masuk');showAuthGate();return}
