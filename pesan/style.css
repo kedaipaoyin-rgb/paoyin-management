@@ -1999,3 +1999,10 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 .customer-received-button:focus-visible{outline:3px solid #FCDE0C;outline-offset:2px}
 
 .customer-order-item-category{display:inline-block;margin:0 0 3px;padding:2px 6px;border-radius:5px;background:#fff0a6;color:#665400;font-size:9px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;line-height:1.35}
+
+/* Clear review invitation on completed customer orders */
+.customer-review-eyebrow{display:inline-block;margin:0 0 6px;padding:4px 7px;border-radius:5px;background:#FCDE0C;color:#191916;font-size:9px;font-weight:900;letter-spacing:.7px}
+.customer-received-panel>b{font-size:16px}
+.customer-received-panel>p{font-size:13px;line-height:1.65}
+.customer-received-panel>p strong{color:#191916;font-weight:900;text-decoration:underline;text-decoration-color:#d6b900;text-decoration-thickness:2px;text-underline-offset:3px}
+.customer-received-button{min-height:48px;font-size:13px;letter-spacing:.1px}
