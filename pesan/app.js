@@ -1015,7 +1015,7 @@ async function initCustomerAuth(){
   currentSession=session||null;currentUser=session?.user||null;
   renderAccount();
   loadPublicAnnouncements();
-  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();loadCustomerPointVouchers();loadMemberTierRewards();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close()}else if(event==="SIGNED_OUT"){memberVoucherList=[];selectedMemberVoucherCode="";renderCart();loadCustomerPoints();loadCustomerOrders()}
+  if(currentUser){loadCustomerOrders();loadCustomerProfile();loadWelcomeVoucher(event==="SIGNED_IN");loadCustomerPoints();loadCustomerPointVouchers();loadMemberTierRewards();if($("#account-dialog")?.open&&event==="SIGNED_IN")$("#account-dialog").close();if(event==="SIGNED_IN")window.setTimeout(scheduleCustomerPushPrompt,700)}else if(event==="SIGNED_OUT"){memberVoucherList=[];selectedMemberVoucherCode="";renderCart();loadCustomerPoints();loadCustomerOrders()}
  });
 }
 async function signInWithGoogle(){
@@ -1075,7 +1075,7 @@ $("#account-signout").addEventListener("click",async()=>{
  if(error)$("#account-error").textContent="Belum berhasil keluar. Coba lagi.";
 });
 
-renderCart();loadMenu();loadBuy2Promo();loadPublicReviews();loadPublicPaymentInfo();loadSiteContent();setInterval(loadSiteContent,30000);initCustomerAuth().catch(error=>console.warn('Inisialisasi akun Paople gagal',error)).finally(()=>{const splash=document.querySelector('#paoyin-customer-loading');const elapsed=Date.now()-(window.__paoyinLoadingStarted||Date.now());setTimeout(()=>{if(splash)splash.classList.add('is-hidden');clearTimeout(window.__paoyinLoadingFallback)},Math.max(0,3000-elapsed))});
+renderCart();loadMenu();loadBuy2Promo();loadPublicReviews();loadPublicPaymentInfo();loadSiteContent();setInterval(loadSiteContent,30000);initCustomerAuth().catch(error=>console.warn('Inisialisasi akun Paople gagal',error)).finally(()=>{const splash=document.querySelector('#paoyin-customer-loading');const elapsed=Date.now()-(window.__paoyinLoadingStarted||Date.now());setTimeout(()=>{if(splash)splash.classList.add('is-hidden');clearTimeout(window.__paoyinLoadingFallback);window.setTimeout(scheduleCustomerPushPrompt,550)},Math.max(0,3000-elapsed))});
 
 const siteContentDefaults={"introEyebrow":"CERITA PAOYIN","introText":"Di PAOYIN, kami percaya setiap jeda kecil bisa membuat hari terasa lebih baik. Kami menyajikan minuman yang menemani kerja, obrolan, dan momen favoritmu.","brandSlogan":"","heroTitleFirst":"Temukan jeda","heroTitleSecond":"favoritmu.","heroDescription":"Teman untuk hari yang sibuk, obrolan yang panjang, dan momen kecil yang berarti.","heroButton":"JELAJAHI MENU","heroFootLeft":"PAOYIN Kedai","heroFootRight":"MADE TO BRIGHTEN YOUR DAY","menuEyebrow":"MADE FRESH FOR YOU","menuTitleFirst":"Menu","menuTitleSecond":"PAOYIN.","menuDescription":"Pilih yang paling kamu suka. Siapkan, lalu nikmati.","orderEyebrow":"YOUR ORDER, YOUR WAY","orderTitleFirst":"Nikmati dengan","orderTitleSecond":"caramu sendiri.","pickupTitle":"Ambil di kedai","pickupDescription":"Pesan lebih dulu, lalu ambil pesananmu di PAOYIN.","pickupButton":"Pilih menu untuk diambil","deliveryTitle":"Pesan antar","deliveryDescription":"Duduk santai, kami siapkan pesanan untuk diantar.","deliveryButton":"Pilih menu untuk diantar","footerCopyright":"© PAOYIN Kedai","footerBackTop":"KEMBALI KE ATAS ↑","sceneWelcome":"Hai! Selamat datang di PAOYIN 👋"};
 async function loadSiteContent(){
@@ -1289,16 +1289,16 @@ async function refreshCustomerPushButton(){
   button.dataset.enabled=enabled?"1":"0";
  }catch(error){console.warn("Status notifikasi pelanggan belum dapat dibaca",error)}
 }
-async function toggleCustomerPushNotifications(){
+async function toggleCustomerPushNotifications(showMessage=true){
  const button=$("#customer-push-toggle");
- if(!currentUser){$("#account-dialog")?.showModal();return}
+ if(!currentUser){if(showMessage)$("#account-dialog")?.showModal();return false}
  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
-  alert("Browser ini belum mendukung notifikasi push. Coba gunakan Safari/Chrome versi terbaru.");return;
+  if(showMessage)alert("Browser ini belum mendukung notifikasi push. Coba gunakan Safari/Chrome versi terbaru.");return false;
  }
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
  const isStandalone=window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone;
  if(isIOS&&!isStandalone){
-  alert("Di iPhone, tambahkan website PAOYIN ke Layar Utama terlebih dahulu. Buka menu Bagikan di Safari, pilih Tambahkan ke Layar Utama, lalu buka PAOYIN dari ikonnya untuk mengaktifkan notifikasi.");return;
+  if(showMessage)alert("Di iPhone, tambahkan website PAOYIN ke Layar Utama terlebih dahulu. Buka menu Bagikan di Safari, pilih Tambahkan ke Layar Utama, lalu buka PAOYIN dari ikonnya untuk mengaktifkan notifikasi.");return false;
  }
  try{
   const registration=await registerCustomerPushWorker();
@@ -1308,12 +1308,12 @@ async function toggleCustomerPushNotifications(){
    if(error)throw error;
    await existing.unsubscribe();
    await refreshCustomerPushButton();
-   alert("Notifikasi PAOYIN sudah dimatikan di perangkat ini.");
-   return;
+   if(showMessage)alert("Notifikasi PAOYIN sudah dimatikan di perangkat ini.");
+   return false;
   }
   const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
   if(permission!=="granted"){
-   alert("Izin notifikasi belum diberikan. Aktifkan izin notifikasi PAOYIN melalui pengaturan browser atau perangkat.");return;
+   if(showMessage)alert("Izin notifikasi belum diberikan. Aktifkan izin notifikasi PAOYIN melalui pengaturan browser atau perangkat.");return false;
   }
   const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:customerPushKeyBytes(PAOYIN_CUSTOMER_VAPID_PUBLIC_KEY)});
   const raw=subscription.toJSON();
@@ -1323,13 +1323,63 @@ async function toggleCustomerPushNotifications(){
   },{onConflict:"endpoint"});
   if(error){await subscription.unsubscribe().catch(()=>{});throw error}
   await refreshCustomerPushButton();
-  alert("Notifikasi PAOYIN berhasil diaktifkan di perangkat ini.");
+  if(showMessage)alert("Notifikasi PAOYIN berhasil diaktifkan di perangkat ini.");
+  return true;
  }catch(error){
   console.error("Aktivasi push pelanggan gagal:",error);
-  alert("Notifikasi belum berhasil diaktifkan: "+(error.message||"Silakan coba lagi."));
+  if(showMessage)alert("Notifikasi belum berhasil diaktifkan: "+(error.message||"Silakan coba lagi."));
+  return false;
  }
 }
 $("#customer-push-toggle")?.addEventListener("click",toggleCustomerPushNotifications);
+const CUSTOMER_PUSH_PROMPT_KEY="paoyin_customer_push_prompt_choice_v1";
+function markCustomerPushPromptChoice(value){
+ try{localStorage.setItem(CUSTOMER_PUSH_PROMPT_KEY,value)}catch(error){console.warn("Preferensi notifikasi belum dapat disimpan",error)}
+}
+async function scheduleCustomerPushPrompt(){
+ if(!currentUser)return;
+ try{
+  if(localStorage.getItem(CUSTOMER_PUSH_PROMPT_KEY))return;
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))return;
+  if(Notification.permission==="denied")return;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone=window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone;
+  if(isIOS&&!isStandalone)return;
+  await waitForCustomerLoadingScreen();
+  const registration=await registerCustomerPushWorker();
+  if(!registration)return;
+  const existing=await registration.pushManager.getSubscription();
+  if(existing){markCustomerPushPromptChoice("enabled");return}
+  const openDialog=document.querySelector("dialog[open]");
+  if(openDialog){
+   openDialog.addEventListener("close",()=>window.setTimeout(scheduleCustomerPushPrompt,450),{once:true});
+   return;
+  }
+  const dialog=$("#customer-push-prompt");
+  if(dialog&&!dialog.open)dialog.showModal();
+ }catch(error){console.warn("Ajakan notifikasi PAOYIN belum dapat ditampilkan",error)}
+}
+$("#customer-push-prompt-later")?.addEventListener("click",()=>{
+ markCustomerPushPromptChoice("later");
+ $("#customer-push-prompt")?.close();
+});
+$("#customer-push-prompt")?.addEventListener("cancel",()=>markCustomerPushPromptChoice("later"));
+$("#customer-push-prompt-enable")?.addEventListener("click",async event=>{
+ const button=event.currentTarget;
+ button.disabled=true;
+ button.textContent="Mengaktifkan…";
+ const enabled=await toggleCustomerPushNotifications(false);
+ if(enabled){
+  markCustomerPushPromptChoice("enabled");
+  $("#customer-push-prompt")?.close();
+ }else if("Notification" in window&&Notification.permission==="denied"){
+  markCustomerPushPromptChoice("later");
+  $("#customer-push-prompt")?.close();
+ }else{
+  button.disabled=false;
+  button.textContent="Coba Aktifkan Lagi";
+ }
+});
 registerCustomerPushWorker().then(refreshCustomerPushButton).catch(error=>console.warn("Service worker pelanggan belum aktif:",error));
 if(new URLSearchParams(window.location.search).get("open")==="orders"){
  window.addEventListener("load",()=>setTimeout(()=>openCustomerOrders(),650),{once:true});
