@@ -985,7 +985,7 @@ function monthlyReportRows(month){
 function createPaoyinPdfFile(lines,filename){
  const clean=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[–—−]/g,'-').replace(/[•·]/g,'-').replace(/×/g,'x').replace(/[^\x20-\x7E]/g,'?');
  const wrap=(value,max=88)=>{const words=clean(value).split(/\s+/),out=[];let line='';for(const word of words){if(!word)continue;if(line&&line.length+word.length+1>max){out.push(line);line=word;}else line+=(line?' ':'')+word;}if(line||!out.length)out.push(line);return out;};
- const expanded=lines.flatMap(wrap),chunks=[];for(let i=0;i<expanded.length;i+=48)chunks.push(expanded.slice(i,i+48));if(!chunks.length)chunks.push(['PAOYIN']);
+ const expanded=lines.flatMap(x=>wrap(x)),chunks=[];for(let i=0;i<expanded.length;i+=48)chunks.push(expanded.slice(i,i+48));if(!chunks.length)chunks.push(['PAOYIN']);
  const objects=[],add=o=>(objects.push(o),objects.length),catalogId=add(''),pagesId=add(''),fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),pageIds=[];
  chunks.forEach(chunk=>{
   const content=['BT','/F1 10 Tf','50 790 Td','14 TL',...chunk.flatMap((line,i)=>[i?'T*':'','('+line.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')+') Tj']).filter(Boolean),'ET'].join('\n');
