@@ -1258,3 +1258,79 @@ if(scene){
   mobileQuery.addEventListener?.("change",()=>{panX=0;sizePanorama()});
  }
 }
+/* PAOYIN customer web push */
+const PAOYIN_CUSTOMER_VAPID_PUBLIC_KEY="BJ0ErZV7n0_tvaDBrBmJ5pk2d6fH0CUUqeDPKykWv27zaCPFv_V1ax__3N_eyiVFzml5tHz1JoeanfWT8C8NW78";
+let paoyinCustomerPushRegistration=null;
+function customerPushKeyBytes(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function registerCustomerPushWorker(){
+ if(!("serviceWorker" in navigator))return null;
+ if(!paoyinCustomerPushRegistration){
+  const workerUrl=new URL("sw.js",window.location.href);
+  const scope=new URL("./",window.location.href).pathname;
+  paoyinCustomerPushRegistration=await navigator.serviceWorker.register(workerUrl.href,{scope,updateViaCache:"none"});
+  await paoyinCustomerPushRegistration.update().catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",event=>{
+   if(event.data?.type==="PAOYIN_CUSTOMER_OPEN_ORDERS")openCustomerOrders();
+  });
+ }
+ return paoyinCustomerPushRegistration;
+}
+async function refreshCustomerPushButton(){
+ const button=$("#customer-push-toggle");if(!button)return;
+ try{
+  const registration=await registerCustomerPushWorker();
+  const subscription=await registration?.pushManager?.getSubscription();
+  const enabled=!!subscription;
+  button.innerHTML='<span>🔔</span> '+(enabled?"Matikan Notifikasi":"Aktifkan Notifikasi");
+  button.dataset.enabled=enabled?"1":"0";
+ }catch(error){console.warn("Status notifikasi pelanggan belum dapat dibaca",error)}
+}
+async function toggleCustomerPushNotifications(){
+ const button=$("#customer-push-toggle");
+ if(!currentUser){$("#account-dialog")?.showModal();return}
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
+  alert("Browser ini belum mendukung notifikasi push. Coba gunakan Safari/Chrome versi terbaru.");return;
+ }
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ const isStandalone=window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone;
+ if(isIOS&&!isStandalone){
+  alert("Di iPhone, tambahkan website PAOYIN ke Layar Utama terlebih dahulu. Buka menu Bagikan di Safari, pilih Tambahkan ke Layar Utama, lalu buka PAOYIN dari ikonnya untuk mengaktifkan notifikasi.");return;
+ }
+ try{
+  const registration=await registerCustomerPushWorker();
+  const existing=await registration.pushManager.getSubscription();
+  if(existing){
+   const {error}=await client.from("paoyin_customer_push_subscriptions").update({enabled:false,updated_at:new Date().toISOString()}).eq("endpoint",existing.endpoint);
+   if(error)throw error;
+   await existing.unsubscribe();
+   await refreshCustomerPushButton();
+   alert("Notifikasi PAOYIN sudah dimatikan di perangkat ini.");
+   return;
+  }
+  const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+  if(permission!=="granted"){
+   alert("Izin notifikasi belum diberikan. Aktifkan izin notifikasi PAOYIN melalui pengaturan browser atau perangkat.");return;
+  }
+  const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:customerPushKeyBytes(PAOYIN_CUSTOMER_VAPID_PUBLIC_KEY)});
+  const raw=subscription.toJSON();
+  const {error}=await client.from("paoyin_customer_push_subscriptions").upsert({
+   user_id:currentUser.id,endpoint:raw.endpoint,p256dh:raw.keys?.p256dh,auth:raw.keys?.auth,
+   user_agent:navigator.userAgent,enabled:true,updated_at:new Date().toISOString()
+  },{onConflict:"endpoint"});
+  if(error){await subscription.unsubscribe().catch(()=>{});throw error}
+  await refreshCustomerPushButton();
+  alert("Notifikasi PAOYIN berhasil diaktifkan di perangkat ini.");
+ }catch(error){
+  console.error("Aktivasi push pelanggan gagal:",error);
+  alert("Notifikasi belum berhasil diaktifkan: "+(error.message||"Silakan coba lagi."));
+ }
+}
+$("#customer-push-toggle")?.addEventListener("click",toggleCustomerPushNotifications);
+registerCustomerPushWorker().then(refreshCustomerPushButton).catch(error=>console.warn("Service worker pelanggan belum aktif:",error));
+if(new URLSearchParams(window.location.search).get("open")==="orders"){
+ window.addEventListener("load",()=>setTimeout(()=>openCustomerOrders(),650),{once:true});
+}
