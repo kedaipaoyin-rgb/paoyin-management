@@ -1134,27 +1134,66 @@ function exportSimpleFinanceExcel(){
  ];
  downloadRowsCSV(rows,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.csv');
 }
+function createPaoyinTablePdfFile(title,subtitle,sections,filename){
+ const escPdf=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[–—−]/g,'-').replace(/[•·]/g,'-').replace(/×/g,'x').replace(/[^ -~]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+ const wrap=(v,max)=>{const words=String(v??'—').split(/\s+/),out=[];let line='';for(const word of words){if(!word)continue;if(line&&line.length+word.length+1>max){out.push(line);line=word;}else line+=(line?' ':'')+word;}if(line||!out.length)out.push(line);return out;};
+ const W=595,H=842,left=42,right=42,usable=W-left-right,bottom=42,objects=[],add=o=>(objects.push(o),objects.length),catalogId=add(''),pagesId=add(''),fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),pageIds=[];
+ let ops=[],y=H-48;
+ const txt=(x,yy,size,str,bold=false)=>{ops.push('BT','/'+(bold?'F2':'F1')+' '+size+' Tf',x.toFixed(2)+' '+yy.toFixed(2)+' Td','('+escPdf(str)+') Tj','ET');};
+ const line=(x1,y1,x2,y2)=>ops.push('0.72 G 0.5 w '+x1.toFixed(2)+' '+y1.toFixed(2)+' m '+x2.toFixed(2)+' '+y2.toFixed(2)+' l S 0 G');
+ const rect=(x,yy,w,h,fill)=>ops.push((fill?'0.99 0.87 0.05 rg ':'0.55 G 0.5 w ')+x.toFixed(2)+' '+yy.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re '+(fill?'f':'S')+' 0 G');
+ const newPage=()=>{if(ops.length){const stream=ops.join('\n'),streamId=add('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');pageIds.push(add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 '+fontId+' 0 R /F2 '+fontId+' 0 R >> >> /Contents '+streamId+' 0 R >>'));}ops=[];y=H-48;};
+ const ensure=h=>{if(y-h<bottom){newPage();txt(left,y,9,title,true);y-=22;}};
+ txt(left,y,17,'PAOYIN',true);y-=22;txt(left,y,12,title,true);y-=17;txt(left,y,8,subtitle);y-=22;
+ const drawTable=(section)=>{
+  ensure(40);txt(left,y,10,section.title,true);y-=14;
+  const widths=section.widths||section.headers.map(()=>usable/section.headers.length),headers=section.headers;
+  const renderRow=(cells,isHead,isTotal)=>{
+   const maxChars=widths.map(w=>Math.max(8,Math.floor((w-9)/(isHead?4.1:3.7))));
+   const wrapped=cells.map((v,i)=>wrap(v,maxChars[i]));
+   const n=Math.max(1,...wrapped.map(a=>a.length)),rowH=Math.max(18,n*9+7);
+   ensure(rowH);
+   if(isHead)rect(left,y-rowH+2,usable,rowH,true);
+   else if(isTotal)rect(left,y-rowH+2,usable,rowH,false);
+   let x=left;
+   for(let i=0;i<widths.length;i++){
+    const lines=wrapped[i];for(let j=0;j<lines.length;j++)txt(x+4,y-10-j*9,7.2,lines[j],isHead||isTotal);
+    x+=widths[i];if(i<widths.length-1)line(x,y-rowH+2,x,y+2);
+   }
+   line(left,y-rowH+2,left+usable,y-rowH+2);y-=rowH;
+  };
+  renderRow(headers,true,false);
+  (section.rows||[]).forEach(r=>renderRow(r,false,false));
+  if(section.total)renderRow(section.total,false,true);
+  y-=14;
+ };
+ sections.forEach(drawTable);
+ newPage();
+ objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
+ objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(x=>x+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
+ let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+ const xref=pdf.length;pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ return new File([pdf],filename,{type:'application/pdf'});
+}
 function exportSimpleFinancePDF(){
  const from=$('#report-from')?.value||window.reportFrom||defaultFinanceReportFrom(),to=$('#report-to')?.value||window.reportTo||today();
  if(from>to)return alert('Tanggal awal tidak boleh melewati tanggal akhir.');
  try{
-  const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to),lines=[
-   'PAOYIN - LAPORAN KEUANGAN','Periode: '+from+' sampai '+to,'',
-   'RINGKASAN','Uang masuk: '+money(d.cashIn),'Pengeluaran kedai: '+money(d.businessOut),
-   'Penggantian uang pribadi: '+money(d.personalOut),'Saldo: '+money(d.balance),'',
-   'MARGIN KEUNTUNGAN PER PRODUK'];
-  marginRows.forEach(x=>lines.push(x.name+' | Terjual: '+x.qty+' | Penjualan: '+money(x.revenue)+' | Margin: '+(x.hppKnown?money(x.margin):'HPP belum diisi')));
-  const addRows=(title,rows)=>{lines.push('','',title);if(!rows.length){lines.push('Tidak ada data.');return;}rows.forEach((x,i)=>lines.push((i+1)+'. '+(x.date||'-')+' | '+(x.note||x.memo||x.category||'-')+' | '+money(x.amount||0)+' | '+(x.accountName||'')));};
-  addRows('RINCIAN UANG MASUK',d.income);
-  addRows('RINCIAN PENGELUARAN KEDAI',d.business);
-  lines.push('','','RINCIAN PENGGANTIAN UANG PRIBADI');
-  if(!d.personal.length)lines.push('Tidak ada data.');
-  d.personal.forEach((x,i)=>lines.push((i+1)+'. '+(x.date||'-')+' | '+(x.note||'-')+' | Total '+money(x.amount)+' | Dibayar '+money(x.paid)+' | Sisa '+money(x.remaining)+' | '+x.status));
-  lines.push('','','ASAL SALDO PER AKUN');
-  d.accounts.forEach((x,i)=>lines.push((i+1)+'. '+x.name+' | Saldo awal '+money(x.opening)+' | Masuk '+money(x.income)+' | Keluar '+money(x.outflow)+' | Saldo '+money(x.balance)));
-  downloadPaoyinPdf(createPaoyinPdfFile(lines,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.pdf'));
+  const d=simpleFinanceReportData(from,to),marginRows=saleMarginRows(from,to);
+  const sum=rows=>rows.reduce((n,x)=>n+(Number(x.amount)||0),0);
+  const sections=[
+   {title:'RINGKASAN KEUANGAN',headers:['Keterangan','Nominal'],widths:[usableWidth(0.68),usableWidth(0.32)],rows:[['Uang masuk',money(d.cashIn)],['Pengeluaran kedai',money(d.businessOut)],['Penggantian uang pribadi',money(d.personalOut)],['Saldo',money(d.balance)]]},
+   {title:'MARGIN KEUNTUNGAN PER PRODUK',headers:['Produk','Terjual','Penjualan','Margin','Margin %'],widths:[150,48,100,110,103],rows:marginRows.map(x=>[x.name,String(x.qty),money(x.revenue),x.hppKnown?money(x.margin):'HPP belum diisi',x.hppKnown&&x.percent!==null?x.percent.toFixed(1).replace('.',',')+'%':'—']),total:marginRows.length?['TOTAL',String(marginRows.reduce((n,x)=>n+x.qty,0)),money(marginRows.reduce((n,x)=>n+x.revenue,0)),marginRows.every(x=>x.hppKnown)?money(marginRows.reduce((n,x)=>n+x.margin,0)):'Belum lengkap','']:null},
+   {title:'RINCIAN UANG MASUK',headers:['Tanggal','Keterangan','Akun','Nominal'],widths:[76,210,115,110],rows:d.income.map(x=>[x.date,x.note||'—',x.accountName,money(x.amount)]),total:['TOTAL','','',money(sum(d.income))]},
+   {title:'RINCIAN PENGELUARAN KEDAI',headers:['Tanggal','Keterangan','Akun','Nominal'],widths:[76,210,115,110],rows:d.business.map(x=>[x.date,x.note||'—',x.accountName,money(x.amount)]),total:['TOTAL','','',money(sum(d.business))]},
+   {title:'RINCIAN PENGGANTIAN UANG PRIBADI',headers:['Tanggal','Orang / Keperluan','Total','Dibayar','Sisa','Status'],widths:[58,145,76,72,68,82],rows:d.personal.map(x=>[x.date,x.note||x.personName,money(x.amount),money(x.paid),money(x.remaining),x.status]),total:['TOTAL','',money(sum(d.personal)),money(d.personal.reduce((n,x)=>n+x.paid,0)),money(d.personal.reduce((n,x)=>n+x.remaining,0)),'']},
+   {title:'ASAL SALDO PER AKUN',headers:['Akun','Saldo awal','Masuk','Keluar','Saldo akhir'],widths:[130,90,90,90,101],rows:d.accounts.map(x=>[x.name,money(x.opening),money(x.income),money(x.outflow),money(x.balance)]),total:['TOTAL SALDO PAOYIN',money(d.accounts.reduce((n,x)=>n+x.opening,0)),money(d.accounts.reduce((n,x)=>n+x.income,0)),money(d.accounts.reduce((n,x)=>n+x.outflow,0)),money(d.balance)]}
+  ];
+  const sectionsFixed=sections.map(s=>({...s,widths:s.widths.map((w,i)=>s.headers.length===2?(i===0?usableWidth(0.68):usableWidth(0.32)):w)}));
+  downloadPaoyinPdf(createPaoyinTablePdfFile('LAPORAN KEUANGAN','Periode: '+from+' sampai '+to,sectionsFixed,'Laporan-Keuangan-PAOYIN-'+from+'-sampai-'+to+'.pdf'));
  }catch(e){alert('Gagal membuat PDF: '+(e.message||'kesalahan tidak diketahui'));}
 }
+function usableWidth(ratio){return 511*ratio;}
 async function laporan(){
  const from=window.reportFrom||defaultFinanceReportFrom(),to=window.reportTo||today();
  let hppLoadError='';try{await loadHppData()}catch(e){hppLoadError=e?.message||'HPP tidak dapat dimuat'}
