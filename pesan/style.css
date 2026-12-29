@@ -2119,3 +2119,25 @@ dialog,
     transition:border-radius .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease;
   }
 }
+
+
+/* Compact "Kata Paople" section — reduce vertical space */
+.reviews-section{padding:52px 8% 56px}
+.reviews-section .section-heading{gap:12px}
+.reviews-section .section-heading h2{font-size:38px;line-height:1.08;margin:4px 0}
+.reviews-section .section-heading>p{font-size:11px;line-height:1.5;max-width:250px}
+.reviews-grid{gap:10px;margin-top:18px}
+.review-card{padding:15px;min-height:0;gap:8px;border-radius:18px}
+.review-stars{font-size:12px;letter-spacing:2px}
+.review-card blockquote{font-size:14px;line-height:1.45}
+.review-card strong{font-size:10px}
+.review-card small{font-size:8px}
+@media(max-width:700px){
+ .reviews-section{padding:40px 17px 44px}
+ .reviews-section .section-heading{gap:6px}
+ .reviews-section .section-heading h2{font-size:34px}
+ .reviews-section .section-heading>p{font-size:10px;max-width:none}
+ .reviews-grid{grid-template-columns:1fr;gap:9px;margin-top:14px}
+ .review-card{padding:13px 14px;gap:6px}
+ .review-card blockquote{font-size:13px;line-height:1.4}
+}
