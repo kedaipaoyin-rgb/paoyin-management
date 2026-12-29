@@ -2141,3 +2141,21 @@ dialog,
  .review-card{padding:13px 14px;gap:6px}
  .review-card blockquote{font-size:13px;line-height:1.4}
 }
+
+
+/* Kata Paople: ulasan ringkas dua kolom, isi maksimal dua baris */
+.reviews-grid .review-card blockquote{
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+@media(max-width:700px){
+ .reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .reviews-grid .review-card{padding:12px;min-height:130px;gap:7px}
+ .reviews-grid .review-card blockquote{font-size:12px;line-height:1.4}
+ .reviews-grid .review-card .review-stars{font-size:11px;letter-spacing:1px}
+ .reviews-grid .review-card strong{font-size:9px}
+ .reviews-grid .review-card small{font-size:7px}
+}
