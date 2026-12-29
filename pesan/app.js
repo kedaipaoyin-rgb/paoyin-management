@@ -1,6 +1,6 @@
 const SUPABASE_URL="https://kamosaplgisyujtjqmgy.supabase.co";
 const SUPABASE_KEY="sb_publishable_F-mXIQ8emuKBL_-1zl7QtA__l7kh5yv";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'paoyin-customer-auth-v1'}});
 const $=s=>document.querySelector(s);
 let customerOrderCache=new Map();
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
