@@ -1006,7 +1006,7 @@ function monthlyReportPdfFile(month){
  const objects=[],add=o=>(objects.push(o),objects.length);
  const catalogId=add(''),pagesId=add(''),fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),pageIds=[];
  chunks.forEach((chunk,index)=>{
-  const content=['BT','/F1 10 Tf','50 790 Td','14 TL',...chunk.flatMap((line,i)=>[i? 'T*':'', '('+line.replace(/\\\\/g,'\\\\\\\\').replace(/\\(/g,'\\\\(').replace(/\\)/g,'\\\\)')+') Tj']).filter(Boolean),'ET'].join('\\n');
+  const content=['BT','/F1 10 Tf','50 790 Td','14 TL',...chunk.flatMap((line,i)=>[i? 'T*':'', '('+line.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')+') Tj']).filter(Boolean),'ET'].join('\\n');
   const streamId=add('<< /Length '+content.length+' >>\\nstream\\n'+content+'\\nendstream');
   const pageId=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fontId+' 0 R >> >> /Contents '+streamId+' 0 R >>');
   pageIds.push(pageId);
