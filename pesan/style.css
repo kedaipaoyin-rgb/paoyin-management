@@ -2009,3 +2009,113 @@ body:has(.cart-dock:not([hidden])) .orders-fab{bottom:88px}
 
 .customer-push-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:0 0 18px}
 .customer-push-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+
+
+/* PAOYIN customer UI — consistent rounded design system */
+:root{
+  --radius-control:999px;
+  --radius-field:14px;
+  --radius-card:20px;
+  --radius-panel:24px;
+}
+button,
+.primary-link,
+.order-choice,
+.header-cart,
+.menu-cart-open,
+.category,
+.checkout-button,
+.customer-received-button,
+.paoyin-announcement-cta{
+  border-radius:var(--radius-control);
+}
+button.icon-button,
+.add-button,
+.header-menu-toggle,
+.header-store-status,
+.account-open{
+  border-radius:50%;
+}
+input:not([type="radio"]):not([type="checkbox"]),
+select,
+textarea{
+  border-radius:var(--radius-field);
+}
+dialog,
+.cart-panel,
+.checkout-dialog,
+.success-dialog,
+.menu-dialog,
+.account-dialog,
+.paoyin-announcement-dialog{
+  border-radius:var(--radius-panel);
+  overflow-x:hidden;
+}
+.menu-card,
+.reviews-card,
+.review-card,
+.order-options article,
+.customer-order,
+.customer-received-panel,
+.customer-birthday-reward,
+.customer-birthday-saved,
+.qris-payment,
+.checkout-summary,
+.customer-profile-card,
+.customer-voucher-card,
+.customer-points-card,
+.customer-address-card,
+.customer-referral-card{
+  border-radius:var(--radius-card);
+  overflow:hidden;
+}
+.menu-card,
+.reviews-card,
+.review-card{
+  border:1px solid var(--line);
+}
+.menu-art,
+.menu-info,
+.customer-order-details{
+  border-radius:inherit;
+}
+.menu-art{
+  overflow:hidden;
+}
+.header-menu-panel,
+.header-store-popover,
+.cart-dock,
+.customer-push-setting,
+.paoyin-announcement-banner-inner{
+  border-radius:var(--radius-card);
+}
+.checkout-dialog input:not([type="radio"]),
+.checkout-dialog textarea,
+.checkout-dialog select,
+.account-dialog input:not([type="radio"]):not([type="checkbox"]),
+.account-dialog textarea,
+.account-dialog select{
+  border-radius:var(--radius-field);
+}
+.fulfillment-choice .choice,
+.customer-birthday-fields select,
+.customer-referral-actions .customer-referral-copy{
+  border-radius:var(--radius-field);
+}
+.primary-link,
+.checkout-button,
+.order-choice,
+.menu-cart-open,
+.header-cart{
+  overflow:hidden;
+}
+@media(prefers-reduced-motion:no-preference){
+  button,
+  .primary-link,
+  .order-choice,
+  .menu-card,
+  .category{
+    transition:border-radius .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  }
+}
