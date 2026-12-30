@@ -456,8 +456,9 @@ $("#payment-confirm").addEventListener("click",async()=>{
  const estimatedTotal=Number(order.total??0);
  const waMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,"Total: "+money(estimatedTotal),(order.birthdayVoucherCode&&estimatedTotal<=0?"Saya menggunakan hadiah ulang tahun Haujek. Mohon bantu proses pesanan hadiah saya.":"Saya akan mengirim bukti pembayaran QRIS melalui chat ini. Mohon bantu verifikasi pesanan saya."),(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
  const waUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(waMessage);
- // Open WhatsApp immediately within the tap gesture, before any asynchronous database request.
- const waWindow=window.open(waUrl,"_blank");
+ // Reserve a tab during the tap gesture, but do not navigate to WhatsApp until the order is saved.
+ const waWindow=window.open("about:blank","_blank");
+ if(waWindow){waWindow.document.title="Pesanan PAOYIN sedang disimpan…";waWindow.document.body.textContent="Pesananmu sedang disimpan. WhatsApp akan terbuka setelah berhasil."}
  button.disabled=true;button.textContent="Menyimpan pesanan…";
  $("#payment-error").textContent="";
  try{
@@ -469,7 +470,8 @@ $("#payment-confirm").addEventListener("click",async()=>{
   if(rpcError)throw rpcError;
   const confirmedWaMessage=["Halo PAOYIN, saya baru saja mengonfirmasi pesanan melalui website.","No. Pesanan: "+result.order_code,"Nama: "+order.customer_name,"No. HP: "+order.customer_phone,"Pesanan:\n"+orderLines,(order.pointVoucherCode?"Voucher hadiah PAOYIN Poin: "+order.pointVoucherCode:""),"Total: "+money(result.total??estimatedTotal),(order.birthdayVoucherCode&&Number(result.total??estimatedTotal)<=0?"Saya menggunakan hadiah ulang tahun Haujek. Mohon bantu proses pesanan hadiah saya.":"Saya akan mengirim bukti pembayaran QRIS melalui chat ini. Mohon bantu verifikasi pesanan saya."),(!getPaoyinOperatingStatus().isOpen?"Catatan: Kedai sedang tutup. Pesanan akan dilanjutkan "+getPaoyinOperatingStatus().nextLabel+".":"")].join("\n");
   const confirmedWaUrl="https://wa.me/"+order.wa+"?text="+encodeURIComponent(confirmedWaMessage);
-  if(waWindow)waWindow.location.href=confirmedWaUrl;
+  if(waWindow){waWindow.location.href=confirmedWaUrl}
+  else{$("#success-payment").innerHTML='<a class="checkout-button" href="'+confirmedWaUrl+'" target="_blank" rel="noopener">Buka WhatsApp untuk kirim bukti pembayaran →</a>'}
   if(order.useVoucher){voucherState={...(voucherState||{}),status:"used"};selectedVoucherKey=null;renderCart();renderCustomerVouchers()}else if(order.promoKey){selectedVoucherKey=null;renderCart()}if(order.birthdayVoucherCode){selectedBirthdayVoucherCode="";await loadBirthdayReward()}if(order.memberVoucherCode){memberVoucherList=memberVoucherList.map(v=>v.voucher_code===order.memberVoucherCode?{...v,status:"used"}:v);selectedMemberVoucherCode="";renderCart();renderCustomerVouchers()}
   $("#payment-dialog").close();
   $("#success-code").textContent=result.order_code;$("#success-total").textContent=money(result.total);
@@ -482,8 +484,9 @@ $("#payment-confirm").addEventListener("click",async()=>{
   cart=[];saveCart();renderCart();$("#checkout-form").reset();$("#address-label").hidden=true;$("#address-label textarea").required=false;loadCustomerProfile();
   pendingCheckout=null;
  }catch(err){
-  $("#payment-error").innerHTML=escapeHtml(err.message||"Pesanan belum berhasil dikonfirmasi. Silakan coba lagi.")+(waWindow?"":' <a href="'+waUrl+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-weight:700;color:#191916">Buka WhatsApp</a>');
- }finally{button.disabled=false;button.textContent="Konfirmasi Pesanan & WhatsApp →"}
+  if(waWindow)waWindow.close();
+  $("#payment-error").innerHTML=escapeHtml(err.message||"Pesanan belum berhasil disimpan. Silakan coba lagi.");
+ }finally{button.disabled=false;button.textContent="Simpan Pesanan & Buka WhatsApp →"}
 });
 function selectFulfillmentAndOpenMenu(value){preferredFulfillment=value;const choice=document.querySelector('input[name="fulfillment"][value="'+value+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#online-entry-dialog")?.close();openMenuDialog()}
 function openMenuDialog(){const d=$("#menu-dialog"),dock=$("#cart-dock");if(d&&dock&&!d.contains(dock))d.appendChild(dock);if(d&&!d.open)d.showModal()}
