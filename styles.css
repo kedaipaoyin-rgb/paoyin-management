@@ -2007,3 +2007,48 @@ footer{color:#99968d!important}
  .online-orders-table .table td[data-label="Alamat"]>div{max-width:100%!important}
  .online-orders-table .table td[data-label="Status / Aksi"]{background:#fffdf3}
 }
+
+
+/* Pesanan online: ringkas seperti antrean barista di semua ukuran layar */
+.online-order-filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;align-items:center}
+.online-order-filters .btn{border-radius:999px;padding:7px 12px}
+.online-orders-board{display:grid;gap:14px;min-width:0}
+.online-orders-active{min-width:0}
+.online-orders-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.online-order-card{min-width:0;display:flex;flex-direction:column;gap:0;padding:14px}
+.online-order-card .barista-order-top{align-items:center}
+.online-order-card .barista-order-ident{min-width:0}
+.online-order-card .barista-customer{margin-top:9px}
+.online-order-card .barista-items{margin-top:10px}
+.online-order-category{display:inline-block;padding:2px 5px;border-radius:5px;background:#fff4bd;color:#665500;font-size:9px;font-weight:800}
+.online-order-note{margin-top:7px;color:#6f6b62;font-size:11px;overflow-wrap:anywhere}
+.online-order-address{margin-top:9px;padding:9px 10px;border-radius:9px;background:#f7f6f1;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.online-order-address-actions{display:flex;gap:6px;margin-top:6px}
+.online-order-address-actions .btn,.online-order-driver .btn{padding:5px 8px;font-size:10px}
+.online-order-bottom{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px solid #eee}
+.online-order-total{font-size:15px;white-space:nowrap}
+.online-order-control{display:grid;gap:4px;min-width:0;width:min(100%,190px)}
+.online-order-control label{font-size:10px;color:#777;font-weight:750}
+.online-order-control .field{margin:0;min-width:0;width:100%;min-height:36px;padding:7px 9px;font-size:11px}
+.online-order-control small{font-size:10px;color:#777}
+.online-order-driver,.online-order-record{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-top:9px;color:#777;font-size:10px}
+.online-order-cancel-request{display:grid;gap:5px;margin-top:9px;padding:9px;border-radius:9px;background:#fff4e4;color:#865000;font-size:11px}
+.online-order-delete{align-self:flex-start;margin-top:8px;border-color:#a12d20;color:#a12d20;font-size:10px}
+.online-orders-history .barista-history-list{padding-top:10px}
+.online-orders-cancelled>summary{color:#87534b}
+@media(max-width:700px){
+ .online-order-filters{gap:6px;margin:10px 0}
+ .online-order-filters .btn{padding:7px 10px;font-size:10px}
+ .online-orders-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .online-order-card{padding:12px}
+ .online-order-card .barista-order-top{align-items:flex-start}
+ .online-order-card .barista-order-number{font-size:13px}
+ .online-order-card .barista-customer{font-size:13px}
+ .online-order-card .barista-order-meta{gap:5px 9px}
+ .online-order-bottom{align-items:stretch;gap:8px}
+ .online-order-total{align-self:center;font-size:14px}
+ .online-order-control{width:min(62%,190px)}
+}
+@media(min-width:1100px){
+ .online-orders-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
