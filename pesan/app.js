@@ -831,7 +831,31 @@ async function confirmCustomerOrderReceived(orderId){
  try{const {data,error}=await client.rpc("paoyin_confirm_order_received",{p_order_id:orderId});if(error)throw error;if(data!==true)throw new Error("Pesanan belum dapat dikonfirmasi. Periksa status pesanan lalu muat ulang.");await loadCustomerOrders();}
  catch(error){if(button){button.disabled=false;button.textContent="Pesanan Diterima"}alert("Konfirmasi belum berhasil: "+(error.message||"Silakan coba lagi."))}
 }
-function openReviewDialog(orderId){if(!currentUser){$("#account-dialog").showModal();return}const form=$("#review-form");form.reset();form.elements.namedItem("order_id").value=orderId;const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";$("#review-error").textContent="";$("#review-dialog").showModal()}
+async function openReviewDialog(orderId){
+ if(!currentUser){$("#account-dialog").showModal();return}
+ const form=$("#review-form"),select=form.elements.namedItem("order_id"),trigger=$("#reviews-write-button");
+ if(trigger){trigger.disabled=true;trigger.textContent="Memuat pesanan…"}
+ $("#review-error").textContent="";
+ try{
+  const {data:orders,error}=await client.from("paoyin_online_orders").select("id,order_code,created_at,status,payment_status,customer_received_at,fulfillment").eq("customer_user_id",currentUser.id).order("created_at",{ascending:false}).limit(1000);
+  if(error)throw error;
+  const eligible=(orders||[]).filter(o=>o.status==="Selesai"&&o.payment_status==="Lunas"&&!!o.customer_received_at);
+  if(!eligible.length){alert("Formulir ulasan tersedia setelah pesanan online selesai, lunas, dan kamu konfirmasi sudah menerimanya.");return}
+  const {data:reviews,error:reviewError}=await client.from("paoyin_customer_reviews").select("order_id").eq("customer_user_id",currentUser.id).in("order_id",eligible.map(o=>o.id));
+  if(reviewError)throw reviewError;
+  const reviewed=new Set((reviews||[]).map(r=>String(r.order_id)));
+  const available=eligible.filter(o=>!reviewed.has(String(o.id)));
+  if(orderId&&!available.some(o=>String(o.id)===String(orderId))){alert("Pesanan ini sudah pernah diulas atau belum memenuhi syarat ulasan.");return}
+  if(!available.length){alert("Semua pesanan online yang memenuhi syarat sudah kamu ulas. Terima kasih, Paople!");return}
+  form.reset();
+  select.innerHTML='<option value="">Pilih pesanan yang ingin diulas</option>'+available.map(o=>'<option value="'+escapeHtml(o.id)+'">'+escapeHtml(o.order_code||"Pesanan PAOYIN")+' · '+new Date(o.created_at).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta"})+' · '+(o.fulfillment==="delivery"?"Pesan antar":o.fulfillment==="dine_in"?"Nikmati di Tempat":"Ambil di kedai")+'</option>').join("");
+  if(orderId)select.value=String(orderId);
+  const meta=currentUser.user_metadata||{};form.elements.namedItem("display_name").value=meta.full_name||meta.name||"";
+  $("#review-dialog").showModal();
+ }catch(error){alert("Daftar pesanan belum dapat dimuat: "+(error.message||"Coba lagi."))}
+ finally{if(trigger){trigger.disabled=false;trigger.innerHTML='Tulis Ulasan <span aria-hidden="true">→</span>'}}
+}
+$("#reviews-write-button")?.addEventListener("click",()=>openReviewDialog());
 $("#review-close")?.addEventListener("click",()=>$("#review-dialog").close());
 $("#review-form")?.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return;const form=e.currentTarget,button=form.querySelector('[type="submit"]'),data=new FormData(form);button.disabled=true;button.textContent="Mengirim…";$("#review-error").textContent="";const payload={order_id:String(data.get("order_id")),customer_user_id:currentUser.id,rating:Number(data.get("rating")),comment:String(data.get("comment")||"").trim(),display_name:String(data.get("display_name")||"").trim()||"Paople PAOYIN"};try{const {error}=await client.from("paoyin_customer_reviews").insert(payload);if(error)throw error;$("#review-dialog").close();await loadCustomerOrders();await loadCustomerPoints();alert("Terima kasih! Ulasanmu sudah dikirim. Poin sesuai jumlah bintang sudah ditambahkan ke Poin Saya.")}catch(err){$("#review-error").textContent=err.code==="23505"?"Pesanan ini sudah pernah diberi ulasan.":err.message||"Ulasan belum berhasil dikirim."}finally{button.disabled=false;button.textContent="Kirim Ulasan"}});
 async function loadPublicReviews(){const host=$("#reviews-grid"),summary=$("#reviews-summary");if(!host)return;try{const {data,error}=await client.from("paoyin_customer_reviews").select("rating,comment,display_name,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(1000);if(error)throw error;const rows=data||[],ratings=rows.map(r=>Number(r.rating)).filter(n=>n>=1&&n<=5),average=ratings.length?ratings.reduce((sum,n)=>sum+n,0)/ratings.length:0;if(summary){summary.innerHTML=ratings.length?'<div class="reviews-score"><strong>'+average.toFixed(1).replace(".",",")+'</strong><div><div class="reviews-score-stars" aria-label="Rata-rata '+average.toFixed(1)+' dari 5">'+("★".repeat(Math.round(average)))+("☆".repeat(5-Math.round(average)))+'</div><small>Rata-rata dari '+ratings.length+' ulasan Paople</small></div></div>':'';summary.hidden=!ratings.length}host.innerHTML=rows.length?rows.slice(0,9).map(r=>'<article class="review-card"><div class="review-stars" aria-label="Rating '+Number(r.rating)+' dari 5">'+("★".repeat(Number(r.rating)))+("☆".repeat(5-Number(r.rating)))+'</div><blockquote>“'+escapeHtml(r.comment)+'”</blockquote><strong>'+escapeHtml(r.display_name||"Paople PAOYIN")+'</strong><small>ULASAN Paople PAOYIN</small></article>').join(""):'<div class="empty-menu">Belum ada ulasan yang ditampilkan. Jadilah salah satu yang pertama berbagi pengalaman!</div>'}catch(err){if(summary)summary.hidden=true;host.innerHTML='<div class="empty-menu">Ulasan belum dapat dimuat saat ini.</div>';console.warn("Ulasan PAOYIN gagal dimuat",err)}}
