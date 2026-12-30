@@ -29,7 +29,7 @@ function activeShiftIdForAccount(accountId){const shift=db.shifts.find(x=>x.stat
 function shiftOutflowTotal(shift){return db.ledger.filter(x=>x.shiftId===shift.id&&x.accountId===shift.accountId&&x.direction==='out').reduce((sum,x)=>sum+(+x.amount||0),0)}
 let activeFormHandler=null;app.addEventListener('submit',async e=>{if(e.target.id!=='entry')return;e.preventDefault();if(typeof activeFormHandler!=='function'){alert('Form belum siap. Muat ulang halaman lalu coba lagi.');return}const submit=e.target.querySelector('button[type="submit"],button:not([type])');if(submit){submit.disabled=true;submit.textContent='Menyimpan...'}try{await activeFormHandler(new FormData(e.target));db.audit=db.audit||[];db.audit.push({time:new Date().toLocaleString('id-ID'),page:current,action:'Menyimpan formulir'});save();page(current);alert('Data berhasil disimpan.')}catch(err){if(submit){submit.disabled=false;submit.textContent='Simpan'}console.error('Gagal menyimpan formulir:',err);alert('Data gagal disimpan: '+(err?.message||'Kesalahan tidak diketahui')+'. Data belum dianggap tersimpan.')}});function form(title,fields,fn){activeFormHandler=fn;app.innerHTML+='<section class="panel"><h2>'+title+'</h2><form id="entry" class="entry-form">'+fields.join('')+'<button class="btn dark entry-submit" type="submit">Simpan</button></form></section>';}
 function tbl(head,rows){return '<div class="table-wrap"><table class="table"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+(rows.join('')||'<tr><td class="empty" colspan="'+head.length+'">Belum ada data.</td></tr>')+'</tbody></table></div>'}
-function editMaster(type,oid){
+async function editMaster(type,oid){
  const collections={produk:'products',bahan:'ingredients',pihak:'people',akun:'accounts',resep:'recipes'};
  const item=db[collections[type]]?.find(x=>x.id===oid);if(!item)return alert('Data tidak ditemukan.');
  const ask=(label,value)=>{const v=prompt(label,value??'');return v===null?null:v.trim()};
@@ -71,7 +71,25 @@ function editMaster(type,oid){
   item.qty=+qty;
  }
  db.audit.push({time:new Date().toLocaleString('id-ID'),page:current,action:'Mengubah data '+type});
- save();page(current);alert('Perubahan berhasil disimpan.');
+ if(!save())return alert('Perubahan belum tersimpan di perangkat. Periksa ruang penyimpanan browser.');
+ page(current);
+ if(type==='produk'){
+  if(!cloudReady||!cloud)return alert('Perubahan tersimpan sementara di perangkat, tetapi belum dapat diverifikasi di cloud. Jangan muat ulang dulu; periksa koneksi akun PAOYIN.');
+  try{
+   await syncCloudNow();
+   const row=await fetchCloudRow();
+   const savedProduct=(row?.payload?.products||[]).find(x=>x.id===oid);
+   if(!savedProduct||savedProduct.active!==item.active)throw Error('Status produk di cloud belum sama dengan perubahan ini.');
+   cloudVersion=Number(row.version)||cloudVersion;cloudDirty=false;
+   setSyncStatus('Status menu tersimpan dan terverifikasi di cloud.');
+   alert('Perubahan produk berhasil disimpan dan diverifikasi.');
+  }catch(error){
+   cloudDirty=true;setSyncStatus('Status menu belum terverifikasi di cloud. Data lokal tetap dipertahankan.');
+   alert('Perubahan belum berhasil diverifikasi di cloud: '+(error?.message||error)+'. Data lokal tetap ada; jangan muat ulang sebelum sinkronisasi berhasil.');
+  }
+  return;
+ }
+ alert('Perubahan berhasil disimpan di perangkat.');
 }
 function deleteMaster(type,oid){
  const config={produk:['products','menu'],bahan:['ingredients','bahan baku'],pihak:['people','orang/supplier'],akun:['accounts','akun'],resep:['recipes','komposisi resep']};
