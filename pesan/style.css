@@ -1287,6 +1287,13 @@ footer span{color:#FCDE0C!important}
 .reviews-section .review-card strong{color:#FCDE0C}
 .reviews-section .review-card small{color:#c4bea2}
 .reviews-section .review-stars{color:#FCDE0C}
+.reviews-write-wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:28px;padding:20px 22px;border:1px solid #45443c;border-radius:20px;background:#242420}
+.reviews-write-wrap p{margin:0;color:#d0cec5;font-size:12px;line-height:1.55}
+.reviews-write-button{flex:0 0 auto;display:inline-flex;align-items:center;gap:16px;border:0;border-radius:999px;padding:13px 20px;background:#FCDE0C;color:#191916;font:800 11px "DM Sans";cursor:pointer}
+.reviews-write-button:disabled{opacity:.65;cursor:wait}
+#review-dialog label{display:block;margin:0 0 14px;color:var(--ink);font-size:11px;font-weight:700}
+@media(max-width:700px){.reviews-write-wrap{align-items:stretch;flex-direction:column;gap:12px;margin-top:18px;padding:16px}.reviews-write-button{justify-content:center;width:100%}}
+
 .order-strip{background:#191916!important;color:#FCDE0C!important}
 .order-strip .eyebrow{color:#d9c65d!important}
 .order-strip h2,.order-strip h2 em{color:#FCDE0C!important}
