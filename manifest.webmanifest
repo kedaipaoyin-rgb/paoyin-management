@@ -1,7 +1,7 @@
 {
   "name": "PAOYIN MANAGEMENT",
   "short_name": "PAOYIN",
-  "start_url": "./?app-version=paoyin-push-20261226b",
+  "start_url": "./?app-version=paoyin-pwa-refresh-20261230-3",
   "scope": "./",
   "display": "standalone",
   "background_color": "#332d2d",
