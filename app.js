@@ -543,7 +543,7 @@ function dana(){
  const expenseDues=db.expenseDues||[];
  const expenseDueTotal=expenseDues.reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
  const personalDue=personal.reduce((a,x)=>a+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
- const targets=[...db.payables.filter(x=>(+x.remaining||0)>0).map(x=>({value:'supplier|'+x.id,label:'Supplier: '+x.supplier+' — '+x.itemName+' ('+money(x.remaining)+')'})),...personal.filter(x=>(+x.amount||0)-(+x.paidAmount||0)>0).map(x=>({value:'personal|'+x.id,label:'Ganti uang: '+x.personName+' — '+money(x.amount-(x.paidAmount||0))})),...expenseDues.filter(x=>(+x.amount||0)-(+x.paidAmount||0)>0).map(x=>({value:'expense|'+x.id,label:(x.category||'Pengeluaran')+': '+(x.personName||x.memo||'Tanggungan')+' — '+money(x.amount-(x.paidAmount||0))}))];
+ const targets=[...db.payables.filter(x=>(+x.remaining||0)>0).map(x=>({value:'supplier|'+x.id,label:'Supplier: '+x.supplier+' — '+x.itemName+' ('+money(x.remaining)+')'})),...(personal.some(x=>Math.max(0,(+x.amount||0)-(+x.paidAmount||0))>0)?[{value:'personal|all',label:'Ganti uang pribadi — semua ('+money(personal.reduce((n,x)=>n+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0))+')'}]:[]),...personal.filter(x=>(+x.amount||0)-(+x.paidAmount||0)>0).map(x=>({value:'personal|'+x.id,label:'Ganti uang: '+x.personName+' — '+money(x.amount-(x.paidAmount||0))})),...expenseDues.filter(x=>(+x.amount||0)-(+x.paidAmount||0)>0).map(x=>({value:'expense|'+x.id,label:(x.category||'Pengeluaran')+': '+(x.personName||x.memo||'Tanggungan')+' — '+money(x.amount-(x.paidAmount||0))}))];
  app.innerHTML='<div class="grid">'+[['Utang supplier',money(supplierDue)],['Utang penggantian pribadi',money(personalDue)],['Tanggungan pengeluaran',money(expenseDueTotal)],['Total kewajiban tercatat',money(supplierDue+personalDue+expenseDueTotal)]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+note('Catat setoran modal/pinjaman, atau bayar utang supplier dan penggantian uang pribadi. Pembayaran dapat dicicil. Pembayaran akan mengurangi saldo akun kas/rekening yang dipilih.');
  const actions='<option value="capital">Catat setoran modal</option><option value="loan">Catat pinjaman diterima</option><option value="supplier">Bayar utang supplier</option><option value="personal">Ganti uang pribadi</option><option value="expense">Bayar tanggungan pengeluaran / gaji</option>';
  const targetOptions=targets.map(x=>'<option value="'+esc(x.value)+'">'+esc(x.label)+'</option>').join('');
@@ -563,14 +563,31 @@ function dana(){
   if(action==='supplier'||action==='personal'||action==='expense'){
    const [kind,oid]=(d.get('target')||'').split('|');
    if(kind!==action)throw Error('Jenis kewajiban yang dipilih harus sesuai dengan tindakan pembayaran.');
-   const obj=kind==='supplier'?db.payables.find(x=>x.id===oid):kind==='expense'?(db.expenseDues||[]).find(x=>x.id===oid):db.funding.find(x=>x.id===oid&&x.type==='Utang penggantian');
-   if(!obj)throw Error('Pilih kewajiban yang masih terbuka.');
-   const remaining=kind==='supplier'?(+obj.remaining||0):Math.max(0,(+obj.amount||0)-(+obj.paidAmount||0));
-   if(amount>remaining)throw Error('Pembayaran melebihi sisa utang ('+money(remaining)+').');
-   if(kind==='supplier'){obj.paidAmount=(+obj.paidAmount||0)+amount;obj.remaining=Math.max(0,obj.total-obj.paidAmount);obj.status=obj.remaining===0?'Lunas':'Dibayar sebagian'}
-   else{obj.paidAmount=(+obj.paidAmount||0)+amount;obj.status=obj.paidAmount>=obj.amount?'Lunas':'Dibayar sebagian'}
-   db.settlements.push({id:id(),date,kind,obligationId:oid,personName:kind==='supplier'?obj.supplier:obj.personName,amount,accountId,method,memo});
-   db.ledger.push({id:id(),date,accountId,direction:'out',amount,source:settlementSource(kind),reference:oid,...(activeShiftIdForAccount(accountId)?{shiftId:activeShiftIdForAccount(accountId)}:{})});
+   if(kind==='personal'&&oid==='all'){
+    const obligations=db.funding.filter(x=>x.type==='Utang penggantian'&&Math.max(0,(+x.amount||0)-(+x.paidAmount||0))>0).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+    const totalRemaining=obligations.reduce((n,x)=>n+Math.max(0,(+x.amount||0)-(+x.paidAmount||0)),0);
+    if(!obligations.length)throw Error('Tidak ada penggantian uang pribadi yang masih terbuka.');
+    if(amount>totalRemaining)throw Error('Pembayaran melebihi total sisa penggantian ('+money(totalRemaining)+').');
+    let left=amount;
+    for(const obj of obligations){
+     if(left<=0)break;
+     const remaining=Math.max(0,(+obj.amount||0)-(+obj.paidAmount||0)),part=Math.min(left,remaining);
+     if(!part)continue;
+     obj.paidAmount=(+obj.paidAmount||0)+part;obj.status=obj.paidAmount>=obj.amount?'Lunas':'Dibayar sebagian';
+     db.settlements.push({id:id(),date,kind:'personal',obligationId:obj.id,personName:obj.personName,amount:part,accountId,method,memo:memo||'Penggantian uang pribadi'});
+     db.ledger.push({id:id(),date,accountId,direction:'out',amount:part,source:settlementSource('personal'),reference:obj.id,...(activeShiftIdForAccount(accountId)?{shiftId:activeShiftIdForAccount(accountId)}:{})});
+     left-=part;
+    }
+   }else{
+    const obj=kind==='supplier'?db.payables.find(x=>x.id===oid):kind==='expense'?(db.expenseDues||[]).find(x=>x.id===oid):db.funding.find(x=>x.id===oid&&x.type==='Utang penggantian');
+    if(!obj)throw Error('Pilih kewajiban yang masih terbuka.');
+    const remaining=kind==='supplier'?(+obj.remaining||0):Math.max(0,(+obj.amount||0)-(+obj.paidAmount||0));
+    if(amount>remaining)throw Error('Pembayaran melebihi sisa utang ('+money(remaining)+').');
+    if(kind==='supplier'){obj.paidAmount=(+obj.paidAmount||0)+amount;obj.remaining=Math.max(0,obj.total-obj.paidAmount);obj.status=obj.remaining===0?'Lunas':'Dibayar sebagian'}
+    else{obj.paidAmount=(+obj.paidAmount||0)+amount;obj.status=obj.paidAmount>=obj.amount?'Lunas':'Dibayar sebagian'}
+    db.settlements.push({id:id(),date,kind,obligationId:oid,personName:kind==='supplier'?obj.supplier:obj.personName,amount,accountId,method,memo});
+    db.ledger.push({id:id(),date,accountId,direction:'out',amount,source:settlementSource(kind),reference:oid,...(activeShiftIdForAccount(accountId)?{shiftId:activeShiftIdForAccount(accountId)}:{})});
+   }
   }else{
    const p=db.people.find(x=>x.id===d.get('personId'));
    const fundId=id();db.funding.push({id:fundId,date,type:action==='capital'?'Setoran modal':'Pinjaman',personName:p?.name||'-',amount,paidAmount:0,status:'Tercatat',memo});
