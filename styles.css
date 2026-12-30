@@ -1988,3 +1988,22 @@ footer{color:#99968d!important}
 .profile-logout svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #profile-avatar{cursor:pointer}
 #profile-avatar:focus-visible{outline:3px solid #d8b400;outline-offset:3px}
+
+/* Kartu pesanan online yang ringkas di HP */
+@media(max-width:700px){
+ .online-orders-table .table-wrap{overflow:visible;border:0;background:transparent;box-shadow:none;margin:8px 0 14px}
+ .online-orders-table .table{display:block;width:100%;min-width:0;font-size:12px}
+ .online-orders-table .table thead{display:none}
+ .online-orders-table .table tbody{display:grid;gap:10px}
+ .online-orders-table .table tbody tr{display:grid;grid-template-columns:minmax(0,1fr);gap:0;background:#fff;border:1px solid var(--paoyin-line,#eae8e1);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(25,25,22,.04)}
+ .online-orders-table .table tbody tr:nth-child(even),.online-orders-table .table tbody tr:hover{background:#fff}
+ .online-orders-table .table td{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;gap:8px;min-width:0;padding:9px 10px!important;border-bottom:1px solid #f0eee8;white-space:normal!important;overflow-wrap:anywhere}
+ .online-orders-table .table td:last-child{border-bottom:0}
+ .online-orders-table .table td:before{content:attr(data-label);font-size:10px;font-weight:800;color:#8a867d;line-height:1.5;padding-top:2px}
+ .online-orders-table .table td>*{min-width:0;max-width:100%}
+ .online-orders-table .table td .field{width:100%;min-width:0!important;margin:0 0 5px;padding:8px;font-size:11px}
+ .online-orders-table .table td button{max-width:100%;white-space:normal}
+ .online-orders-table .table td[data-label="Menu"]>div{margin-bottom:4px}
+ .online-orders-table .table td[data-label="Alamat"]>div{max-width:100%!important}
+ .online-orders-table .table td[data-label="Status / Aksi"]{background:#fffdf3}
+}
