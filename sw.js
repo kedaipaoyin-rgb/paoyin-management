@@ -18,8 +18,7 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE_NAME);
   try{
-   const freshRequest=new Request(req,{cache:'no-store'});
-   const response=await fetch(freshRequest);
+   const response=await fetch(req,{cache:'no-store'});
    if(response&&response.ok){
     await cache.put(req,response.clone());
     return response;
