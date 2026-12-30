@@ -1,6 +1,39 @@
 const APP_SCOPE=new URL('./',self.location.href).pathname;
-self.addEventListener('install',event=>{self.skipWaiting()});
-self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
+const CACHE_NAME='paoyin-management-runtime-v20261230-4';
+self.addEventListener('install',event=>{event.waitUntil((async()=>{await self.skipWaiting()})())});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(k=>k.startsWith('paoyin-management-runtime-')&&k!==CACHE_NAME).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})())});
+// Online-first for the app shell and scripts: an installed PWA must not stay on an old app.js.
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET')return;
+ const url=new URL(req.url);
+ if(url.origin!==self.location.origin)return;
+ const isNavigation=req.mode==='navigate';
+ const isAppAsset=/\.(?:js|css|html|webmanifest)$/i.test(url.pathname);
+ if(!isNavigation&&!isAppAsset)return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE_NAME);
+  try{
+   const freshRequest=new Request(req,{cache:'no-store'});
+   const response=await fetch(freshRequest);
+   if(response&&response.ok){
+    await cache.put(req,response.clone());
+    return response;
+   }
+  }catch(error){}
+  const cached=await cache.match(req);
+  if(cached)return cached;
+  if(isNavigation){
+   const fallback=await cache.match(new URL('./',self.registration.scope).href);
+   if(fallback)return fallback;
+  }
+  return new Response('Aplikasi PAOYIN belum dapat dimuat. Periksa koneksi internet lalu coba lagi.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+ })());
+});
 self.addEventListener('push',event=>{
  let payload={title:'Pesanan baru PAOYIN',body:'Ada pesanan online baru.',url:APP_SCOPE,order_id:null};
  try{if(event.data)payload={...payload,...event.data.json()}}catch{if(event.data)payload.body=event.data.text()}
