@@ -268,7 +268,7 @@ $("#product-options-form").addEventListener("submit",e=>{e.preventDefault();cons
 $("#cart-dock")?.addEventListener("click",openCart);
 $("#close-cart").addEventListener("click",closeCart);
 $("#scrim").addEventListener("click",closeCart);
-$("#checkout-open").addEventListener("click",()=>{closeCart();if(!currentUser){$("#account-dialog").showModal();$("#account-error").textContent="Login dengan Google dulu sebelum melanjutkan pesanan.";return}const choice=document.querySelector('input[name="fulfillment"][value="'+preferredFulfillment+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#checkout-dialog").showModal()});
+$("#checkout-open").addEventListener("click",()=>{closeCart();const choice=document.querySelector('input[name="fulfillment"][value="'+preferredFulfillment+'"]');if(choice){choice.checked=true;choice.dispatchEvent(new Event("change",{bubbles:true}))}$("#checkout-dialog").showModal()});
 $("#checkout-close").addEventListener("click",()=>$("#checkout-dialog").close());
 $("#success-close").addEventListener("click",()=>$("#success-dialog").close());
 document.querySelectorAll('input[name="fulfillment"]').forEach(el=>el.addEventListener("change",()=>{
@@ -423,15 +423,15 @@ $("#checkout-form").addEventListener("submit",e=>{
  e.preventDefault();
  const form=e.currentTarget,error=$("#form-error");
  error.textContent="";
- if(!currentUser){$("#checkout-dialog").close();$("#account-dialog").showModal();$("#account-error").textContent="Login dengan Google dulu sebelum melanjutkan pesanan.";return}
  if(!cart.length&&!selectedBirthdayVoucherCode){error.textContent="Keranjang masih kosong.";return}
  const data=new FormData(form),fulfillment=data.get("fulfillment");
  if(fulfillment==="delivery"&&!String(data.get("delivery_address")||"").trim()){error.textContent="Alamat pengantaran wajib diisi.";return}
   const waRaw=String(publicPaymentInfo.whatsapp||"").replace(/\D/g,"");
  const wa=waRaw.startsWith("0")?"62"+waRaw.slice(1):waRaw;
  if(!wa){error.textContent="Nomor WhatsApp PAOYIN belum tersedia.";return}
- const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=selectedVoucherKey==="buy3"&&voucherState?.status==="available"&&itemCount>=promoMinimum,promoKey=selectedVoucherKey==="buy2_fixed"?"buy2_fixed":null;
- const pointVoucherCode=String(data.get("point_voucher_code")||"").trim(),memberVoucherCode=selectedMemberVoucherCode;
+ const itemCount=cart.reduce((n,x)=>n+x.quantity,0),promoMinimum=Math.max(1,Number(voucherState?.min_items)||3),useVoucher=!!currentUser&&selectedVoucherKey==="buy3"&&voucherState?.status==="available"&&itemCount>=promoMinimum,promoKey=selectedVoucherKey==="buy2_fixed"?"buy2_fixed":null;
+ const pointVoucherCode=String(data.get("point_voucher_code")||"").trim(),memberVoucherCode=currentUser?selectedMemberVoucherCode:"";
+ if(!currentUser&&(pointVoucherCode||selectedBirthdayVoucherCode)){error.textContent="Login Google diperlukan untuk menggunakan voucher anggota atau hadiah ulang tahun. Kamu tetap bisa memesan sebagai tamu.";return}
  if(selectedBirthdayVoucherCode&&(pointVoucherCode||memberVoucherCode||useVoucher||promoKey)){error.textContent="Hadiah ulang tahun tidak dapat digabung dengan voucher atau promo lain.";return}
  if(pointVoucherCode&&(useVoucher||promoKey||memberVoucherCode)||memberVoucherCode&&(useVoucher||promoKey||pointVoucherCode)){error.textContent="Satu pesanan hanya bisa memakai satu voucher. Hapus voucher lain di keranjang.";return}
  const cartSnapshot=cart.map(x=>({...x,options:{...(x.options||{})}}));
