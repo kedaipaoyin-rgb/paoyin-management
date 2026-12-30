@@ -2083,6 +2083,7 @@ async function pesanan(){
 }
 function setOnlineOrderCategory(category){window.__paoyinOnlineOrderCategory=category||'Semua';pesanan()}
 async function updateOnlineOrderStatus(orderId,status){
+ const keepBaristaQueue=!!document.querySelector('.barista-page');
  const allowed=['Baru','Dikonfirmasi','Disiapkan','Siap diambil','Mencari driver','Driver ditemukan','Dalam perjalanan','Selesai','Dibatalkan'];
  if(!allowed.includes(status))return alert('Status pesanan tidak valid.');
  if(!cloudReady||!cloud)return alert('Koneksi PAOYIN belum siap. Status belum diubah.');
@@ -2107,7 +2108,7 @@ async function updateOnlineOrderStatus(orderId,status){
  if(error){alert('Gagal memperbarui status: '+error.message);return}
  if(status==='Dibatalkan'){const linked=(db.sales||[]).find(s=>s.onlineOrderId===orderId||s.id===currentOrder.recorded_sale_id);if(linked){linked.cancelled=true;linked.cancelledAt=new Date().toISOString();save();await syncCloudNow();}}
  if(status==='Selesai')await recordOnlinePaidSale(orderId);
- cloudMember?.role==='barista'?barista():pesanan();
+ if(keepBaristaQueue)await barista();else await pesanan();
 }
 async function reviewOnlineCancellation(orderId,approve){
  const action=approve?'menyetujui pembatalan':'menolak permintaan pembatalan';
