@@ -376,7 +376,7 @@ function expenseLinks(x){
 }
 function editExpenseById(rid){const i=db.expenses.findIndex(x=>x.id===rid);if(i<0)return alert('Pengeluaran terkait tidak ditemukan.');editExpense(i)}
 function deleteExpenseById(rid){const i=db.expenses.findIndex(x=>x.id===rid);if(i<0)return alert('Pengeluaran terkait tidak ditemukan.');deleteExpense(i)}
-function editExpense(index){
+async function editExpense(index){
  const x=db.expenses[index];if(!x)return alert('Pengeluaran tidak ditemukan.');
  const ask=(label,value)=>{const v=prompt(label,value??'');return v===null?null:v.trim()};
  const date=ask('Tanggal (YYYY-MM-DD)',x.date);if(date===null)return;
@@ -434,7 +434,36 @@ function editExpense(index){
  }else if(dueRecord)db.expenseDues=db.expenseDues.filter(z=>z!==dueRecord);
  if(links.funding.length){if(fundType!=='business')Object.assign(links.funding[0],{date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount,memo,expenseId:x.id});else db.funding=db.funding.filter(z=>z!==links.funding[0])}
  else if(fundType!=='business')db.funding.push({id:id(),date,type:fundType==='personal_due'?'Utang penggantian':'Modal',personName:payerName,amount,paidAmount:0,status:fundType==='personal_due'?'Belum dibayar':'Tercatat',memo,expenseId:x.id});
- db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Mengubah data pengeluaran '+x.id});save();page('pengeluaran');alert('Pengeluaran, keuangan, dan stok terkait berhasil diperbarui.');
+ db.audit.push({time:new Date().toLocaleString('id-ID'),page:'pengeluaran',action:'Mengubah data pengeluaran '+x.id});
+ if(!save()){page('pengeluaran');alert('Perubahan gagal disimpan di perangkat. Periksa ruang penyimpanan sebelum mencoba lagi.');return}
+ page('pengeluaran');
+ if(!cloudReady||!cloudUser){setSyncStatus('Perubahan pengeluaran tersimpan di perangkat, menunggu koneksi cloud.');alert('Perubahan tersimpan di perangkat, tetapi belum terverifikasi di cloud. Jangan anggap selesai sampai status sinkron berhasil.');return}
+ setSyncStatus('Memverifikasi perubahan pengeluaran di cloud…');
+ await syncCloudNow();
+ if(cloudDirty){setSyncStatus('Perubahan pengeluaran belum tersinkron. Data lokal tetap dipertahankan.');alert('Pengeluaran belum berhasil disimpan ke cloud. Data lokal tetap ada; periksa koneksi dan status sinkronisasi sebelum mengedit ulang.');return}
+ try{
+  const row=await fetchCloudRow(),payload=row?.payload;
+  if(!payload)throw Error('Data cloud tidak ditemukan.');
+  const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+  const savedExpense=(payload.expenses||[]).find(z=>z.id===x.id);
+  const savedLedger=(payload.ledger||[]).filter(z=>z.reference===x.id);
+  const savedPurchases=(payload.purchases||[]).filter(z=>z.expenseId===x.id);
+  const savedMovements=(payload.movements||[]).filter(z=>z.expenseId===x.id);
+  const savedDue=(payload.expenseDues||[]).filter(z=>z.expenseId===x.id);
+  const savedFunding=(payload.funding||[]).filter(z=>z.expenseId===x.id);
+  const localLedger=db.ledger.filter(z=>z.reference===x.id);
+  const localPurchases=db.purchases.filter(z=>z.expenseId===x.id);
+  const localMovements=db.movements.filter(z=>z.expenseId===x.id);
+  const localDue=db.expenseDues.filter(z=>z.expenseId===x.id);
+  const localFunding=db.funding.filter(z=>z.expenseId===x.id);
+  if(!same(savedExpense,x)||!same(savedLedger,localLedger)||!same(savedPurchases,localPurchases)||!same(savedMovements,localMovements)||!same(savedDue,localDue)||!same(savedFunding,localFunding))throw Error('Data pengeluaran atau catatan keuangan/stok belum sama dengan perangkat.');
+  cloudVersion=Number(row.version)||cloudVersion;cloudDirty=false;
+  setSyncStatus('Pengeluaran, keuangan, dan stok tersimpan serta terverifikasi di cloud.');
+  alert('Pengeluaran, keuangan, dan stok berhasil diperbarui dan diverifikasi di cloud.');
+ }catch(e){
+  cloudDirty=true;setSyncStatus('Verifikasi edit pengeluaran gagal: '+e.message);
+  alert('Perubahan masih tersimpan di perangkat, tetapi belum terverifikasi di cloud. '+e.message);
+ }
 }
 function deleteExpense(index){
  const x=db.expenses[index];if(!x)return alert('Pengeluaran tidak ditemukan.');
