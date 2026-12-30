@@ -1931,7 +1931,7 @@ function sendBaristaWhatsApp(button){
  const fulfillment=order.fulfillment==='delivery'?'Pesan antar':order.fulfillment==='dine_in'?'Makan di tempat':'Ambil di kedai';
  const when=order.created?new Date(order.created).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'-';
  const address=order.fulfillment==='delivery'?(order.delivery_address||'Alamat pengantaran belum tercatat'):'';
- const message=['☕ *PESANAN PAOYIN*','', '🔢 Antrean: '+(order.code||order.id),'👤 Atas nama: '+(order.customer||'Customer umum'),'📍 Sumber: '+(order.kind==='online'?'Website':'Kasir'),'🛍️ Jenis: '+fulfillment,address?'📌 *Alamat pengantaran:* '+address:'','*Rincian pesanan:*',items||'- Rincian menu tidak tersedia',order.note||order.notes?'📝 Catatan: '+(order.note||order.notes):'', '', '💰 Total: '+money(order.total),'💳 Pembayaran: Lunas','🕒 Waktu: '+when+' WIB','','Silakan proses sesuai antrean. Terima kasih!'].filter(Boolean).join('\n');
+ const message=['*PESANAN PAOYIN*','', 'Antrean: '+(order.code||order.id),'Atas nama: '+(order.customer||'Customer umum'),'Sumber: '+(order.kind==='online'?'Website':'Kasir'),'Jenis: '+fulfillment,address?'*Alamat pengantaran:* '+address:'','*Rincian pesanan:*',items||'- Rincian menu tidak tersedia',order.note||order.notes?'Catatan: '+(order.note||order.notes):'', '', 'Total: '+money(order.total),'Pembayaran: Lunas','Waktu: '+when+' WIB','','Silakan proses sesuai antrean. Terima kasih!'].filter(Boolean).join('\n');
  const url='https://wa.me/?text='+encodeURIComponent(message);
  window.open(url,'_blank','noopener');
  db.settings=db.settings||{};db.settings.baristaWhatsappLog=db.settings.baristaWhatsappLog||{};
