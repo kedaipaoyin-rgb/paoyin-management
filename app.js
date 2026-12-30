@@ -2091,17 +2091,7 @@ async function pesanan(){
   const paymentOptions=['Belum dibayar','Menunggu verifikasi','Lunas','Dikembalikan'].map(st=>{const current=o.payment_status||'Belum dibayar';const disabled=(st==='Dikembalikan'&&!['Lunas','Dikembalikan'].includes(current))||(current==='Dikembalikan'&&st!=='Dikembalikan')||(current==='Lunas'&&!['Lunas','Dikembalikan'].includes(st));return '<option value="'+st+'" '+(disabled?'disabled ':'')+(current===st?'selected':'')+'>'+st+'</option>'}).join('');
   const paymentControl='<div class="online-order-control"><label>Pembayaran</label><select class="field" onchange="updateOnlinePaymentStatus(\''+o.id+'\',this.value)">'+paymentOptions+'</select><small>'+esc(o.payment_method||'QRIS')+'</small></div>';
   const isClosed=['Selesai','Dibatalkan'].includes(o.status);
-  const nextOrderAction=(()=>{
-   if(o.status==='Baru')return {label:'Konfirmasi pesanan',next:'Dikonfirmasi'};
-   if(o.status==='Dikonfirmasi')return {label:'Mulai dibuat',next:'Disiapkan'};
-   if(o.status==='Disiapkan')return o.fulfillment==='delivery'?{label:'Cari pengantar',next:'Mencari driver'}:{label:'Siap diambil',next:'Siap diambil'};
-   if(o.status==='Mencari driver')return {label:'Pengantar ditemukan',next:'Driver ditemukan'};
-   if(o.status==='Driver ditemukan')return {label:'Mulai perjalanan',next:'Dalam perjalanan'};
-   if(o.status==='Dalam perjalanan')return {label:'Pesanan diterima',next:'Selesai'};
-   if(o.status==='Siap diambil')return {label:'Pesanan diambil',next:'Selesai'};
-   return null;
-  })();
-  const statusControl='<div class="online-order-status-actions"><span class="barista-status '+(isClosed?'is-done':'is-working')+'">'+esc(o.status||'Baru')+'</span>'+(nextOrderAction?'<button class="btn dark online-order-next-action" type="button" onclick="updateOnlineOrderStatus(\''+o.id+'\',\''+nextOrderAction.next+'\')">'+nextOrderAction.label+'</button>':'')+'</div>';
+  const statusControl=isClosed?'<span class="barista-status is-done">'+esc(o.status)+'</span>':'<div class="online-order-control"><label>Status pesanan</label><select class="field" onchange="updateOnlineOrderStatus(\''+o.id+'\',this.value)">'+statuses.filter(st=>st!=='Selesai'&&st!=='Dibatalkan'||st===o.status).map(st=>'<option value="'+st+'" '+(o.status===st?'selected':'')+'>'+st+'</option>').join('')+'</select></div>';
   const driverInfo=o.fulfillment==='delivery'?'<div class="online-order-driver">'+esc([o.driver_service,o.driver_name,o.driver_vehicle].filter(Boolean).join(' · ')||'Info pengantar belum diisi')+' <button class="btn" type="button" onclick="editOnlineDriverInfo(\''+o.id+'\')">'+(o.driver_name?'Ubah info pengantar':'Isi info pengantar')+'</button></div>':'';
   const cancelAction=o.cancel_requested_at?'<div class="online-order-cancel-request"><b>Permintaan pembatalan</b><span>'+esc(o.cancel_reason||'Tanpa alasan')+'</span><div><button class="btn dark" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',true)">Setujui</button> <button class="btn" type="button" onclick="reviewOnlineCancellation(\''+o.id+'\',false)">Tolak</button></div></div>':'';
   const deleteAction=o.status==='Dibatalkan'&&['Belum dibayar','Dikembalikan'].includes(o.payment_status)&&!o.recorded_sale_id?'<button class="btn online-order-delete" type="button" onclick="deleteCancelledOnlineOrder(\''+o.id+'\')" aria-label="Hapus pesanan" title="Hapus pesanan">Hapus pesanan</button>':'';
